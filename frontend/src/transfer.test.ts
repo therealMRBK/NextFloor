@@ -139,7 +139,7 @@ function leaky(): Building {
   const floor = b.floors[0];
   floor.ha_floor = "ground_floor";
   floor.power_entity = "sensor.floor_power";
-  Object.assign(floor.rooms[0], { sub_areas: ["reading_corner"], panel: ["sensor.x"], hidden: ["light.y"], no_state: ["cover.z"], clean_entity: "script.clean_living", floor_heating: "climate.floor", announce_speaker: "media_player.living", moods: [{ id: "m", name: "Movie", lights: [{ entity_id: "light.a", on: true }] }], climate: { temperature: "sensor.t", humidity: "sensor.h" } });
+  Object.assign(floor.rooms[0], { sub_areas: ["reading_corner"], panel: ["sensor.x"], hidden: ["light.y"], no_state: ["cover.z"], clean_entity: "script.clean_living", floor_heating: "climate.floor", floor_heating_more: ["climate.floor_b", "switch.floor_c"], announce_speaker: "media_player.living", moods: [{ id: "m", name: "Movie", lights: [{ entity_id: "light.a", on: true }] }], climate: { temperature: "sensor.t", humidity: "sensor.h" } });
   Object.assign(floor.furniture[0], {
     temp_entity: "sensor.fridge_t",
     cover_entity: "cover.curtain",

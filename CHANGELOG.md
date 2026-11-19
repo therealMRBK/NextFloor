@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Underfloor heating with several circuits**: a large room with one thermostat per heating circuit names all of them in the room form (*… and another heating circuit* below the first), and its floor glows warm while any of them heats.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

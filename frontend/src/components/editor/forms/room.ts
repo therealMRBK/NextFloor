@@ -15,6 +15,7 @@ import { formatArea, formatLength } from "../../../units.ts";
 import { generateWalls, innerSize, wallOptions, type Wall } from "../../../geometry/walls.ts";
 import { countsAsLiving, roomArea } from "../../../geometry/living-area.ts";
 import { roomSpeaker } from "../../../live/announce.ts";
+import { FLOOR_HEATING_MORE_MAX, floorHeatingEntities, floorHeatingFields } from "../../../live/floor-heating.ts";
 
 /** What the room form makes the editor do, and the parts of it that the editor still draws itself. */
 export interface RoomActions {
@@ -146,6 +147,20 @@ function announceFields(host: EditorHost, room: Room, floor: Floor | null, actio
     ${hint(t("room_announce_hint"), "nf-wide")}`;
 }
 
+/**
+ * Underfloor heating: the thermostat, valve or switch of each heating circuit (a large room often has several). Once one is chosen,
+ * another can be added below it; "none" in a field takes that one out and the ones below move up.
+ */
+function floorHeatingField(host: EditorHost, room: Room, actions: RoomActions): TemplateResult {
+  const t = host.t;
+  const options = entityOptions(host.hass, (id) => /^(climate|switch|valve|binary_sensor|input_boolean)\./.test(id));
+  const chosen = floorHeatingEntities(room);
+  const slots: (string | null)[] = chosen.length === 0 ? [null] : chosen.length <= FLOOR_HEATING_MORE_MAX ? [...chosen, null] : chosen;
+  const save = (i: number) => (v: string | null) => actions.patch(floorHeatingFields(slots.map((x, j) => (j === i ? v : x))));
+  return html`${slots.map((id, i) => entityField(host, i ? t("floor_heating_more") : t("floor_heating"), id, undefined, options, save(i)))}
+  ${chosen.length ? hint(t("floor_heating_hint"), "nf-wide") : nothing}`;
+}
+
 /** The form of the selected room. */
 export function renderRoomForm(host: EditorHost, state: SideState, room: Room, actions: RoomActions): TemplateResult {
   const t = host.t;
@@ -179,8 +194,7 @@ export function renderRoomForm(host: EditorHost, state: SideState, room: Room, a
       ${hint(t("room_floor_offset_hint"), "nf-wide")}
       ${entityField(host, t("room_clean"), room.clean_entity ?? null, undefined, entityOptions(host.hass, (id) => /^(script|button|input_button)\./.test(id)), (v) => actions.patch({ clean_entity: v && v !== "none" ? v : null }))}
       ${room.clean_entity ? nothing : hint(t("room_clean_hint"), "nf-wide")}
-      ${entityField(host, t("floor_heating"), room.floor_heating ?? null, undefined, entityOptions(host.hass, (id) => /^(climate|switch|valve|binary_sensor|input_boolean)\./.test(id)), (v) => actions.patch({ floor_heating: v && v !== "none" ? v : null }))}
-      ${room.floor_heating ? hint(t("floor_heating_hint"), "nf-wide") : nothing}
+      ${floorHeatingField(host, room, actions)}
       ${announceFields(host, room, host.floor ?? null, actions)}
       ${inner ? html`<p class="nf-sub nf-wide" title=${t("room_inner_hint")}>${t("room_inner", { w: formatLength(host.hass, inner[0]), d: formatLength(host.hass, inner[1]) })}</p>` : nothing}
       ${livingLine(host, room, walls)}

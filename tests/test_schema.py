@@ -35,6 +35,21 @@ def test_room_start_view() -> None:
     assert room["start_view"]["radius"] == 4.0
 
 
+def test_floor_heating_with_several_circuits() -> None:
+    """A large room with one thermostat per heating circuit; a room with one keeps floor_heating alone, as before."""
+    one = ROOM_SCHEMA({**ROOM, "floor_heating": "climate.living_a"})
+    assert one["floor_heating"] == "climate.living_a"
+    assert "floor_heating_more" not in one
+    more = ["climate.living_b", "valve.living_c"]
+    room = ROOM_SCHEMA({**ROOM, "floor_heating": "climate.living_a", "floor_heating_more": more})
+    assert room["floor_heating_more"] == more
+    assert ROOM_SCHEMA({**ROOM, "floor_heating_more": None})["floor_heating_more"] is None
+    with pytest.raises(vol.Invalid):
+        ROOM_SCHEMA({**ROOM, "floor_heating_more": [f"climate.c{i}" for i in range(13)]})
+    with pytest.raises(vol.Invalid):
+        ROOM_SCHEMA({**ROOM, "floor_heating_more": "climate.living_b"})
+
+
 def test_map_defaults_and_limits() -> None:
     result = MAP_SCHEMA({"on": True, "lat": 50.1, "lon": 8.6})
     assert (result["zoom"], result["opacity"], result["url"]) == (18, 0.5, None)

@@ -4,6 +4,7 @@
 import { alertEntities, type AlertSources } from "../../alerts.ts";
 import { carWatched, deviceSiblings, kindOf, robotRoomSensor, type FurnitureLinks, type OpeningEntities, roomEntities } from "../../devices.ts";
 import { powerSensorFor } from "../../energy.ts";
+import { floorHeatingEntities } from "../../live/floor-heating.ts";
 import { placedEntities } from "../../markers.ts";
 import type { Building } from "../../model.ts";
 import { parkingEntities } from "../../parking.ts";
@@ -84,7 +85,7 @@ export function watchedEntities(inputs: WatchInputs): string[] {
     energy.water,
     ...b.presence.flatMap((p) => [p.person, p.sensor]),
     ...lightsOfRooms,
-    ...roomsOf(b).map((r) => r.floor_heating),
+    ...roomsOf(b).flatMap((r) => floorHeatingEntities(r)),
     ...b.floors.flatMap((f) => (f.outdoor ?? []).flatMap((a) => [a.temp_entity, a.pump_entity])),
     ...sensorsOfRooms,
     ...(inputs.alertSources ? alertEntities(inputs.alertSources) : []),
