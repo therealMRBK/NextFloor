@@ -176,6 +176,9 @@ test("a shared copy keeps nothing that names, locates or controls this Home Assi
   assert.equal(floor.ha_floor, null);
   assert.equal(floor.outdoor[0].area_id, null);
   assert.deepEqual([floor.rooms[0].sub_areas, floor.rooms[0].panel, floor.rooms[0].hidden, floor.rooms[0].no_state], [null, [], [], []]);
+  // the floor heating's thermostats go, the first one and the further circuits
+  assert.equal(floor.rooms[0].floor_heating, null);
+  assert.deepEqual(floor.rooms[0].floor_heating_more, []);
   assert.equal(floor.rooms[0].moods, undefined);
   assert.equal(floor.furniture[0].tap, undefined);
   assert.equal(floor.furniture[0].show_when, undefined);

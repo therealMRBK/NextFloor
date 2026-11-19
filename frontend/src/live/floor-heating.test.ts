@@ -36,6 +36,9 @@ test("the entities of a room's floor heating: the first one and the further circ
   assert.deepEqual(floorHeatingEntities({ floor_heating: "climate.a", floor_heating_more: ["climate.b", "", "none", "climate.a", "climate.c"] }), ["climate.a", "climate.b", "climate.c"]);
   // left behind by an older version that cleared the first one: the further circuits still count
   assert.deepEqual(floorHeatingEntities({ floor_heating: null, floor_heating_more: ["climate.b"] }), ["climate.b"]);
+  // a stale "none" (a hand-written plan) in the first field: the further circuits still count, and still glow
+  assert.deepEqual(floorHeatingEntities({ floor_heating: "none", floor_heating_more: ["climate.b"] }), ["climate.b"]);
+  assert.equal(floorHeats(states(entity("climate.b", "heat", { hvac_action: "heating" })), { floor_heating: "none", floor_heating_more: ["climate.b"] }), true);
 });
 
 test("the editor's slots become the stored fields: the first in floor_heating, the rest in floor_heating_more", () => {
