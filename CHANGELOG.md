@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Metal-clad chimney** (D#215): a roof chimney can now have the shape *Metal-clad*, a rectangular chimney head in silver-grey metal sheet with a thin cover plate and a short flue pipe, as on many houses. Width, depth and height are set like a brick chimney's. Older versions of NextFloor reject a plan that has this shape.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

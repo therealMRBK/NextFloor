@@ -43,7 +43,7 @@ Im Editor hat Außen einen eigenen Abschnitt *🌳 Außen* (unter *Startansicht*
 Das Werkzeug *Dach* baut Dachflächen aus den Räumen: Form, Firstrichtung, Traufe, Neigung. Ziehen verschiebt, Ecken ändern die Größe. Die einfache Dachform steht in den Einstellungen.
 
 - **Dachfenster** sitzen auf einer Fläche und bekommen Rollladen und Kontakte. Mit *Dachausschnitt* bleibt das Dach an der Stelle stattdessen offen, ohne Glas, etwa für eine Loggia oder Dachterrasse; Wände und Boden darunter bleiben. Das geht auf den Schrägen eines Satteldachs und von Dachflächen, nicht auf Flachdächern oder der Front einer Gaube.
-- **Schornsteine** (*+ Schornstein* im Dach-Werkzeug) gibt es gemauert, rund, breit mit zwei Zügen oder als Edelstahlrohr mit Regenhut. Breite, Tiefe (oder Durchmesser) und die Höhe über dem Dach sind einstellbar; verschieben lässt er sich im Grundriss und in der 3D-Ansicht, auch auf eine andere Dachfläche.
+- **Schornsteine** (*+ Schornstein* im Dach-Werkzeug) gibt es gemauert, rund, breit mit zwei Zügen, als Edelstahlrohr mit Regenhut oder blechverkleidet: ein eckiger Kopf in Blech unter einer flachen Abdeckplatte. Breite, Tiefe (oder Durchmesser) und die Höhe über dem Dach sind einstellbar; verschieben lässt er sich im Grundriss und in der 3D-Ansicht, auch auf eine andere Dachfläche.
 - **Sattel-, Walm- und Krüppelwalmflächen** können an jedem Firstende anders enden. Ein Flügel, der an ein größeres Dach stößt, läuft mit Kehlen in dessen Fläche.
 - Ein Abschnitt dreht sich mit *Drehung (°)* um seine Mitte, für einen Flügel im Winkel.
 - Ein Krüppelwalm hat einen Regler, wie hoch sein Walm beginnt.

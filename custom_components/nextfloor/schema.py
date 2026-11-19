@@ -766,7 +766,7 @@ ROOF_CHIMNEY_SCHEMA = vol.Schema(
         vol.Required("face"): vol.All(str, vol.Length(max=80)),
         vol.Required("u"): vol.All(vol.Coerce(float), vol.Range(min=-50, max=200)),
         vol.Required("v"): vol.All(vol.Coerce(float), vol.Range(min=-50, max=200)),
-        vol.Optional("shape", default=None): vol.Any(None, vol.In(["brick", "round", "wide", "steel"])),
+        vol.Optional("shape", default=None): vol.Any(None, vol.In(["brick", "round", "wide", "steel", "clad"])),
         vol.Optional("w", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=3))),
         vol.Optional("d", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=3))),
         vol.Optional("h", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5))),
