@@ -599,8 +599,11 @@ export interface RoofSettings {
   chimneys?: RoofChimney[];
 }
 
-/** Shapes of a chimney: brick (square), round, wide with two flues, or a thin steel flue pipe with a rain cap. */
-export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel"] as const;
+/**
+ * Shapes of a chimney: brick (square), round, wide with two flues, a thin steel flue pipe with a rain cap, or clad: a
+ * rectangular head clad in metal sheet under a flat cover plate.
+ */
+export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel", "clad"] as const;
 export type ChimneyShape = (typeof CHIMNEY_SHAPES)[number];
 
 /**

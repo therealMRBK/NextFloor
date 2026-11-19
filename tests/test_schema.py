@@ -335,6 +335,18 @@ def test_a_roof_section_with_a_list_for_overhang_per_side_still_saves() -> None:
     assert ROOF_SECTION_SCHEMA({**base, "overhang_sides": {"a": 0.05}})["overhang_sides"] == {"a": 0.05}
 
 
+def test_a_chimney_takes_every_shape_and_no_other() -> None:
+    """A metal-clad chimney head ("clad") saves like the other shapes; no shape means the brick one."""
+    from custom_components.nextfloor.schema import ROOF_CHIMNEY_SCHEMA
+
+    base = {"id": "c", "face": "main:a", "u": 1.5, "v": 2.0}
+    assert ROOF_CHIMNEY_SCHEMA(base)["shape"] is None
+    for shape in ("brick", "round", "wide", "steel", "clad"):
+        assert ROOF_CHIMNEY_SCHEMA({**base, "shape": shape})["shape"] == shape
+    with pytest.raises(vol.Invalid):
+        ROOF_CHIMNEY_SCHEMA({**base, "shape": "plastic"})
+
+
 def test_outdoor_area_opacity() -> None:
     from custom_components.nextfloor.schema import OUTDOOR_SCHEMA
 
