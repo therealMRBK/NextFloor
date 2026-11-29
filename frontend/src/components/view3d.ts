@@ -91,6 +91,12 @@ function storedValue(key: string): string | null {
 const SHORT_STAGE = 520;
 const TINY_STAGE = 340;
 
+/** The item's own colour while on (#229), as 0…1 rgb; null when none is set. */
+function onColour(f: Furniture): [number, number, number] | null {
+  const m = f.on_color ? /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(f.on_color) : null;
+  return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : null;
+}
+
 export class NfView3d extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -1470,10 +1476,10 @@ export class NfView3d extends LitElement {
             screens.set(f.id, { color: [1, 0.42, 0.1], level: Math.min(1, 0.45 + 0.25 * Math.max(0, gap)), heat: heat || undefined });
           }
         } else if ((f.type === "washer" || f.type === "dryer" || f.type === "dishwasher") && running) {
-          screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8 });
+          screens.set(f.id, { color: onColour(f) ?? [0.3, 0.85, 1], level: 0.8, ...(f.on_effect ? { effect: f.on_effect } : {}) });
         } else if (plate && running && !plate.light && plate.parts.some((p) => p.glow || p.screen)) {
           // any other electric pack item that runs: its status lights and display light up, like an appliance's
-          screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8, leds: true });
+          screens.set(f.id, { color: onColour(f) ?? [0.3, 0.85, 1], level: 0.8, leds: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
         }
         // a 3D printer that prints: the print grows on its bed, in the colour of its filament
         if (isPrinter3d(f.type)) {
@@ -1713,6 +1719,8 @@ export class NfView3d extends LitElement {
           [f.state_entity2, f.state_split === "top_bottom" ? "top" : "right"],
         ]
       : [[f.state_entity, "all"]];
+    // no *State from*, but an own colour or effect: the item glows with its own entity (#229); lamps light by themselves
+    if ((!f.state_entity || f.state_entity === "none") && (f.on_color || f.on_effect) && !isLamp(f.type)) refs[0] = [f.entity, "all"];
     for (const [ref, part] of refs) {
       if (!ref || ref === "none") continue;
       const st = hass.states[ref];
@@ -1720,9 +1728,7 @@ export class NfView3d extends LitElement {
       const on = isActive(st) || st.state === "home" || st.state === "occupied" || st.state === "on";
       if (!on) continue;
       const lit = kindOf(ref) === "light" ? lightGlow(st) : null;
-      const m = f.on_color ? /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(f.on_color) : null;
-      const own: [number, number, number] | null = m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : null;
-      out.push({ part, color: lit ? lit.color : (own ?? [1, 0.71, 0.28]), level: lit ? lit.level : 0.85 });
+      out.push({ part, color: lit ? lit.color : (onColour(f) ?? [1, 0.71, 0.28]), level: lit ? lit.level : 0.85 });
     }
     return out;
   }

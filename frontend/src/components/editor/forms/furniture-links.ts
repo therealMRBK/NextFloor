@@ -27,12 +27,14 @@ export function stateLinks(host: EditorHost, item: Furniture, actions: Furniture
   const t = host.t;
   const options = entityOptions(host.hass, (id) => STATE_DOMAINS.test(id));
   const first = !!item.state_entity && item.state_entity !== "none";
+  // an item with its own entity can glow with it too (#229): colour and effect then apply to that entity
+  const hasOwn = !!item.entity && item.entity !== "none";
   const second = first && !!item.state_entity2 && item.state_entity2 !== "none";
   const splits: ["left_right" | "top_bottom", string][] = [["left_right", t("furn_state_left_right")], ["top_bottom", t("furn_state_top_bottom")]];
   return html`${entityField(host, t("furn_state_entity"), item.state_entity ?? null, undefined, options, (v) => actions.update({ state_entity: noneAsNull(v) }))}
     ${first ? entityField(host, t("furn_state_entity2"), item.state_entity2 ?? null, undefined, options, (v) => actions.update({ state_entity2: noneAsNull(v) })) : nothing}
     ${second ? selectField(host, t("furn_state_split"), item.state_split === "top_bottom" ? "top_bottom" : "left_right", splits, (v) => actions.update({ state_split: v })) : nothing}
-    ${first
+    ${first || (hasOwn && !isLamp(item.type))
       ? html`${colorField(host, t("furn_on_color"), item.on_color ?? null, "#ffb547", (v) => actions.update({ on_color: v }))}
         ${selectField(host, t("furn_on_effect"), item.on_effect ?? "", [["", t("furn_on_effect_none")], ["pulse", t("furn_on_effect_pulse")], ["flicker", t("furn_on_effect_flicker")], ["rainbow", t("furn_on_effect_rainbow")]], (v) => actions.update({ on_effect: v || null }))}`
       : nothing}
