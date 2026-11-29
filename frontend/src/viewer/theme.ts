@@ -2,7 +2,7 @@
 // instant and nothing has to be rebuilt. Signal colours (lit lamps, open windows, glowing screens) are bright and saturated and
 // stay as they are in every look.
 
-import { SHADOW_GLSL, shadowUniforms } from "./scene/sun-shadow.ts";
+import { SHADOW_GLSL, realDefine, realPass, shadowUniforms } from "./scene/sun-shadow.ts";
 import { AdditiveBlending, LinearMipmapLinearFilter, NormalBlending, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type Material, type Texture } from "three";
 import { hexRgb, lightStage, THEMES, type OwnLook, type Theme } from "../themes.ts";
 
@@ -211,6 +211,7 @@ const REAL_FUNCTION = /* glsl */ `
 varying vec3 vNfWorld;
 ${SHADOW_GLSL}
 varying vec2 vNfTile;
+#ifdef NF_REAL
 uniform sampler2D uTexWood; uniform sampler2D uTexTile; uniform sampler2D uTexPlaster;
 uniform sampler2D uTexRoof; uniform sampler2D uTexGrass; uniform sampler2D uTexConcrete;
 uniform vec3 uTexA; uniform vec3 uTexB;
@@ -444,6 +445,7 @@ vec3 nfReal(vec3 c, int kind) {
   // a gentle filmic curve keeps bright walls and furniture from clipping
   return lit / (1.0 + lit * 0.52);
 }
+#endif
 vec3 nfLit(vec3 c) {
   vec3 P = vNfWorld;
   vec3 n = normalize(cross(dFdx(P), dFdy(P)));
@@ -474,13 +476,13 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
         .replace("#include <project_vertex>", `#include <project_vertex>\n  vNfWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfTile = ${hasTile ? "tile" : "vec2(0.0)"};`);
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)
+      .replace("#include <common>", `${surface ? realDefine() : ""}#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)
       .replace(
         "#include <color_fragment>",
-        `#include <color_fragment>\n  vec3 nfRaw = diffuseColor.rgb;\n  diffuseColor.rgb = nfThemed(diffuseColor.rgb, ${line}, ${glass});${surface ? `\n  if (uTheme == 4) diffuseColor.rgb = nfReal(nfRaw, ${kind});\n  else if (uTheme >= 5) diffuseColor.rgb = nfLit(diffuseColor.rgb);` : ""}`,
+        `#include <color_fragment>\n  vec3 nfRaw = diffuseColor.rgb;\n  diffuseColor.rgb = nfThemed(diffuseColor.rgb, ${line}, ${glass});${surface ? `\n#ifdef NF_REAL\n  if (uTheme == 4) diffuseColor.rgb = nfReal(nfRaw, ${kind});\n#endif\n  if (uTheme >= 5) diffuseColor.rgb = nfLit(diffuseColor.rgb);` : ""}`,
       );
   };
-  material.customProgramCacheKey = () => `${previousKey()}-themed-${line ? "l" : glass ? "g" : "s"}${surface}`;
+  material.customProgramCacheKey = () => `${previousKey()}-themed-${line ? "l" : glass ? "g" : "s"}${surface}${surface && realPass.on ? "-real" : ""}`;
   return material;
 }
 

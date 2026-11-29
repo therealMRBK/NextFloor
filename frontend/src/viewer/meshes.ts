@@ -22,7 +22,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { getMeshSource, markMeshReady } from "../packs.ts";
-import { SHADOW_GLSL, shadowUniforms } from "./scene/sun-shadow.ts";
+import { SHADOW_GLSL, realDefine, realPass, shadowUniforms } from "./scene/sun-shadow.ts";
 
 interface LoadedMesh {
   root: Object3D;
@@ -186,8 +186,8 @@ function receiveSunShadow(m: MeshStandardMaterial): void {
       .replace("#include <common>", "#include <common>\nvarying vec3 vNfW;\nvarying vec3 vNfN;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vNfW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfN = normalize(mat3(modelMatrix) * objectNormal);");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vNfW;\nvarying vec3 vNfN;\n${SHADOW_GLSL}`)
+      .replace("#include <common>", `${realDefine()}#include <common>\nvarying vec3 vNfW;\nvarying vec3 vNfN;\n${SHADOW_GLSL}`)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n  { vec3 nfN = normalize(vNfN); float nfSh = nfSunShadow(vNfW, nfN); reflectedLight.directDiffuse *= nfSh; reflectedLight.directSpecular *= nfSh; reflectedLight.indirectDiffuse *= mix(0.55, 1.0, nfSkyLight(vNfW, nfN)); }");
   };
-  m.customProgramCacheKey = () => "nf-mesh-sun-shadow";
+  m.customProgramCacheKey = () => `nf-mesh-sun-shadow${realPass.on ? "-real" : ""}`;
 }

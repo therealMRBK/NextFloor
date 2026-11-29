@@ -1774,9 +1774,20 @@ function uniqueIds(b: Building): void {
   // another floor: the later floor's entry would replace the earlier one's, and a window with a blind lost it to its namesake
   // upstairs that has none (#115). The first one keeps its id.
   const openingIds = new Set<string>();
+  const roomIds = new Set<string>();
   for (const f of b.floors) {
     // rooms are referenced by openings and walls, so only missing room ids are filled in
     for (const r of f.rooms) if (typeof r.id !== "string" || !r.id) r.id = uid("room");
+    // A room id repeated on another floor (hand-written plans) made a tap upstairs open its namesake downstairs (#222): the later
+    // floor's room gets an id of its own, the same on every load, and the floor's openings follow it.
+    for (const r of f.rooms) {
+      if (!roomIds.has(r.id)) continue;
+      let id = `${r.id}_${f.id}`;
+      for (let n = 2; roomIds.has(id) || f.rooms.some((x) => x.id === id); n++) id = `${r.id}_${f.id}_${n}`;
+      for (const o of f.openings) if (o.room_id === r.id) o.room_id = id;
+      r.id = id;
+    }
+    for (const r of f.rooms) roomIds.add(r.id);
     fix(f.openings, "op", openingIds);
     fix(f.furniture, "furn");
     fix(f.outdoor, "out");

@@ -35,6 +35,7 @@ export const shadowUniforms = {
  * disc that is turned for every pixel: edges come out soft and grainy-smooth instead of in the map's square steps.
  */
 export const SHADOW_GLSL = /* glsl */ `
+#ifdef NF_REAL
 uniform sampler2DShadow uNfShadowMap; uniform mat4 uNfShadowMat; uniform float uNfShadowOn; uniform float uNfShadowTexel;
 uniform sampler2DShadow uNfSkyMap; uniform mat4 uNfSkyMat[${SKY_VIEWS}]; uniform vec2 uNfSkyScale[${SKY_VIEWS}]; uniform vec2 uNfSunScale;
 const vec2 NF_DISC[12] = vec2[12](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621), vec2(0.962, -0.195),
@@ -74,7 +75,21 @@ float nfSkyLight(vec3 p, vec3 n) {
   }
   return seen / ${SKY_VIEWS}.0;
 }
+#else
+float nfSunShadow(vec3 p, vec3 n) { return 1.0; }
+float nfSkyLight(vec3 p, vec3 n) { return 1.0; }
+#endif
 `;
+
+/**
+ * Whether the realistic look is being drawn; the viewer sets it before it renders. Only then are the shadow lookups and the
+ * realistic materials compiled in: they are big, and ANGLE on Windows unrolls their loops, which made every program link take
+ * seconds in the other looks too (#249). A material's program key carries it, so a change needs `needsUpdate` on the materials.
+ */
+export const realPass = { on: false };
+
+/** The define that switches the realistic code on, for the top of a fragment shader (guarded, two patches may both add it). */
+export const realDefine = (): string => (realPass.on ? "#ifndef NF_REAL\n#define NF_REAL\n#endif\n" : "");
 
 export class SunShadow {
   private readonly target: WebGLRenderTarget;
