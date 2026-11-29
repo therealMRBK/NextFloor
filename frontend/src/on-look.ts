@@ -24,6 +24,17 @@ export function isDarkColor(c: readonly [number, number, number]): boolean {
 /** How strongly the tint adds to the item's own colours: enough to tell it is on, little enough to keep its shape readable. */
 export const TINT_STRENGTH = 0.5;
 
+/** One breath of the "pulse" on a tinted item, in seconds: from its own colours up to the full tint and back. */
+export const TINT_PULSE_SECONDS = 3.2;
+
+/**
+ * How much of the tint shows now while a tinted item pulses: 0 (the item in its own colours) … 1 (fully tinted), a soft
+ * rise and fall. Unlike a lamp's pulse, which only dims a little, the tint goes away completely in between.
+ */
+export function tintPulse(seconds: number): number {
+  return (1 - Math.cos((2 * Math.PI * seconds) / TINT_PULSE_SECONDS)) / 2;
+}
+
 /** Which half of an item a point belongs to, in the item's own frame: x across its width (mirrored items count from the other side), y up from its base. */
 export function partOf(local: { x: number; y: number }, height: number): { side: "left" | "right"; level: "bottom" | "top" } {
   return { side: local.x < 0 ? "left" : "right", level: local.y < height * 0.5 ? "bottom" : "top" };

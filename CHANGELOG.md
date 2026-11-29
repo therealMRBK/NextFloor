@@ -12,7 +12,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
-- **Furniture that is on is tinted as a whole.** An item with *State from* no longer shows only a flat glowing plate on its top: the whole item takes on the colour while its entity is on, keeps its shape, and runs the effect. With two entities each half is tinted on its own (a double bed, a bunk bed); owned 3D models (.glb) glow in the colour as well. Items set up before switch to the whole item by themselves.
+- **Furniture that is on is tinted as a whole.** An item with *State from* no longer shows only a flat glowing plate on its top: the whole item takes on the colour while its entity is on, keeps its shape, and runs the effect. *Pulse* fades all the way: from the item's own colours slowly up to the full colour and back. With two entities each half is tinted on its own (a double bed, a bunk bed); owned 3D models (.glb) glow in the colour as well. Items set up before switch to the whole item by themselves.
 
 ## [0.36.0.4]
 

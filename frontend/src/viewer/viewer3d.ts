@@ -68,7 +68,7 @@ import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
 import { createDevicePin, type PinHooks } from "./scene/pins.ts";
-import { isDarkColor, partOf, TINT_STRENGTH } from "../on-look.ts";
+import { isDarkColor, partOf, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
 import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
@@ -1344,8 +1344,9 @@ export class NextFloorViewer {
     for (const m of this.meshes ?? []) {
       const st = this.screens.get(m.furnitureId);
       const face = st?.tint ? st.faces?.[0] : undefined;
-      const lit = face && st?.effect ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
-      const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH : 0;
+      const pulsing = st?.effect === "pulse";
+      const lit = face && st?.effect && !pulsing ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
+      const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH * (pulsing ? tintPulse(this.effectTime) : 1) : 0;
       for (const mat of (m.group.userData.own ?? []) as MeshStandardMaterial[]) {
         if (!mat.emissive) continue;
         const own = ((mat.userData.nfEmissive as Color | undefined) ??= mat.emissive.clone());
@@ -2407,7 +2408,10 @@ export class NextFloorViewer {
   private pushScreen(buf: GeoBuffer, fv: FloorView, f: Furniture): void {
     {
       let st = this.screens.get(f.id)!;
-      if (st.effect) {
+      // a tinted item that pulses fades between its own colours and the full tint (tintFade); other effects animate the glow
+      let tintFade = 1;
+      if (st.tint && st.effect === "pulse") tintFade = tintPulse(this.effectTime);
+      else if (st.effect) {
         // the item's own animation: colour and brightness of the glow sampled now (#229)
         const seconds = this.effectTime;
         const lit = animateGlow(st, st.effect, seconds) ?? st;
@@ -2491,7 +2495,7 @@ export class NextFloorViewer {
         const shape = new GeoBuffer();
         const base = mountBase(fv.floor, f);
         pushFurnitureShape(shape, f, base);
-        const tones = st.faces.map((face) => ({ part: face.part, col: new Color(...face.color.map((v) => Math.min(1, v * (0.35 + 0.65 * face.level) * TINT_STRENGTH)) as [number, number, number]) }));
+        const tones = st.faces.map((face) => ({ part: face.part, col: new Color(...face.color.map((v) => Math.min(1, v * (0.35 + 0.65 * face.level) * TINT_STRENGTH * tintFade)) as [number, number, number]) }));
         const whole = tones.find((t) => t.part === "all");
         const mx = f.mirror ? -1 : 1;
         for (let i = 0; i + 8 < shape.p.length; i += 9) {
