@@ -197,3 +197,24 @@ test("a list where the roof overhang per side belongs is dropped so the plan can
   assert.equal(sections[0].overhang_sides, null);
   assert.deepEqual(sections[1].overhang_sides, { a: 0.1 });
 });
+
+test("a room id repeated on another floor gets its own id there, with that floor's openings (#222)", () => {
+  const b = emptyBuilding();
+  const room = (id: string) => ({ id, name: id, points: [[0, 0], [4, 0], [4, 4], [0, 4]] as [number, number][], area: null });
+  const door = (id: string) => ({ id, type: "door", room_id: "wohnen", edge: 0, offset: 1 });
+  const eg = newFloor("eg", "EG", 0);
+  const og = newFloor("og", "OG", 3);
+  eg.rooms = [room("wohnen") as never];
+  og.rooms = [room("wohnen") as never, room("bad") as never];
+  eg.openings = [door("d1") as never];
+  og.openings = [door("d2") as never];
+  b.floors = [eg, og];
+  const out = normalizeBuilding(b);
+  const ids = out.floors.flatMap((f) => f.rooms.map((r) => r.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(out.floors[0].rooms[0].id, "wohnen");
+  assert.equal(out.floors[1].openings[0].room_id, out.floors[1].rooms[0].id);
+  assert.equal(out.floors[0].openings[0].room_id, "wohnen");
+  // the same plan gets the same ids every time it loads (cards and settings can keep pointing at them)
+  assert.equal(normalizeBuilding(b).floors[1].rooms[0].id, out.floors[1].rooms[0].id);
+});

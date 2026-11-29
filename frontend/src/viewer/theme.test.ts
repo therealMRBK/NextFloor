@@ -107,3 +107,26 @@ test("the realistic look reads photo textures only where they have arrived, and 
   shadow.onBeforeCompile(shader as never, undefined as never);
   assert.ok(shader.fragmentShader.includes("if (uTheme == 4)"));
 });
+
+test("the shadow and realistic code is compiled only while the realistic look is drawn (#249)", async () => {
+  const { realPass } = await import("./scene/sun-shadow.ts");
+  const uniform = { value: 0 };
+  const wall = themed(new MeshBasicMaterial(), uniform, false, false, "wall");
+  const compile = () => {
+    const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+    wall.onBeforeCompile(shader as never, undefined as never);
+    return { key: wall.customProgramCacheKey(), frag: shader.fragmentShader };
+  };
+  realPass.on = false;
+  const plain = compile();
+  realPass.on = true;
+  const real = compile();
+  realPass.on = false;
+  assert.notEqual(plain.key, real.key);
+  assert.ok(!plain.frag.includes("#define NF_REAL"));
+  assert.ok(real.frag.includes("#define NF_REAL"));
+  // the heavy parts sit behind the define, with stubs for the other looks
+  const gated = (frag: string, code: string) => frag.indexOf("#ifdef NF_REAL") < frag.indexOf(code) && frag.indexOf(code) < frag.lastIndexOf("#endif");
+  for (const code of ["texture(uNfShadowMap", "texture(uNfSkyMap", "vec3 nfReal(", "nfReal(nfRaw"]) assert.ok(gated(real.frag, code), code);
+  assert.ok(plain.frag.includes("float nfSunShadow(vec3 p, vec3 n) { return 1.0; }"));
+});

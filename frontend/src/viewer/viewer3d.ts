@@ -5,7 +5,7 @@
 // flight into it). Each floor is a group with its own materials so its height and opacity can be
 // animated independently.
 
-import { SunShadow, SUN_DIRECTION, shadowUniforms } from "./scene/sun-shadow.ts";
+import { SunShadow, SUN_DIRECTION, realPass, shadowUniforms } from "./scene/sun-shadow.ts";
 import type { DeviceMarker, FloorStack, LampModel, LiveAnchorCallback, LiveScreenInput, PersonPin, Quality, ScreenState, SunState, SurfaceGrab, ViewerOptions, WallMode } from "./scene/types.ts";
 export type { DeviceMarker, FloorStack, LampModel, LiveAnchorCallback, LiveScreenInput, PersonPin, Quality, ScreenState, SunState, SurfaceGrab, SurfaceRay, ViewerOptions, ViewerStats, WallMode } from "./scene/types.ts";
 import { packModel, placement } from "./furniture/packs.ts";
@@ -402,6 +402,8 @@ export class NextFloorViewer {
   private grab: { floorId: string; id: string; offset: [number, number]; x: number; z: number; moved: boolean } | null = null;
   private ghost: LineSegments | null = null;
   private theme: Theme = "neon";
+  /** Whether the materials were last compiled with the realistic code (see realPass). */
+  private realCompiled = false;
   private own: Required<OwnLook> = { ...OWN_LOOK_DEFAULT };
   private readonly look = lookUniforms();
   private readonly themeUniform: ThemeUniform = { value: 0, look: this.look };
@@ -1016,6 +1018,12 @@ export class NextFloorViewer {
   }
 
   private lookChanged(): void {
+    if ((this.theme === "real") !== this.realCompiled) {
+      this.realCompiled = !this.realCompiled;
+      this.scene.traverse((o) => {
+        for (const m of [(o as Mesh).material ?? []].flat()) m.needsUpdate = true;
+      });
+    }
     this.aimMeshSun();
     this.sunShadow?.markDirty();
     if (this.theme === "real") loadRealTextures(() => this.invalidate());
@@ -3060,6 +3068,7 @@ export class NextFloorViewer {
         camera.updateProjectionMatrix();
         this.renderer.setRenderTarget(target);
         this.renderer.clear();
+        realPass.on = this.realCompiled;
         this.renderer.render(this.scene, camera);
         this.renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels);
         // the target's rows start at the bottom
@@ -3412,6 +3421,7 @@ export class NextFloorViewer {
     // sun shadows in the realistic look (not on slow devices); the map is redrawn only when the house changed
     const sunShadows = this.theme === "real" && !this.lowQuality && !this.shadowsDropped && this.sunShadowsWanted;
     shadowUniforms.uNfShadowOn.value = sunShadows ? 1 : 0;
+    realPass.on = this.realCompiled;
     // with real shadows the baked strips along the walls (straight-edged, 42 cm) are left out: the sky light darkens the floor
     // along the walls softly by itself, and the strips' square ends read as dark boxes beside every wall end
     for (const fv of this.floors) fv.materials.shadow.visible = !sunShadows;

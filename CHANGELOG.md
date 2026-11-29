@@ -4,6 +4,13 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.0.4]
+
+### Fixed
+
+- **Everything slow since 0.33: tapping a floor, switching between editor and 3D** (thanks @foxykitsune and @waclaw66, #249): the code for the sun shadows of the realistic look was built into every surface of the 3D view, in every look. Graphics drivers (above all on Windows) spend a long time preparing it, each time the 3D view opens. It is now only prepared while the realistic look is on, so the other looks open much faster again (in our measurement about as fast as in 0.32). In the realistic look it stays as it was for now.
+- **A tap on a room upstairs opened the room below it** (thanks @chrislarchercl-a11y, #222): in plans where rooms on two floors have the same id (e.g. written by hand or by an AI), the room card looked the room up by its id alone and found the one downstairs. Such a room now gets an id of its own when the plan loads, and its doors and windows go with it.
+
 ## [0.36.0.3]
 
 ### Fixed
