@@ -54,9 +54,17 @@ export function renderOutdoorForm(host: EditorHost, area: OutdoorArea, actions: 
     </div>
     ${area.type === "fence" ? fenceGates(host, area, set) : nothing}
     ${host.admin
-      ? html`<div class="nf-actions">
-            ${area.points.map((_, i) => html`<button class="nf-chip" title=${t("delete_point")} ?disabled=${area.points.length <= 3} @click=${() => actions.removeCorner(i)}>${i + 1} ×</button>`)}
-          </div>
+      ? html`<details class="nf-points" ?open=${!isAxisRect(area.points)}>
+            <summary>${t("points")} (${area.points.length})</summary>
+            ${area.points.map(
+              (point, i) => html`<div class="nf-point">
+                <span class="nf-muted">${i + 1}</span>
+                ${numberField(host, t("x"), point[0], (v) => set({ points: area.points.map((q, k): [number, number] => (k === i ? [toThousandths(v), q[1]] : q)) }))}
+                ${numberField(host, t("z"), point[1], (v) => set({ points: area.points.map((q, k): [number, number] => (k === i ? [q[0], toThousandths(v)] : q)) }))}
+                <button class="nf-btn" title=${t("delete_point")} ?disabled=${area.points.length <= 3} @click=${() => actions.removeCorner(i)}>×</button>
+              </div>`,
+            )}
+          </details>
           ${hint(t("outdoor_corners_hint"))}`
       : nothing}
     ${area.slope ? hint(t("outdoor_slope_hint")) : nothing} ${hint(t("outdoor_hint"))}

@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Exact corners for outdoor areas** (thanks @michaelltaylor, #160): the form of an outdoor area lists its corners with X and Y fields, like a room, so a corner can be typed in to the centimetre and areas line up without gaps or overlaps. × still removes a corner.
 - **Own colour and effect for a device's own entity** (thanks @Gifford47, #229): *Colour while on* and *Effect while on* now also show for an item that has its own entity, without *State from*. A washing machine can glow blue and pulse while it runs, the dryer orange. Washing machines, dryers, dishwashers and pack devices with status lights use the colour on their display. Items without a colour look as before.
 
 ## [0.36.0.4]
