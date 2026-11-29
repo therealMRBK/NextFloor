@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Open sides and an open underside for loft parts** (thanks @daluposoft, #171): besides `capFront`/`capBack`, a `loft` part of a furniture pack now takes `"capLeft": false`, `"capRight": false` (the side at −x or +x stays open) and `"capBottom": false` (no underside), for open gables, carports and roofs built from single faces. See *Furniture packs* in the docs.
+- **Search and filters in a room's object list** (thanks @Noack1978, #180): from six objects on, the list in the room form has a search field (name or type) and filters for *With an entity*, *Without an entity* and *Lamps*.
 - **Exact corners for outdoor areas** (thanks @michaelltaylor, #160): the form of an outdoor area lists its corners with X and Y fields, like a room, so a corner can be typed in to the centimetre and areas line up without gaps or overlaps. × still removes a corner.
 - **Own colour and effect for a device's own entity** (thanks @Gifford47, #229): *Colour while on* and *Effect while on* now also show for an item that has its own entity, without *State from*. A washing machine can glow blue and pulse while it runs, the dryer orange. Washing machines, dryers, dishwashers and pack devices with status lights use the colour on their display. Items without a colour look as before.
 

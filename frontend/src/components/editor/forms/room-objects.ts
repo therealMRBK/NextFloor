@@ -3,8 +3,9 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { furnitureName } from "../../../furniture-names.ts";
-import { pointInPolygon, type Floor, type Furniture, type Room } from "../../../model.ts";
+import { isLamp, pointInPolygon, type Floor, type Furniture, type Room } from "../../../model.ts";
 import type { EditorHost } from "../host.ts";
+import type { SideState } from "../side-state.ts";
 
 /** What the list makes the editor do. */
 export interface RoomObjectActions {
@@ -26,12 +27,44 @@ export function objectLabel(host: EditorHost, f: Furniture): string {
 /** Whether an item has a Home Assistant entity linked (the badge in the list). */
 export const isLinked = (f: Furniture): boolean => !!f.entity || !!f.state_entity;
 
+export type ObjectFilter = "all" | "linked" | "unlinked" | "lamps";
+
+/** The items that match the typed text (name or type) and the chosen filter (#180). */
+export function filterObjects(items: readonly Furniture[], query: string, filter: ObjectFilter, label: (f: Furniture) => string): Furniture[] {
+  const q = query.trim().toLowerCase();
+  return items.filter(
+    (f) =>
+      (!q || label(f).toLowerCase().includes(q) || f.type.toLowerCase().includes(q)) &&
+      (filter === "all" || (filter === "linked" ? isLinked(f) : filter === "unlinked" ? !isLinked(f) : isLamp(f.type))),
+  );
+}
+
+/** A search field and a filter appear from this many objects on; a short list is read at a glance. */
+const SEARCH_FROM = 6;
+
 /** The list of the room's objects, or nothing when the room has none. */
-export function renderRoomObjects(host: EditorHost, floor: Floor | null, room: Room, actions: RoomObjectActions): TemplateResult | typeof nothing {
+export function renderRoomObjects(host: EditorHost, state: SideState, floor: Floor | null, room: Room, actions: RoomObjectActions): TemplateResult | typeof nothing {
   if (!floor) return nothing;
-  const items = objectsInRoom(floor, room, (f) => objectLabel(host, f));
-  if (items.length === 0) return nothing;
-  return html`<h3>${host.t("room_objects")} <span class="nf-muted">(${items.length})</span></h3>
+  const label = (f: Furniture) => objectLabel(host, f);
+  const all = objectsInRoom(floor, room, label);
+  if (all.length === 0) return nothing;
+  const searching = all.length >= SEARCH_FROM;
+  const items = searching ? filterObjects(all, state.objectQuery, state.objectFilter, label) : all;
+  const filters: [ObjectFilter, string][] = [
+    ["all", host.t("room_objects_all")],
+    ["linked", host.t("room_objects_with")],
+    ["unlinked", host.t("room_objects_unlinked")],
+    ["lamps", host.t("room_objects_lamps")],
+  ];
+  return html`<h3>${host.t("room_objects")} <span class="nf-muted">(${items.length === all.length ? all.length : `${items.length}/${all.length}`})</span></h3>
+    ${searching
+      ? html`<div class="nf-objects-find">
+          <input class="nf-search" type="search" .value=${state.objectQuery} placeholder=${host.t("room_objects_search")} aria-label=${host.t("room_objects_search")} @input=${(e: Event) => (state.objectQuery = (e.target as HTMLInputElement).value)} />
+          <div class="nf-lib-chips" role="group" aria-label=${host.t("room_objects_filter")}>
+            ${filters.map(([v, text]) => html`<button class="nf-chip nf-lib-chip" aria-pressed=${state.objectFilter === v} @click=${() => (state.objectFilter = v)}>${text}</button>`)}
+          </div>
+        </div>`
+      : nothing}
     <div class="nf-room-list">
       ${items.map(
         (f) => html`<div class="nf-row nf-dev-row">
