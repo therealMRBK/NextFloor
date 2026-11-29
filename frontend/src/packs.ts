@@ -47,6 +47,10 @@ export interface PackPart {
   /** Loft: false leaves the end at +z (front) or -z (back) open, for roofs, gables and open frames. Default true. */
   capFront?: boolean;
   capBack?: boolean;
+  /** Loft: false leaves the side at -x (left) or +x (right) open, and false on capBottom leaves out the underside (#171). */
+  capLeft?: boolean;
+  capRight?: boolean;
+  capBottom?: boolean;
   /** Cylinder axis: upright (y, the default) or lying along x or z (wheels, pipes, rollers). */
   axis?: "x" | "y" | "z";
   /** Sweep: cross sections along z as [z, bottom, top, width], as fractions of depth, height and width. */

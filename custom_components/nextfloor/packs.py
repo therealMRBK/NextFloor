@@ -76,6 +76,10 @@ PART_SCHEMA = vol.Schema(
         # loft: false leaves the end at +z (capFront) or -z (capBack) open; both default to closed
         vol.Optional("capFront"): bool,
         vol.Optional("capBack"): bool,
+        # loft: false leaves the side at -x (capLeft) or +x (capRight) open, or leaves out the underside (capBottom)
+        vol.Optional("capLeft"): bool,
+        vol.Optional("capRight"): bool,
+        vol.Optional("capBottom"): bool,
         # sweep: cross sections along z, each [z, bottom, top, width] in fractions of the item's depth, height, width
         vol.Optional("stations"): vol.All([_station], vol.Length(min=2, max=48)),
         # sweep: how boxy the cross section is (2 = ellipse) and how many points go round it
