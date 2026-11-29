@@ -7,10 +7,11 @@ import { iconPath } from "../../../icons.ts";
 import { ceilingAt, FURNITURE_TYPES, isLamp, type LampMount, type Placement } from "../../../model.ts";
 import { packItemLabel, packLabel } from "../../../furniture-names.ts";
 import { isClimateFurniture, isElectric, isPackType, packType, type FurniturePack } from "../../../packs.ts";
-import { checkField, deviceIcon, entityField, glowField, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
+import { checkField, deviceIcon, entityField, glowField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import { entityOptions } from "../entities.ts";
 import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
+import { onLookFields } from "../on-look-fields.ts";
 import { pluginDeviceSettings, pluginText, settingsWithDefaults } from "../../../plugins/registry.ts";
 
 export interface DeviceActions {
@@ -111,6 +112,7 @@ export function renderDeviceForm(host: EditorHost, placed: Placement, actions: D
       ${kind && TOGGLE_KINDS.has(kind) ? checkField(host, t("device_confirm"), !!placed.confirm, (on) => set({ confirm: on }), { title: t("device_confirm_hint") }) : nothing}
       ${checkField(host, t("device_outside"), !!placed.outside, (on) => set({ outside: on || undefined }), { title: t("device_outside_hint") })}
       ${markerField(host, placed.marker ?? null, (v) => set({ marker: v }))}
+      ${!light ? html`${onLookFields(host, placed, "#ffa726", set)}${hint(t("device_on_hint"), "nf-wide")}` : nothing}
       ${pinShiftField(host, placed.pin_offset, (v) => set({ pin_offset: v }))}
       ${textField(host, t("device_name"), placed.name ?? "", (v) => set({ name: v || null }), { wide: true, maxlength: 60, title: t("device_name_hint"), placeholder: entityName(host.hass, placed.entity_id) })}
       ${placed.name ? checkField(host, t("show_name"), !!placed.show_name, (on) => set({ show_name: on || undefined })) : nothing}

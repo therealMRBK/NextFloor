@@ -8,6 +8,7 @@ import { ceilingAt, offsetAt, pointInPolygon, type Building, type Floor, type Pl
 import type { HassEntity, HomeAssistant } from "./types.ts";
 import type { DeviceMarker } from "./viewer/viewer3d.ts";
 import { lightAnimation } from "./light-effects.ts";
+import { hexColor, pinEffect } from "./on-look.ts";
 import { pluginFloorWedge, pluginKind, pluginMarkerPatch, type PluginData } from "./plugins/registry.ts";
 
 type Hass = HomeAssistant | undefined;
@@ -148,6 +149,8 @@ function markerFor(hass: HomeAssistant, floor: Floor, placed: Placement): Device
     unavailable: isUnavailable(st),
     glow: kind === "light" ? scaleGlow(lightGlow(st), placed.glow_scale) : null,
     effect: kind === "light" ? lightAnimation(placed, st) : undefined,
+    // any other device: its pin's own colour and animation while it is on (a light shows its own colour)
+    ...(kind !== "light" ? { accent: hexColor(placed.on_color), accentEffect: pinEffect(placed.on_effect) } : {}),
     show: placed.marker ?? undefined,
     fixed: !!placed.locked,
   };
