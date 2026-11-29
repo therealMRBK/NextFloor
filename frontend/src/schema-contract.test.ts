@@ -26,8 +26,8 @@ function plans() {
   const ground = base.floors[0];
   // a device that glows in its own colour with an effect while on (#229)
   if (ground.furniture[0]) Object.assign(ground.furniture[0], { state_entity: "binary_sensor.laeuft", on_color: "#3b82f6", on_effect: "pulse" });
-  // tinted as a whole or with the plate on top, with its own pin while on; a placed device's pin in its own colour
-  if (ground.furniture[1]) Object.assign(ground.furniture[1], { state_entity: "binary_sensor.belegt", on_style: "top", state_marker: true });
+  // tinted while on, with its own pin; a placed device's pin in its own colour
+  if (ground.furniture[1]) Object.assign(ground.furniture[1], { state_entity: "binary_sensor.belegt", state_marker: true });
   if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker" });
   // a sit/stand desk whose height follows an entity (#214)
   ground.furniture.push({ id: "desk-live", type: "desk", x: 1, z: 1, rotation: 0, w: 1.4, d: 0.7, h: 0.75, variant: null, height_entity: "sensor.desk_height" } as (typeof ground.furniture)[number]);

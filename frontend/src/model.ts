@@ -282,8 +282,6 @@ export interface Furniture extends LightEffectConfig {
   /** While the state entity is on: the glow's own colour (#rrggbb; null = amber, or the light's own colour) and animation (pulse, flicker, rainbow or a plugin's; null = steady). */
   on_color?: string | null;
   on_effect?: string | null;
-  /** How the item shows that it is on: tinted as a whole (null / "model") or the glowing plate on its top ("top"). */
-  on_style?: "model" | "top" | null;
   /** A pin above the item while its state entity is on (only for items without a device pin of their own). */
   state_marker?: boolean | null;
   /** A sit/stand desk: the entity with its current height (cm, mm or m by its unit); the top is drawn there (#214). */

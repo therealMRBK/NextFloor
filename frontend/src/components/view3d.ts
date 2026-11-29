@@ -1369,7 +1369,7 @@ export class NfView3d extends LitElement {
         // furniture with a state: the item is tinted (or a plate on its top glows) while its entity is on, occupied or home;
         // two entities tint the halves (left/right of a bed, bottom/top of a bunk bed)
         const faces = this.stateFaces(hass, f);
-        if (faces.length) screens.set(f.id, { color: faces[0].color, level: faces[0].level, faces, ...(f.on_style !== "top" ? { tint: true } : {}), ...(f.on_effect ? { effect: f.on_effect } : {}) });
+        if (faces.length) screens.set(f.id, { color: faces[0].color, level: faces[0].level, faces, tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
         // its own pin while it is on, when asked for and the item has no device pin of its own
         if (faces.length && f.state_marker && !linked?.entity && !linked?.power && f.state_entity && f.state_entity !== "none" && !taken.has(f.state_entity)) {
           const ref = f.state_entity;
@@ -1510,7 +1510,7 @@ export class NfView3d extends LitElement {
         const deviceOn = st ? isActive(st) || running : (power ?? 0) > 5;
         if (ownLook && deviceOn && !faces.length && !(st && kindOf(st.entity_id) === "climate")) {
           const color = hexColor(f.on_color) ?? ON_AMBER;
-          screens.set(f.id, { color, level: 0.85, faces: [{ part: "all", color, level: 0.85 }], ...(f.on_style !== "top" ? { tint: true } : {}), ...(f.on_effect ? { effect: f.on_effect } : {}) });
+          screens.set(f.id, { color, level: 0.85, faces: [{ part: "all", color, level: 0.85 }], tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
         }
         // a 3D printer that prints: the print grows on its bed, in the colour of its filament
         if (isPrinter3d(f.type)) {

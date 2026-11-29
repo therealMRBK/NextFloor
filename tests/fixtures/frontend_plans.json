@@ -566,7 +566,6 @@
       "entity": null,
       "power": null,
       "state_entity": "binary_sensor.belegt",
-      "on_style": "top",
       "state_marker": true
      },
      {

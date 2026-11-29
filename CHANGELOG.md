@@ -6,13 +6,13 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Placed devices: colour and effect while on.** In the device form (Editor → device) there are now *Colour while on* and *Effect while on* (steady, pulse, flicker, rainbow). The device's marker in 3D takes on both while the device is on, instead of the theme's orange; on a dark colour its text turns light. Lights keep showing their own colour. The marker can still be hidden with *Marker in 3D*.
+- **Placed devices: colour and effect while on.** In the form of a device that can be on (a switch, a contact, a media player, a status sensor; Editor → device) there are now *Colour while on* and *Effect while on* (steady, pulse, flicker, rainbow). The device's marker in 3D takes on both while the device is on, instead of the theme's orange; on a dark colour its text turns light. Lights keep showing their own colour. The marker can still be hidden with *Marker in 3D*.
 - **Furniture: a marker while it is on.** An item with *State from* can show a marker above it while its entity is on (*Marker in 3D while on*), in its colour and with its effect; a tap opens the entity.
-- **Appliances with their own colour.** A device item (a washing machine, a coffee machine) linked to its entity now offers *Colour while on*, *Effect while on* and *Look while on* too: while it runs it is tinted in that colour instead of the usual cyan, and its marker takes on the colour.
+- **Appliances with their own colour.** A device item (a washing machine, a coffee machine) linked to its entity or to a power sensor now offers *Colour while on* and *Effect while on* too: while it runs it is tinted in that colour instead of the usual cyan, and its marker takes on the colour.
 
 ### Changed
 
-- **Furniture that is on is tinted as a whole.** An item with *State from* no longer shows only a flat glowing plate on its top: the whole item takes on the colour while its entity is on, keeps its shape, and runs the effect. With two entities each half is tinted on its own (a double bed, a bunk bed); owned 3D models (.glb) glow in the colour as well. The flat plate is still there: *Look while on* → *Plate on top*. Items set up before switch to the whole item by themselves.
+- **Furniture that is on is tinted as a whole.** An item with *State from* no longer shows only a flat glowing plate on its top: the whole item takes on the colour while its entity is on, keeps its shape, and runs the effect. With two entities each half is tinted on its own (a double bed, a bunk bed); owned 3D models (.glb) glow in the colour as well. Items set up before switch to the whole item by themselves.
 
 ## [0.36.0.4]
 

@@ -409,8 +409,6 @@ FURNITURE_SCHEMA = vol.Schema(
         # the glow while the state entity is on: its own colour and animation (None = amber / steady)
         vol.Optional("on_color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("on_effect", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
-        # how it shows that it is on: the whole item tinted (None) or the glowing plate on its top ("top")
-        vol.Optional("on_style", default=None): vol.Any(None, vol.In(["model", "top"])),
         # a pin above the item while its state entity is on (it has no device pin of its own)
         vol.Optional("state_marker", default=None): vol.Any(None, bool),
         vol.Optional("height_entity", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),

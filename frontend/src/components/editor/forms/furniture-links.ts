@@ -11,7 +11,7 @@ import { entityOptions, isBinary, isNumeric, isPowerSensor } from "../entities.t
 import { checkField, entityField, glowField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
-import { onLookFields, onStyleField } from "../on-look-fields.ts";
+import { onLookFields } from "../on-look-fields.ts";
 import { lightEffectSource } from "../../../light-effects.ts";
 import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCamera, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
 
@@ -39,7 +39,6 @@ export function stateLinks(host: EditorHost, item: Furniture, actions: Furniture
     ${second ? selectField(host, t("furn_state_split"), item.state_split === "top_bottom" ? "top_bottom" : "left_right", splits, (v) => actions.update({ state_split: v })) : nothing}
     ${first || device
       ? html`${onLookFields(host, item, "#ffb547", (patch) => actions.update(patch))}
-        ${onStyleField(host, item.on_style, (v) => actions.update({ on_style: v }))}
         ${first && !device ? checkField(host, t("furn_state_marker"), !!item.state_marker, (on) => actions.update({ state_marker: on || null }), { title: t("furn_state_marker_hint") }) : nothing}`
       : nothing}
     ${hint(t(device && !first ? "furn_on_device_hint" : "furn_state_hint"), "nf-wide")}`;
@@ -319,6 +318,9 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
   const hasLink = !!item.entity && item.entity !== "none";
   // what "automatic" links the item to (looked up once: it walks the whole plan)
   const autoEntity = automaticLink(host, item, "entity");
+  const autoPower = automaticLink(host, item, "power");
+  // linked to a device of its own (its entity, or only a power sensor that tells when it runs)
+  const linkedDevice = (hasLink || (!item.entity && !!autoEntity)) || (!!item.power && item.power !== "none") || (!item.power && !!autoPower);
   const doors = item.type === "fridge_smart" ? kindOptions((id) => id.startsWith("binary_sensor.")) : [];
   const hintKey: I18nKey = item.type === "ceiling_fan" ? "fan_hint" : lamp ? (item.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : isMediaFurniture(item.type) ? "furn_links_hint_tv" : item.type === "robot_vacuum" ? "robot_hint" : "furn_links_hint";
   return html`${linkBlock(
@@ -326,7 +328,7 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       item.type === "ceiling_fan"
         ? entityField(host, t("furn_fan_entity"), item.fan_entity ?? null, automaticLink(host, item, "fan"), kindOptions((id) => id.startsWith("fan.")), (v) => actions.update({ fan_entity: v }))
         : nothing,
-      !lamp && !(ENERGY_DEVICES as readonly string[]).includes(item.type) && !hasScreen(item.type) ? stateLinks(host, item, actions, !isClimateFurniture(item.type) && item.type !== "radiator" && (hasLink || (!item.entity && !!autoEntity))) : nothing,
+      !lamp && !(ENERGY_DEVICES as readonly string[]).includes(item.type) && !hasScreen(item.type) ? stateLinks(host, item, actions, !isClimateFurniture(item.type) && item.type !== "radiator" && linkedDevice) : nothing,
       lamp && hasLink
         ? html`${entityField(host, t("furn_color_entity"), item.color_entity ?? null, undefined, kindOptions((id) => id.startsWith("light.") && id !== item.entity), set("color_entity"))}${hint(t("furn_color_entity_hint"), "nf-wide")}`
         : nothing,
@@ -336,7 +338,7 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       hasScreen(item.type) ? glowField(host, item.ambilight, (v) => actions.update({ ambilight: v }), { label: "ambilight", hint: "ambilight_hint", lowest: 0 }) : nothing,
       (isMediaFurniture(item.type) || isSpeakerFurniture(item.type)) ? glowField(host, item.sound_rings, (v) => actions.update({ sound_rings: v }), { label: "sound_rings", hint: "sound_rings_hint", lowest: 0 }) : nothing,
       hasScreen(item.type) ? screenSourceFields(host, item, actions) : nothing,
-      item.type === "grid_point" ? nothing : entityField(host, t(meterParent(host.doc, item) ? "meter_sub_power" : powerLabel(item.type)), item.power ?? null, automaticLink(host, item, "power"), power, (v) => actions.update({ power: v })),
+      item.type === "grid_point" ? nothing : entityField(host, t(meterParent(host.doc, item) ? "meter_sub_power" : powerLabel(item.type)), item.power ?? null, autoPower, power, (v) => actions.update({ power: v })),
     )}
     ${isCooling(item.type) ? coolingLinks(host, item, actions) : lamp || item.type === "grid_point" ? nothing : deviceTempLink(host, item, actions)}
     ${item.type === "meter" ? subMeterLinks(host, item, actions) : nothing}

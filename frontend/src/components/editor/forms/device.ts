@@ -1,7 +1,7 @@
 // The form of a placed device: where it hangs, how high, how it is turned, and how its marker shows.
 
 import { html, nothing, type TemplateResult } from "lit";
-import { defaultHeight, entityKind, entityName, hasScreen, kindOf, TOGGLE_KINDS } from "../../../devices.ts";
+import { defaultHeight, entityKind, entityName, hasScreen, isStatusSensor, kindOf, TOGGLE_KINDS } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { iconPath } from "../../../icons.ts";
 import { ceilingAt, FURNITURE_TYPES, isLamp, type LampMount, type Placement } from "../../../model.ts";
@@ -87,6 +87,9 @@ export function renderDeviceForm(host: EditorHost, placed: Placement, actions: D
   const t = host.t;
   const kind = kindOf(placed.entity_id) ?? (host.hass ? entityKind(host.hass, placed.entity_id) : null);
   const light = kind === "light";
+  // its own colour while on: for anything that can be on (a switch, a contact, a player, a status sensor), not lights
+  // (they show their own colour) and not sensors that only measure (a power or a temperature reading is never "on")
+  const canBeOn = !!kind && !light && (kind !== "sensor" || isStatusSensor(host.hass?.states[placed.entity_id]));
   const mount = placed.mount ?? "ceiling";
   const automatic = kind ? defaultHeight(kind, host.floor ? ceilingAt(host.floor, placed.x, placed.z) : 2.5, light ? mount : null) : 1;
   const set = (patch: Partial<Placement>) => actions.update(patch);
@@ -112,7 +115,7 @@ export function renderDeviceForm(host: EditorHost, placed: Placement, actions: D
       ${kind && TOGGLE_KINDS.has(kind) ? checkField(host, t("device_confirm"), !!placed.confirm, (on) => set({ confirm: on }), { title: t("device_confirm_hint") }) : nothing}
       ${checkField(host, t("device_outside"), !!placed.outside, (on) => set({ outside: on || undefined }), { title: t("device_outside_hint") })}
       ${markerField(host, placed.marker ?? null, (v) => set({ marker: v }))}
-      ${!light ? html`${onLookFields(host, placed, "#ffa726", set)}${hint(t("device_on_hint"), "nf-wide")}` : nothing}
+      ${canBeOn ? html`${onLookFields(host, placed, "#ffa726", set)}${hint(t("device_on_hint"), "nf-wide")}` : nothing}
       ${pinShiftField(host, placed.pin_offset, (v) => set({ pin_offset: v }))}
       ${textField(host, t("device_name"), placed.name ?? "", (v) => set({ name: v || null }), { wide: true, maxlength: 60, title: t("device_name_hint"), placeholder: entityName(host.hass, placed.entity_id) })}
       ${placed.name ? checkField(host, t("show_name"), !!placed.show_name, (on) => set({ show_name: on || undefined })) : nothing}
