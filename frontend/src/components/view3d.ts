@@ -45,7 +45,7 @@ import { coverageColor, isAccessPoint, networkHealth, readAccessPoint } from "..
 import type { FurnitureColors } from "../furniture-colors.ts";
 import { renderLhCards, liveCardStyles, unstackLhCards, type LiveCard } from "../live/cards.ts";
 import { readCar, type CarInfo } from "../live/car.ts";
-import { multiroom, type MediaNow } from "../live/media.ts";
+import { multiroom, soundClip, type MediaNow } from "../live/media.ts";
 import { screenDeviceOn } from "../live/screen-sources.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { searchIndex, searchItems, type SearchItem } from "../search.ts";
@@ -1131,7 +1131,7 @@ export class NfView3d extends LitElement {
     const liveMedia = mediaInPlan(hass, b, this.furnitureLinks);
     const playing = liveMedia.filter((m) => m.playing && !this.dimmed);
     v.setLiveSound(
-      playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings })),
+      playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings, clip: soundClip(b, m.at) })),
       multiroom(playing).map(([a, c]) => [a.at, c.at]),
     );
     this.syncLhCards(v, b, livePic, liveCars, playing);

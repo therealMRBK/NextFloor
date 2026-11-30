@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { HomeAssistant } from "../types.ts";
-import { appColor, isLive, mediaNow, multiroom } from "./media.ts";
+import { emptyBuilding, newFloor } from "../model.ts";
+import { appColor, isLive, mediaNow, multiroom, SOUND_CLIP_MAX, soundClip } from "./media.ts";
 
 const at = { floorId: "eg", x: 1, y: 1, z: 1 };
 function hass(states: Record<string, { state: string; attributes: Record<string, unknown> }>): HomeAssistant {
@@ -57,4 +58,24 @@ test("a player keeps the ring size its furniture or marker asks for, 1 when it s
     { entity: "media_player.show", name: "Show", at },
   ]);
   assert.deepEqual(list.map((m) => m.rings), [0, 1]);
+});
+
+test("a speaker's sound rings are cut at the room it stands in; outside every room or in a very jagged room they spread freely", () => {
+  const b = emptyBuilding();
+  const floor = newFloor("eg", "EG", 0);
+  b.floors = [floor];
+  const living = { id: "living", points: [[0, 0], [5, 0], [5, 4], [0, 4]] as [number, number][] };
+  const office = { id: "office", points: [[5, 0], [9, 0], [9, 4], [5, 4]] as [number, number][] };
+  floor.rooms = [living, office] as never;
+  const on = (x: number, z: number, floorId = floor.id) => ({ floorId, x, z, y: 1 });
+  assert.deepEqual(soundClip(b, on(2, 3)), living.points);
+  assert.deepEqual(soundClip(b, on(7, 1)), office.points);
+  assert.equal(soundClip(b, on(12, 1)), undefined, "outside every room");
+  assert.equal(soundClip(b, on(2, 3, "other")), undefined, "another floor");
+  const jagged = Array.from({ length: SOUND_CLIP_MAX + 1 }, (_, i) => {
+    const a = (i / (SOUND_CLIP_MAX + 1)) * Math.PI * 2;
+    return [20 + Math.cos(a) * 3, 20 + Math.sin(a) * 3] as [number, number];
+  });
+  floor.rooms = [{ id: "round", points: jagged }] as never;
+  assert.equal(soundClip(b, on(20, 20)), undefined, "too many corners for the shader");
 });
