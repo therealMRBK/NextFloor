@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Sound rings stay in their room** (#259): the rings around a playing TV or speaker no longer spread through the walls into the rooms next door. They are cut off at the outline of the room the speaker stands in; a speaker outside every room keeps its rings as before.
+
 ## [0.36.0.4]
 
 ### Fixed
