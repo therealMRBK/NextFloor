@@ -564,7 +564,9 @@
       "rotation": 180,
       "variant": null,
       "entity": null,
-      "power": null
+      "power": null,
+      "state_entity": "binary_sensor.belegt",
+      "state_marker": true
      },
      {
       "id": "m3",
@@ -1450,7 +1452,9 @@
       "z": 0.4,
       "y": null,
       "mount": null,
-      "rotation": 0
+      "rotation": 0,
+      "on_color": "#22d3ee",
+      "on_effect": "flicker"
      },
      {
       "entity_id": "climate.wohnzimmer",

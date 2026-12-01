@@ -15,6 +15,7 @@ import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
 import { ownTaps } from "./view3d/own-taps.ts";
 import { lightAnimation, lightEffectSource } from "../light-effects.ts";
+import { hexColor, ON_AMBER, pinEffect } from "../on-look.ts";
 import type { PlacementInfo } from "../plugins/api.ts";
 import { onPluginsChanged, pluginTap } from "../plugins/registry.ts";
 import { alertColor, alertSources, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert, type AlertSources } from "../alerts.ts";
@@ -1059,7 +1060,7 @@ export class NfView3d extends LitElement {
         // "without watts" drops the power badge (a plug shows only on / off)
         const power = m.show === "no_power" || ("energyDevice" in m && m.energyDevice) ? null : (byDevice.get(m.id) ?? null);
         // at night (kiosk) colour effects rest
-        const marker = { ...m, power, powerText: power === null ? undefined : formatPower(hass, power), effect: this.dimmed ? undefined : m.effect, text: this.subMeterText(hass, b, summary, m.furnitureId) ?? m.text };
+        const marker = { ...m, power, powerText: power === null ? undefined : formatPower(hass, power), effect: this.dimmed ? undefined : m.effect, accentEffect: this.dimmed ? undefined : m.accentEffect, text: this.subMeterText(hass, b, summary, m.furnitureId) ?? m.text };
         // the own name under the pin: per device, or for every named device (card option marker_names)
         const caption = m.ownName && (m.showName || this.markerNames) ? m.ownName : "";
         const under = carded.has(m.id) || (!!m.furnitureId && carded.has(m.furnitureId));
@@ -1365,10 +1366,40 @@ export class NfView3d extends LitElement {
       for (const f of floor.furniture) {
         if (!furnitureShown(hass, f)) continue;
         const linked = this.furnitureLinks.get(f.id);
-        // furniture with a state: a glowing plate on the item while its entity is on, occupied or home;
-        // two entities light the halves (left/right of a bed, bottom/top of a bunk bed)
+        // furniture with a state: the item is tinted (or a plate on its top glows) while its entity is on, occupied or home;
+        // two entities tint the halves (left/right of a bed, bottom/top of a bunk bed)
         const faces = this.stateFaces(hass, f);
-        if (faces.length) screens.set(f.id, { color: faces[0].color, level: faces[0].level, faces, ...(f.on_effect ? { effect: f.on_effect } : {}) });
+        const stateLook: ScreenState | null = faces.length ? { color: faces[0].color, level: faces[0].level, faces, tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) } : null;
+        if (stateLook) screens.set(f.id, stateLook);
+        // its own pin while it is on, when asked for and the item has no pin of its own (a device, a lamp, a bin, a thermometer)
+        const ownPin = !!linked?.entity || !!linked?.power || isLamp(f.type) || (!!householdKind(f.type) && !!f.care_entity) || (!!f.temp_entity && f.temp_entity !== "none");
+        if (faces.length && f.state_marker && !ownPin && f.state_entity && f.state_entity !== "none" && !taken.has(f.state_entity)) {
+          const ref = f.state_entity;
+          const st = hass.states[ref];
+          const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
+          markers.push({
+            id: ref,
+            floorId: floor.id,
+            roomId: room?.id ?? null,
+            x: f.x,
+            z: f.z,
+            y: markerHeight(f) + mountBase(floor, f),
+            icon: f.icon ? mdiIcon(f.icon) : iconSvg(kindOf(ref) ?? "binary"),
+            name: f.name || entityName(hass, ref),
+            ownName: f.name || undefined,
+            showName: !!f.show_name,
+            text: stateText(hass, st),
+            active: true,
+            unavailable: false,
+            glow: null,
+            accent: faces[0].color,
+            accentEffect: pinEffect(f.on_effect),
+            furnitureId: f.id,
+            show: "always",
+            fromFurniture: true,
+          });
+          taken.add(ref);
+        }
         // a light switch or socket: each button glows with its own entity; a tap switches it (or asks which, with several)
         // the household: a bin's pickup, post in the mailbox, a thirsty plant
         const care = householdKind(f.type);
@@ -1475,6 +1506,16 @@ export class NfView3d extends LitElement {
           // any other electric pack item that runs: its status lights and display light up, like an appliance's
           screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8, leds: true });
         }
+        // a state entity of its own goes first: its tint stays over the device's usual cyan (a washer with an occupancy
+        // sensor); else a device with its own "colour / effect while on" (a washing machine, a coffee machine) is tinted
+        // while it runs, in place of the cyan
+        const ownLook = !!f.on_color || !!f.on_effect;
+        const deviceOn = st ? isActive(st) || running : (power ?? 0) > 5;
+        if (stateLook) screens.set(f.id, stateLook);
+        else if (ownLook && deviceOn && !(st && kindOf(st.entity_id) === "climate")) {
+          const color = hexColor(f.on_color) ?? ON_AMBER;
+          screens.set(f.id, { color, level: 0.85, faces: [{ part: "all", color, level: 0.85 }], tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
+        }
         // a 3D printer that prints: the print grows on its bed, in the colour of its filament
         if (isPrinter3d(f.type)) {
           const pr = readPrinter(hass, link.entity ?? link.power);
@@ -1540,6 +1581,9 @@ export class NfView3d extends LitElement {
           active: temps?.warm || hottest >= DEVICE_HOT || (st ? isActive(st) : (power ?? 0) > 5),
           unavailable: st ? isUnavailable(st) : false,
           glow: null,
+          // its own colour and animation while on (from "colour / effect while on")
+          accent: hexColor(f.on_color) ?? (faces.length ? faces[0].color : null),
+          accentEffect: pinEffect(f.on_effect),
           // its pin grabs the item when furnishing
           furnitureId: f.id,
           // inverter, battery, wallbox: their own text (watts, charge, status) is always worth a pin
@@ -1719,10 +1763,9 @@ export class NfView3d extends LitElement {
       if (!st || isUnavailable(st)) continue;
       const on = isActive(st) || st.state === "home" || st.state === "occupied" || st.state === "on";
       if (!on) continue;
+      // a light shows its own colour; anything else its own colour, or the warm amber
       const lit = kindOf(ref) === "light" ? lightGlow(st) : null;
-      const m = f.on_color ? /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(f.on_color) : null;
-      const own: [number, number, number] | null = m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : null;
-      out.push({ part, color: lit ? lit.color : (own ?? [1, 0.71, 0.28]), level: lit ? lit.level : 0.85 });
+      out.push({ part, color: lit ? lit.color : (hexColor(f.on_color) ?? ON_AMBER), level: lit ? lit.level : 0.85 });
     }
     return out;
   }
@@ -4714,6 +4757,73 @@ export class NfView3d extends LitElement {
       }
       .nf-dev-on .nf-dev-text {
         color: #2a1a00;
+      }
+      /* an own colour that is dark (a deep blue): light text on it */
+      .nf-dev-on.nf-dev-ondark,
+      .nf-dev-on.nf-dev-ondark .nf-dev-text,
+      .nf-dev-on.nf-dev-ondark .nf-dev-watt {
+        color: #f7f9fc;
+      }
+      /* "effect while on" of a device or a piece of furniture, on its pin */
+      .nf-dev-on[data-fx="pulse"] {
+        animation: nf-dev-pulse 2s ease-in-out infinite;
+      }
+      .nf-dev-on[data-fx="flicker"] {
+        animation: nf-dev-flicker 1.7s steps(1, end) infinite;
+      }
+      .nf-dev-on[data-fx="rainbow"] {
+        animation: nf-dev-rainbow 8s linear infinite;
+      }
+      @keyframes nf-dev-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 4px var(--nf-glow, var(--nf-warm));
+          filter: brightness(0.78);
+        }
+        50% {
+          box-shadow: 0 0 24px var(--nf-glow, var(--nf-warm));
+          filter: brightness(1.12);
+        }
+      }
+      /* by brightness, not opacity: a dimmed pin (another room) keeps its own opacity */
+      @keyframes nf-dev-flicker {
+        0%,
+        14%,
+        41%,
+        69%,
+        100% {
+          filter: brightness(1);
+        }
+        9%,
+        63% {
+          filter: brightness(0.62);
+        }
+        37% {
+          filter: brightness(0.8);
+        }
+      }
+      @keyframes nf-dev-rainbow {
+        from {
+          filter: hue-rotate(0deg);
+        }
+        to {
+          filter: hue-rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .nf-dev-on[data-fx] {
+          animation: none;
+        }
+      }
+      /* weak hardware (low quality): the colour stays, the animation rests */
+      .nf-low .nf-dev-on[data-fx] {
+        animation: none;
+      }
+      /* a pin the search found still flashes, whatever its own effect */
+      @media (prefers-reduced-motion: no-preference) {
+        .nf-dev-on.nf-dev-found[data-fx] {
+          animation: nf-found 0.6s ease-in-out 4;
+        }
       }
       .nf-dev-na {
         opacity: 0.45;

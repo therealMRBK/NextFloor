@@ -115,6 +115,10 @@ export interface DeviceMarker {
   spin?: number;
   /** A colour effect runs (colour loop …): the colour is animated in 3D. */
   effect?: AnimationName;
+  /** The pin's own colour while it is on (a device's or furniture's "colour while on"); wins over the light's glow colour for the pin. */
+  accent?: [number, number, number] | null;
+  /** The pin's own animation while it is on: pulse, flicker or rainbow (others are left steady). */
+  accentEffect?: string;
   /** Pendant shape: shade (default), globe, cone or drum. */
   variant?: string | null;
   /** Formatted power, e.g. "85 W". */
@@ -147,6 +151,8 @@ export interface ScreenState {
   effect?: string;
   /** Furniture with a state: glowing faces on top of the item instead of a screen – the whole top, or a half of it. */
   faces?: { part: "all" | "left" | "right" | "top" | "bottom"; color: [number, number, number]; level: number }[];
+  /** With faces: the whole item is tinted in the faces' colours (its own shape drawn again, glowing), not just a plate on its top. */
+  tint?: boolean;
   /** Light switches and sockets: the buttons (gangs) that are on glow in their colour. */
   gangs?: { gang: number; color: [number, number, number]; level: number }[];
   /** A heater from a pack without a screen part (a towel radiator): the whole item glows in the colour while it heats. */

@@ -8,9 +8,10 @@ import type { I18nKey } from "../../../i18n.ts";
 import { ENERGY_DEVICES, MAX_DEVICE_TEMPS, isLamp, type Furniture, type VacuumCalibration } from "../../../model.ts";
 import { isClimateFurniture, isPackType, packDisplay } from "../../../packs.ts";
 import { entityOptions, isBinary, isNumeric, isPowerSensor } from "../entities.ts";
-import { checkField, colorField, entityField, glowField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
+import { checkField, entityField, glowField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
+import { onLookFields } from "../on-look-fields.ts";
 import { lightEffectSource } from "../../../light-effects.ts";
 import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCamera, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
 
@@ -22,8 +23,17 @@ export interface FurnitureLinkActions {
 const STATE_DOMAINS = /^(binary_sensor|switch|input_boolean|light|fan|person|device_tracker|sensor)\./;
 const noneAsNull = (v: string | null) => (v === "none" ? null : v);
 
-/** "State from": an entity lights the top of the item (two entities light its halves), for any furniture. */
-export function stateLinks(host: EditorHost, item: Furniture, actions: FurnitureLinkActions): TemplateResult {
+/** An item that has a pin anyway (its bin or post, its thermometer): it needs no pin of its own while on. */
+function hasOwnPin(item: Furniture): boolean {
+  return (!!item.care_entity && item.care_entity !== "none") || (!!item.temp_entity && item.temp_entity !== "none");
+}
+
+/**
+ * "State from": an entity tints the item while it is on (two entities tint its halves), for any furniture. `device` is set
+ * when the item is linked to a device of its own (a washing machine): its colour and effect while on show without a state
+ * entity too, and it has its device pin already.
+ */
+export function stateLinks(host: EditorHost, item: Furniture, actions: FurnitureLinkActions, device = false): TemplateResult {
   const t = host.t;
   const options = entityOptions(host.hass, (id) => STATE_DOMAINS.test(id));
   const first = !!item.state_entity && item.state_entity !== "none";
@@ -32,11 +42,11 @@ export function stateLinks(host: EditorHost, item: Furniture, actions: Furniture
   return html`${entityField(host, t("furn_state_entity"), item.state_entity ?? null, undefined, options, (v) => actions.update({ state_entity: noneAsNull(v) }))}
     ${first ? entityField(host, t("furn_state_entity2"), item.state_entity2 ?? null, undefined, options, (v) => actions.update({ state_entity2: noneAsNull(v) })) : nothing}
     ${second ? selectField(host, t("furn_state_split"), item.state_split === "top_bottom" ? "top_bottom" : "left_right", splits, (v) => actions.update({ state_split: v })) : nothing}
-    ${first
-      ? html`${colorField(host, t("furn_on_color"), item.on_color ?? null, "#ffb547", (v) => actions.update({ on_color: v }))}
-        ${selectField(host, t("furn_on_effect"), item.on_effect ?? "", [["", t("furn_on_effect_none")], ["pulse", t("furn_on_effect_pulse")], ["flicker", t("furn_on_effect_flicker")], ["rainbow", t("furn_on_effect_rainbow")]], (v) => actions.update({ on_effect: v || null }))}`
+    ${first || device
+      ? html`${onLookFields(host, item, "#ffb547", (patch) => actions.update(patch))}
+        ${first && !device && !hasOwnPin(item) ? checkField(host, t("furn_state_marker"), !!item.state_marker, (on) => actions.update({ state_marker: on || null }), { title: t("furn_state_marker_hint") }) : nothing}`
       : nothing}
-    ${hint(t("furn_state_hint"), "nf-wide")}`;
+    ${hint(t(device && !first ? "furn_on_device_hint" : "furn_state_hint"), "nf-wide")}`;
 }
 
 /** The domains an item's main entity can come from, and the label of that field, by what the item is. */
@@ -311,24 +321,29 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
   const kindOptions = (accept: (id: string) => boolean) => entityOptions(hass, accept);
   const strings = (host.doc.settings.roof.strings ?? []).filter((s) => s.inverter === item.id).map((s) => s.name);
   const hasLink = !!item.entity && item.entity !== "none";
+  // what "automatic" links the item to (looked up once: it walks the whole plan)
+  const autoEntity = automaticLink(host, item, "entity");
+  const autoPower = automaticLink(host, item, "power");
+  // linked to a device of its own (its entity, or only a power sensor that tells when it runs)
+  const linkedDevice = (hasLink || (!item.entity && !!autoEntity)) || (!!item.power && item.power !== "none") || (!item.power && !!autoPower);
   const doors = item.type === "fridge_smart" ? kindOptions((id) => id.startsWith("binary_sensor.")) : [];
   const hintKey: I18nKey = item.type === "ceiling_fan" ? "fan_hint" : lamp ? (item.type === "lamp_pendant" ? "lamp_hint_pendant" : "lamp_hint") : isMediaFurniture(item.type) ? "furn_links_hint_tv" : item.type === "robot_vacuum" ? "robot_hint" : "furn_links_hint";
   return html`${linkBlock(
-      item.type === "grid_point" ? hint(t("grid_point_hint"), "nf-wide") : entityField(host, t(main.label), item.entity ?? null, automaticLink(host, item, "entity"), kindOptions(main.accept), (v) => actions.update({ entity: v })),
+      item.type === "grid_point" ? hint(t("grid_point_hint"), "nf-wide") : entityField(host, t(main.label), item.entity ?? null, autoEntity, kindOptions(main.accept), (v) => actions.update({ entity: v })),
       item.type === "ceiling_fan"
         ? entityField(host, t("furn_fan_entity"), item.fan_entity ?? null, automaticLink(host, item, "fan"), kindOptions((id) => id.startsWith("fan.")), (v) => actions.update({ fan_entity: v }))
         : nothing,
-      !lamp && !(ENERGY_DEVICES as readonly string[]).includes(item.type) && !hasScreen(item.type) ? stateLinks(host, item, actions) : nothing,
+      !lamp && !(ENERGY_DEVICES as readonly string[]).includes(item.type) && !hasScreen(item.type) ? stateLinks(host, item, actions, !isClimateFurniture(item.type) && item.type !== "radiator" && linkedDevice) : nothing,
       lamp && hasLink
         ? html`${entityField(host, t("furn_color_entity"), item.color_entity ?? null, undefined, kindOptions((id) => id.startsWith("light.") && id !== item.entity), set("color_entity"))}${hint(t("furn_color_entity_hint"), "nf-wide")}`
         : nothing,
       lamp && hasLink ? extraLightFields(host, item, actions) : nothing,
       lamp ? glowField(host, item.glow_scale, (v) => actions.update({ glow_scale: v })) : nothing,
-      lamp ? lightEffectFields(host, item, lightEffectSource(hass, item, item.entity && item.entity !== "none" ? item.entity : automaticLink(host, item, "entity"))?.attributes.effect_list, actions.update) : nothing,
+      lamp ? lightEffectFields(host, item, lightEffectSource(hass, item, item.entity && item.entity !== "none" ? item.entity : autoEntity)?.attributes.effect_list, actions.update) : nothing,
       hasScreen(item.type) ? glowField(host, item.ambilight, (v) => actions.update({ ambilight: v }), { label: "ambilight", hint: "ambilight_hint", lowest: 0 }) : nothing,
       (isMediaFurniture(item.type) || isSpeakerFurniture(item.type)) ? glowField(host, item.sound_rings, (v) => actions.update({ sound_rings: v }), { label: "sound_rings", hint: "sound_rings_hint", lowest: 0 }) : nothing,
       hasScreen(item.type) ? screenSourceFields(host, item, actions) : nothing,
-      item.type === "grid_point" ? nothing : entityField(host, t(meterParent(host.doc, item) ? "meter_sub_power" : powerLabel(item.type)), item.power ?? null, automaticLink(host, item, "power"), power, (v) => actions.update({ power: v })),
+      item.type === "grid_point" ? nothing : entityField(host, t(meterParent(host.doc, item) ? "meter_sub_power" : powerLabel(item.type)), item.power ?? null, autoPower, power, (v) => actions.update({ power: v })),
     )}
     ${isCooling(item.type) ? coolingLinks(host, item, actions) : lamp || item.type === "grid_point" ? nothing : deviceTempLink(host, item, actions)}
     ${item.type === "meter" ? subMeterLinks(host, item, actions) : nothing}

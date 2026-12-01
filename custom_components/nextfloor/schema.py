@@ -409,6 +409,8 @@ FURNITURE_SCHEMA = vol.Schema(
         # the glow while the state entity is on: its own colour and animation (None = amber / steady)
         vol.Optional("on_color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("on_effect", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
+        # a pin above the item while its state entity is on (it has no device pin of its own)
+        vol.Optional("state_marker", default=None): vol.Any(None, bool),
         vol.Optional("height_entity", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # lamps: a second entity with the colour and brightness (a relay switches, the bulb knows its colour)
         vol.Optional("color_entity", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
@@ -514,6 +516,9 @@ PLACEMENT_SCHEMA = vol.Schema(
         vol.Optional("material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         vol.Optional("group", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("mesh", default=None): vol.Any(None, vol.Match(r"^[a-z0-9_]{1,48}$")),
+        # its pin while the device is on: an own colour and animation (None = the theme's warm colour / steady)
+        vol.Optional("on_color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        vol.Optional("on_effect", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         # an own name in the plan, without renaming the entity; show_name puts it under the marker
         vol.Optional("name", default=None): vol.Any(None, vol.All(str, vol.Length(max=60))),
         vol.Optional("show_name", default=False): bool,
