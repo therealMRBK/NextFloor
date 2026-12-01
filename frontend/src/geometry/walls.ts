@@ -5,7 +5,7 @@
 // a vertex of another room lies on them, so partly shared edges and T-junctions work. At every node the ends of the
 // walls are mitred by intersecting the face lines of the neighbouring walls.
 
-import { pointInPolygon, signedArea, type FreeWall, type Opening, type Room, type Vec2 } from "../model.ts";
+import { pointInPolygon, signedArea, type Floor, type FreeWall, type Opening, type Room, type Vec2 } from "../model.ts";
 import { facingGaps, type FacingGap } from "./gaps.ts";
 import { cleanPolygon, computeCorners, mergeCollinear, type Draft, type WallSource } from "./wall-corners.ts";
 import { add, cross, dot, norm, scale, sub, unit } from "./vec2.ts";
@@ -388,9 +388,17 @@ function wallsBetween(gaps: readonly FacingGap[], rooms: readonly Room[], pieces
   return { drafts, open };
 }
 
+/** The settings of a building the walls are built with. */
+export type WallSettings = { wall_exterior: number; wall_interior: number; rooms_as_drawn?: boolean };
+
 /** The wall options a building's settings ask for (thicknesses, and whether rooms stay as drawn). */
-export function wallOptions(settings: { wall_exterior: number; wall_interior: number; rooms_as_drawn?: boolean }): WallOptions {
+export function wallOptions(settings: WallSettings): WallOptions {
   return { exterior: settings.wall_exterior, interior: settings.wall_interior, ...(settings.rooms_as_drawn ? { asDrawn: true } : {}) };
+}
+
+/** The walls of a floor as the plan builds them. */
+export function floorWalls(floor: Pick<Floor, "rooms" | "walls">, settings: WallSettings): Wall[] {
+  return generateWalls(floor.rooms, wallOptions(settings), floor.walls ?? []).walls;
 }
 
 export function generateWalls(rooms: readonly Room[], options: WallOptions, free: readonly FreeWall[] = []): WallResult {
