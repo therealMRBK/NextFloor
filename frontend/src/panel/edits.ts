@@ -47,10 +47,9 @@ export function dragDevice(building: Building, entityId: string, x: number, z: n
 
 /** Furniture dragged to (x, z) stays in its room, and near a wall it turns its back to it and sits flush, as in the editor. */
 export function dragFurniture(building: Building, id: string, x: number, z: number): Building {
-  const wall = building.settings.wall_interior ?? 0.12;
   return changeFurniture(building, id, (item, floor) => {
     [item.x, item.z] = keepInRoom(floor, item.x, item.z, x, z);
-    const snapped = snapToWall(floor, item, wall);
+    const snapped = snapToWall(floor, item, building.settings);
     if (snapped) Object.assign(item, snapped);
   });
 }

@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Furniture snaps to walls and to its neighbours** (editor): dragged, a piece sits flush against a wall or a piece beside it, lines up with pieces nearby and with where a wall ends, and otherwise puts its edges (not its centre) on the grid, with guide lines; the snap point nearest the pointer wins. Hold Alt to move it freely.
+
+### Fixed
+
+- **Furniture sits flush against the wall it stands at:** dragged in 2D or 3D or newly placed, a piece snaps to the wall face the plan draws (the thickness set on that wall, rooms drawn by their inner faces, free-standing walls) instead of stopping short wherever another room's edge lay in line, however far away. An edge without a wall no longer pulls.
+
 ## [0.36.0.4]
 
 ### Fixed
