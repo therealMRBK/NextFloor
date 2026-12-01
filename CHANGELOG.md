@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Furniture sits flush against the wall it stands at:** dragged in 2D or 3D or newly placed, a piece snaps to the wall face the plan draws (the thickness set on that wall, rooms drawn by their inner faces, free-standing walls) instead of stopping short wherever another room's edge lay in line, however far away. An edge without a wall no longer pulls.
+
 ## [0.36.0.4]
 
 ### Fixed
