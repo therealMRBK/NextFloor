@@ -17,7 +17,7 @@
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/figtree": "^5.3.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^25.16.0",
