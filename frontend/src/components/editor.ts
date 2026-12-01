@@ -6,6 +6,7 @@ import { defaultHeight, entityName, kindOf, roomEntities } from "../devices.ts";
 import { closeGaps, suggestedThickness } from "../geometry/gaps.ts";
 import { coveredAreas, enclosedAreas } from "../geometry/enclosed.ts";
 import { keepInRoom, snapToWall } from "../geometry/snap.ts";
+import { snapDragged } from "./editor/ops/docking.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { polygonBox } from "../roof-sections.ts";
 import { chimneyAsField, clampField, faceAt, fieldFace, pointOnFace, roofFaces, turnGroundField, fieldCenter, wallFaces, windowAsField, onFace, onField, rayOnFace, type RoofFace } from "../solar.ts";
@@ -1768,12 +1769,22 @@ export class NfEditor extends LitElement {
       case "furniture": {
         if (!started(drag)) return;
         drag.moved = true;
-        const item = this.floorOf(drag)?.furniture.find((f) => f.id === drag.id);
-        if (!item) return;
-        const [x, z] = gridPositionAfter([item.x, item.z], drag.start, world, dragStep(grid, fine));
-        // near a wall the piece turns its back (or a side) to it and sits flush; Alt moves freely
-        const flush = fine ? null : this.snapToWall({ ...item, x, z });
-        const place = flush ?? { x, z, rotation: item.rotation };
+        const home = this.floorOf(drag);
+        const item = home?.furniture.find((f) => f.id === drag.id);
+        if (!home || !item) return;
+        let place: { x: number; z: number; rotation: number };
+        if (fine) {
+          // Alt: no snapping at all, 1 cm steps
+          const [x, z] = gridPositionAfter([item.x, item.z], drag.start, world, dragStep(grid, fine));
+          place = { x, z, rotation: item.rotation };
+          this._guides = {};
+        } else {
+          // the nearest snap point wins: the wall, the edges and centres of the room's other pieces; else its edges on the grid
+          const raw: Vec2 = [item.x + world[0] - drag.start[0], item.z + world[1] - drag.start[1]];
+          const snapped = snapDragged(home, item, raw, grid, SNAP_PX / this._view.scale, this._doc.settings);
+          place = { x: snapped.x, z: snapped.z, rotation: snapped.rotation };
+          this._guides = snapped.guides;
+        }
         this.live(drag, (_, floor) => {
           const target = floor.furniture.find((f) => f.id === drag.id);
           if (!target) return;
@@ -2038,8 +2049,11 @@ export class NfEditor extends LitElement {
         if (this._tool === "measure") this._draft = [this.snap(this.toWorld(...local), undefined, e.altKey)];
         else this.addDraftPoint(this.snap(this.toWorld(...local), undefined, e.altKey), local);
         break;
-      case "opening":
       case "furniture":
+        if (drag.moved) this.pushHistory(drag.base);
+        this._guides = {};
+        break;
+      case "opening":
       case "rotate":
       case "aim":
       case "resize":
@@ -3260,14 +3274,6 @@ export class NfEditor extends LitElement {
       floor.openings = floor.openings.filter((x) => !gone.has(x.id));
     });
     this.sel.opening = null;
-  }
-
-  /**
-   * Snap a furniture item against the nearest wall of its room: back to the wall (or a side, when it
-   * stands sideways), flush with the wall face. Null when no wall is close enough.
-   */
-  private snapToWall(f: Furniture): { x: number; z: number; rotation: number } | null {
-    return this.floor ? snapToWall(this.floor, f, this._doc.settings) : null;
   }
 
   private updateFurniture(patch: Partial<Furniture>): void {
