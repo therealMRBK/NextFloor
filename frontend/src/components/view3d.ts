@@ -1369,9 +1369,11 @@ export class NfView3d extends LitElement {
         // furniture with a state: the item is tinted (or a plate on its top glows) while its entity is on, occupied or home;
         // two entities tint the halves (left/right of a bed, bottom/top of a bunk bed)
         const faces = this.stateFaces(hass, f);
-        if (faces.length) screens.set(f.id, { color: faces[0].color, level: faces[0].level, faces, tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
-        // its own pin while it is on, when asked for and the item has no device pin of its own
-        if (faces.length && f.state_marker && !linked?.entity && !linked?.power && f.state_entity && f.state_entity !== "none" && !taken.has(f.state_entity)) {
+        const stateLook: ScreenState | null = faces.length ? { color: faces[0].color, level: faces[0].level, faces, tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) } : null;
+        if (stateLook) screens.set(f.id, stateLook);
+        // its own pin while it is on, when asked for and the item has no pin of its own (a device, a lamp, a bin, a thermometer)
+        const ownPin = !!linked?.entity || !!linked?.power || isLamp(f.type) || (!!householdKind(f.type) && !!f.care_entity) || (!!f.temp_entity && f.temp_entity !== "none");
+        if (faces.length && f.state_marker && !ownPin && f.state_entity && f.state_entity !== "none" && !taken.has(f.state_entity)) {
           const ref = f.state_entity;
           const st = hass.states[ref];
           const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
@@ -1504,11 +1506,13 @@ export class NfView3d extends LitElement {
           // any other electric pack item that runs: its status lights and display light up, like an appliance's
           screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8, leds: true });
         }
-        // a device with its own "colour / effect while on" (a washing machine, a coffee machine): tinted while it runs,
-        // in place of the usual cyan; a state entity of its own goes first
+        // a state entity of its own goes first: its tint stays over the device's usual cyan (a washer with an occupancy
+        // sensor); else a device with its own "colour / effect while on" (a washing machine, a coffee machine) is tinted
+        // while it runs, in place of the cyan
         const ownLook = !!f.on_color || !!f.on_effect;
         const deviceOn = st ? isActive(st) || running : (power ?? 0) > 5;
-        if (ownLook && deviceOn && !faces.length && !(st && kindOf(st.entity_id) === "climate")) {
+        if (stateLook) screens.set(f.id, stateLook);
+        else if (ownLook && deviceOn && !(st && kindOf(st.entity_id) === "climate")) {
           const color = hexColor(f.on_color) ?? ON_AMBER;
           screens.set(f.id, { color, level: 0.85, faces: [{ part: "all", color, level: 0.85 }], tint: true, ...(f.on_effect ? { effect: f.on_effect } : {}) });
         }
@@ -4781,20 +4785,21 @@ export class NfView3d extends LitElement {
           filter: brightness(1.12);
         }
       }
+      /* by brightness, not opacity: a dimmed pin (another room) keeps its own opacity */
       @keyframes nf-dev-flicker {
         0%,
         14%,
         41%,
         69%,
         100% {
-          opacity: 1;
+          filter: brightness(1);
         }
         9%,
         63% {
-          opacity: 0.72;
+          filter: brightness(0.62);
         }
         37% {
-          opacity: 0.86;
+          filter: brightness(0.8);
         }
       }
       @keyframes nf-dev-rainbow {
@@ -4813,6 +4818,12 @@ export class NfView3d extends LitElement {
       /* weak hardware (low quality): the colour stays, the animation rests */
       .nf-low .nf-dev-on[data-fx] {
         animation: none;
+      }
+      /* a pin the search found still flashes, whatever its own effect */
+      @media (prefers-reduced-motion: no-preference) {
+        .nf-dev-on.nf-dev-found[data-fx] {
+          animation: nf-found 0.6s ease-in-out 4;
+        }
       }
       .nf-dev-na {
         opacity: 0.45;

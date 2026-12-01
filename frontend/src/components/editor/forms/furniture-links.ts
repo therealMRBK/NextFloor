@@ -23,6 +23,11 @@ export interface FurnitureLinkActions {
 const STATE_DOMAINS = /^(binary_sensor|switch|input_boolean|light|fan|person|device_tracker|sensor)\./;
 const noneAsNull = (v: string | null) => (v === "none" ? null : v);
 
+/** An item that has a pin anyway (its bin or post, its thermometer): it needs no pin of its own while on. */
+function hasOwnPin(item: Furniture): boolean {
+  return (!!item.care_entity && item.care_entity !== "none") || (!!item.temp_entity && item.temp_entity !== "none");
+}
+
 /**
  * "State from": an entity tints the item while it is on (two entities tint its halves), for any furniture. `device` is set
  * when the item is linked to a device of its own (a washing machine): its colour and effect while on show without a state
@@ -39,7 +44,7 @@ export function stateLinks(host: EditorHost, item: Furniture, actions: Furniture
     ${second ? selectField(host, t("furn_state_split"), item.state_split === "top_bottom" ? "top_bottom" : "left_right", splits, (v) => actions.update({ state_split: v })) : nothing}
     ${first || device
       ? html`${onLookFields(host, item, "#ffb547", (patch) => actions.update(patch))}
-        ${first && !device ? checkField(host, t("furn_state_marker"), !!item.state_marker, (on) => actions.update({ state_marker: on || null }), { title: t("furn_state_marker_hint") }) : nothing}`
+        ${first && !device && !hasOwnPin(item) ? checkField(host, t("furn_state_marker"), !!item.state_marker, (on) => actions.update({ state_marker: on || null }), { title: t("furn_state_marker_hint") }) : nothing}`
       : nothing}
     ${hint(t(device && !first ? "furn_on_device_hint" : "furn_state_hint"), "nf-wide")}`;
 }
