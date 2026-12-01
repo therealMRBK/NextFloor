@@ -861,7 +861,7 @@ export class NfEditor extends LitElement {
   /** Furnishing in the 3D pane: the item moved there is moved in the draft (undoable, saved with the plan). */
   private onFurnitureMoved3d(e: CustomEvent<{ id: string; x: number; z: number }>): void {
     const { id, x, z } = e.detail;
-    const wall = this._doc.settings.wall_interior;
+    const settings = this._doc.settings;
     this.change((doc) => {
       for (const floor of doc.floors) {
         const f = floor.furniture.find((m) => m.id === id);
@@ -869,7 +869,7 @@ export class NfEditor extends LitElement {
         // the item stays in its room (no dragging through walls)
         const [nx, nz] = keepInRoom(floor, f.x, f.z, x, z);
         Object.assign(f, { x: nx, z: nz });
-        const snap = snapToWall(floor, f, wall);
+        const snap = snapToWall(floor, f, settings);
         if (snap) Object.assign(f, snap);
       }
     });
@@ -3267,7 +3267,7 @@ export class NfEditor extends LitElement {
    * stands sideways), flush with the wall face. Null when no wall is close enough.
    */
   private snapToWall(f: Furniture): { x: number; z: number; rotation: number } | null {
-    return this.floor ? snapToWall(this.floor, f, this._doc.settings.wall_interior) : null;
+    return this.floor ? snapToWall(this.floor, f, this._doc.settings) : null;
   }
 
   private updateFurniture(patch: Partial<Furniture>): void {

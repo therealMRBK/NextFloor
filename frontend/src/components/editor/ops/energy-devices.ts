@@ -74,6 +74,6 @@ export function newEnergyDevice(type: string, building: Building, floor: Floor, 
     if (wall) [x, z] = [wall.mid[0] + wall.inward[0] * (d / 2 + WALL_GAP), wall.mid[1] + wall.inward[1] * (d / 2 + WALL_GAP)];
   }
   const item: Furniture = { ...base, x: thousandths(x), z: thousandths(z) };
-  const snapped = room ? snapToWall({ ...floor, furniture: [...floor.furniture, item] }, item, building.settings.wall_interior) : null;
+  const snapped = room ? snapToWall({ ...floor, furniture: [...floor.furniture, item] }, item, building.settings) : null;
   return snapped ? { ...item, x: thousandths(snapped.x), z: thousandths(snapped.z), rotation: snapped.rotation } : item;
 }
