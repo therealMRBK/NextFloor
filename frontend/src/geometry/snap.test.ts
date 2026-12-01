@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newFloor, type Floor, type Furniture } from "../model.ts";
-import { keepInRoom, snapToWall, WALL_SNAP } from "./snap.ts";
+import { keepInRoom, snapToWall, WALL_SNAP, wallSnap } from "./snap.ts";
 
 const hall = (): Floor => ({ ...newFloor("f", "F", 0), rooms: [{ id: "r", name: "R", area_id: null, points: [[0, 0], [5, 0], [5, 4], [0, 4]], floor_material: "wood" }] });
 const walls = (interior: number, extra: { rooms_as_drawn?: boolean } = {}) => ({ wall_interior: interior, wall_exterior: 0.3, ...extra });
@@ -86,6 +86,11 @@ test("rooms with a gap between them: the face of the room's own wall counts, not
   assert.equal(snapToWall(floor, piece(4.3, 2, 90), walls(0.2))?.x, 4.5);
 });
 
+test("the wall snap also tells the normal of the face, pointing towards the piece", () => {
+  const s = wallSnap(hall(), piece(2.5, 0.7, 15), walls(0.1))!;
+  assert.deepEqual([s.x, s.z, s.rotation], [2.5, 0.5, 0]);
+  assert.ok(Math.abs(s.normal[0]) < 1e-9 && s.normal[1] === 1);
+});
 
 test("a free-standing wall is a wall to snap to; a hanging one is not", () => {
   const floor = { ...hall(), walls: [{ id: "w", a: [1, 2] as [number, number], b: [4, 2] as [number, number], thickness: 0.1 }] };

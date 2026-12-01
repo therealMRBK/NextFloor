@@ -3,7 +3,7 @@
 
 import { pointInPolygon, type Floor, type Furniture, type Room, type Vec2 } from "../model.ts";
 import { dot, norm, sub } from "./vec2.ts";
-import { floorWalls, type WallSettings } from "./walls.ts";
+import { floorWalls, type Wall, type WallSettings } from "./walls.ts";
 
 /** Furniture closer than this to a wall snaps against it (metres). */
 export const WALL_SNAP = 0.25;
@@ -27,16 +27,28 @@ export function keepInRoom(floor: Floor, x0: number, z0: number, x: number, z: n
 
 const angleBetween = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
-/**
- * Where a piece of furniture standing in a room would stand when snapped to the nearest wall, or null when no wall is close
- * enough. The faces are those of the walls around the room, on the room's side, and of the free walls standing in it: the
- * thickness set on an edge and rooms drawn by their inner faces count, a hanging free wall does not.
- */
+/** Where a piece of furniture standing in a room would stand when snapped to the nearest wall, or null when no wall is close enough. */
 export function snapToWall(floor: Floor, f: Furniture, settings: WallSettings, reach = WALL_SNAP): { x: number; z: number; rotation: number } | null {
+  const s = wallSnap(floor, f, settings, reach);
+  return s && { x: s.x, z: s.z, rotation: s.rotation };
+}
+
+/**
+ * As snapToWall, and the normal of the face it sits against (pointing into the room). The faces are those of the walls around
+ * the piece's room, on the room's side, and of the free walls standing in it: the thickness set on an edge and rooms drawn by
+ * their inner faces count, a hanging free wall does not. `walls` saves building them again when the caller has them.
+ */
+export function wallSnap(
+  floor: Floor,
+  f: Furniture,
+  settings: WallSettings,
+  reach = WALL_SNAP,
+  walls: readonly Wall[] = floorWalls(floor, settings),
+): { x: number; z: number; rotation: number; normal: Vec2 } | null {
   const room = roomAt(floor, f.x, f.z);
   if (!room) return null;
-  let best: { x: number; z: number; rotation: number; gap: number } | null = null;
-  for (const w of floorWalls(floor, settings)) {
+  let best: { x: number; z: number; rotation: number; normal: Vec2; gap: number } | null = null;
+  for (const w of walls) {
     if (w.bottom || (w.roomLeft !== room.id && w.roomRight !== room.id)) continue;
     const length = norm(sub(w.b, w.a));
     if (length < 0.3) continue;
@@ -60,7 +72,7 @@ export function snapToWall(floor: Floor, f: Furniture, settings: WallSettings, r
     if (angleBetween(f.rotation, choice.rotation) > 50) continue;
     const gap = distance - choice.extent;
     if (Math.abs(gap) > reach || (best && Math.abs(gap) >= Math.abs(best.gap))) continue;
-    best = { x: thousandths(f.x - normal[0] * gap), z: thousandths(f.z - normal[1] * gap), rotation: ((Math.round(choice.rotation) % 360) + 360) % 360, gap };
+    best = { x: thousandths(f.x - normal[0] * gap), z: thousandths(f.z - normal[1] * gap), rotation: ((Math.round(choice.rotation) % 360) + 360) % 360, normal, gap };
   }
-  return best && { x: best.x, z: best.z, rotation: best.rotation };
+  return best && { x: best.x, z: best.z, rotation: best.rotation, normal: best.normal };
 }
