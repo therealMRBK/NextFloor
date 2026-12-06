@@ -9,6 +9,7 @@ import type { HassEntity, HomeAssistant } from "./types.ts";
 import type { DeviceMarker } from "./viewer/viewer3d.ts";
 import { lightAnimation } from "./light-effects.ts";
 import { hexColor, pinEffect } from "./on-look.ts";
+import { markerKind } from "./entities/kinds.ts";
 import { pluginFloorWedge, pluginKind, pluginMarkerPatch, type PluginData } from "./plugins/registry.ts";
 
 type Hass = HomeAssistant | undefined;
@@ -114,6 +115,20 @@ export function stateText(hass: Hass, st: HassEntity | undefined): string {
 }
 
 const roomAt = (floor: Floor, x: number, z: number): Room | null => floor.rooms.find((room) => room.points.length >= 3 && pointInPolygon([x, z], room.points)) ?? null;
+
+/** How light markers look (#261): standard = icon and brightness, compact = only the brightness, minimal = a dot while on. */
+export type LightMarkers = "standard" | "compact" | "minimal";
+
+/**
+ * A marker's look under the light-marker setting: standard for everything that is not a light; a light that is on shows a pill
+ * with its brightness (compact) or a dot (minimal); one that is off (or unavailable) a dot to switch it on by (compact) or nothing,
+ * unless its own marker setting is "always" (minimal).
+ */
+export function lightPinLook(mode: LightMarkers | null | undefined, m: Pick<DeviceMarker, "id" | "active" | "lamp" | "show">): "standard" | "pill" | "dot" | "hidden" {
+  if (!mode || mode === "standard" || markerKind(m.id, !!m.lamp) !== "light") return "standard";
+  if (m.active) return mode === "compact" ? "pill" : "dot";
+  return mode === "compact" || m.show === "always" ? "dot" : "hidden";
+}
 
 /** A lamp's glow made stronger or weaker by its own factor, so a row of LED strips need not outshine a room. */
 export function scaleGlow<T extends { level: number }>(glow: T | null, factor: number | null | undefined): T | null {

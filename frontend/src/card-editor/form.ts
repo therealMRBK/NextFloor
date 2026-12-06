@@ -39,6 +39,7 @@ export const DEFAULTS: Partial<CardConfig> = {
   marker_names: false,
   tap_in_room: false,
   room_double_tap: "auto",
+  light_markers: "auto",
   central: true,
   central_open: false,
   keep_camera: false,
@@ -51,14 +52,14 @@ export const DEFAULTS: Partial<CardConfig> = {
 };
 
 /** The yes/no options that get a plain checkbox. */
-export type SwitchOption = "solid_walls" | "explode" | "roof_fade" | "energy" | "room_panel" | "room_buttons" | "stats" | "fullscreen_button" | "room_names" | "device_names" | "sun_shadows" | "alerts" | "alert_jump" | "scenes" | "announcements" | "sensor_bar" | "idle_orbit" | "weather" | "tap_in_room" | "central_open" | "keep_camera" | "today" | "readable" | "plain" | "right_back" | "view_only";
+export type SwitchOption = "solid_walls" | "explode" | "roof_fade" | "energy" | "stats" | "fullscreen_button" | "room_names" | "device_names" | "sun_shadows" | "alerts" | "alert_jump" | "scenes" | "announcements" | "sensor_bar" | "idle_orbit" | "weather" | "tap_in_room" | "central_open" | "keep_camera" | "today" | "readable" | "plain" | "right_back" | "view_only";
 
 export type Choice = [value: string, label: I18nKey];
 
 /** What the form helpers need from the editor. */
 export interface FormContext {
   /** The config with defaults filled in. */
-  value: Required<Omit<CardConfig, "floor" | "flows" | "holograms" | "markers_outside">> & Pick<CardConfig, "floor" | "flows" | "holograms" | "markers_outside">;
+  value: Required<Omit<CardConfig, "floor" | "flows" | "holograms" | "markers_outside" | "room_panel_facts">> & Pick<CardConfig, "floor" | "flows" | "holograms" | "markers_outside" | "room_panel_facts">;
   t(key: I18nKey, vars?: Record<string, string | number>): string;
   set<K extends keyof CardConfig>(key: K, value: CardConfig[K] | undefined): void;
 }

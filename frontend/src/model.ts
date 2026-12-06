@@ -866,6 +866,8 @@ export interface BuildingSettings {
   night_lock_warning?: boolean;
   /** Motion, occupancy and presence sensors show their marker only while they detect something (default off). */
   motion_markers_active?: boolean;
+  /** How light markers look (#261): compact = only the brightness, minimal = a dot while on; null = icon and brightness. */
+  light_markers?: "compact" | "minimal" | null;
   /** Show person avatars on visible floors in the whole-house overview (default off). */
   presence_overview?: boolean;
   /** What a double tap on a room switches: null = its plan lamps and every light of its area, plan = only the plan's lamps, off = nothing (#62). */

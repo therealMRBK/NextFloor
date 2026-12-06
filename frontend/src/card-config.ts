@@ -28,6 +28,8 @@ export interface CardConfig {
   markers?: "none" | "important" | "all";
   /** Outside the opened room only markers of these kinds show (absent: the same as in the room). */
   markers_outside?: MarkerKind[];
+  /** How light markers look: standard (icon and brightness), compact (only the brightness), minimal (a dot); auto (default): the plan setting. */
+  light_markers?: "auto" | "standard" | "compact" | "minimal";
   /** Devices are switched by a tap only in the opened room; elsewhere a tap opens the floor or room (a long press still acts). */
   tap_in_room?: boolean;
   /** What a double tap on a room switches: auto (the plan setting, default), area, plan or off (#62). */
@@ -66,8 +68,10 @@ export interface CardConfig {
   flows?: boolean;
   /** The live cards (energy balance, car, media) always on or off; without it the card has its own switch. */
   holograms?: boolean;
-  /** Tapping a room opens its details (lights, blinds, cameras); default true. */
-  room_panel?: boolean;
+  /** Tapping a room opens its details (lights, blinds, cameras); default true. "folded": it opens with only its header (#278). */
+  room_panel?: boolean | "open" | "folded";
+  /** Only these facts in the header of the room panel (absent: all of them, #278). */
+  room_panel_facts?: RoomFact[];
   /** Fill the screen below the dashboard header instead of a fixed height. */
   fill?: boolean;
   /** Switches in the card: all (true) or a list of walls, floors, temperature, humidity, co2. */
@@ -93,8 +97,8 @@ export interface CardConfig {
   floor_thumbs?: boolean;
   /** Start with the floor pictures folded to small floor buttons; the arrow at their edge still opens them (default off). */
   floor_thumbs_folded?: boolean;
-  /** A row of buttons, one per room, to open a room straight from the card (default off). */
-  room_buttons?: boolean;
+  /** A row of buttons, one per room, to open a room straight from the card (default off); "current": one button with the open room (or the floor), a tap lists the rooms (#278). */
+  room_buttons?: boolean | "current";
   /** Warnings (smoke, water, alarm, window in the rain) as pulsing rooms and a banner (default true). */
   alerts?: boolean;
   /** Jump to the room of a new warning (default false). */
@@ -145,3 +149,7 @@ export interface CardConfig {
 
 export const CARD_CONTROLS = ["walls", "floors", "temperature", "humidity", "co2"] as const;
 export type CardControl = (typeof CARD_CONTROLS)[number];
+
+/** The facts in the header of the room panel; sun, comfort, air and circuits are the ids of the plan's room_facts_off too. */
+export const ROOM_FACTS = ["temperature", "humidity", "power", "windows", "presence", "battery", "circuits", "sun", "air", "comfort", "energy", "sun_year", "curve"] as const;
+export type RoomFact = (typeof ROOM_FACTS)[number];

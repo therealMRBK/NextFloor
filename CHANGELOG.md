@@ -4,6 +4,17 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.3]
+
+### Added
+
+- **Compact light markers** (thanks @Pixeladler, #261): *Settings → Light markers* chooses how lights show in the 3D view. *Standard* is the bulb with the brightness, as before. *Compact* shows only the brightness in a small pill in the light's colour while it is on, and a small dim dot while it is off. *Minimal* shows a dot in the light's colour while it is on and nothing while it is off. Tap and hold work as before, and the marker setting (none, important, all) still decides which markers show. The card has the same choice as `light_markers` (default: as set in the plan).
+- **A compact card for phones** (thanks @fossil4493, #278): three new card options, also in the card editor. `room_panel: folded` opens a tapped room with only its header (name and facts); the arrow unfolds the devices as before. `room_panel_facts` picks the facts in that header (for example `[temperature, humidity, power, presence]`), so the energy line, sun hours, mould hint, comfort, sun over the year or the 24 h curve can be left out. `room_buttons: current` shows a single button with the open room (otherwise the floor) instead of a row of all rooms; a tap on it lists the rooms. Without these options the card looks as before.
+
+### Fixed
+
+- On a phone the open room panel of the card now lies above the 3D view's round buttons at the bottom instead of under them (#278).
+
 ## [0.36.2.1]
 
 ### Fixed

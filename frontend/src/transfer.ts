@@ -66,6 +66,7 @@ const SHARED_SETTINGS = [
   "start_view",
   "units",
   "motion_markers_active",
+  "light_markers",
   "room_double_tap",
 ] as const;
 

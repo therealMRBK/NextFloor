@@ -1101,6 +1101,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("night_lock_warning"): bool,
         # motion, occupancy and presence sensors show their marker only while they detect something
         vol.Optional("motion_markers_active"): bool,
+        # how light markers look: only the brightness, or a dot while on (None = icon and brightness)
+        vol.Optional("light_markers"): vol.Any(None, vol.In(["compact", "minimal"])),
         vol.Optional("presence_overview"): bool,
         # what a double tap on a room switches (None = the plan's lamps and every light of the area)
         vol.Optional("room_double_tap"): vol.Any(None, vol.In(["plan", "off"])),
