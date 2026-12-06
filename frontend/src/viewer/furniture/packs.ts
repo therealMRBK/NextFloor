@@ -24,7 +24,9 @@ export function packModel(b: Builder, item: PackItem, w: number, d: number, h: n
     if (reach === null && raw.move) continue;
     if (only && !only(raw)) continue;
     // selected parts (the glowing ones of a speaker, a car's windows) come out a hair larger, so they cover the item's own
-    const part = only ? { ...raw, glow: true, w: raw.w + 0.006 / w, d: raw.d + 0.006 / d, y: Math.max(0, raw.y - 0.002 / h), h: raw.h + 0.004 / h } : raw;
+    const chosen = only ? { ...raw, glow: true, w: raw.w + 0.006 / w, d: raw.d + 0.006 / d, y: Math.max(0, raw.y - 0.002 / h), h: raw.h + 0.004 / h } : raw;
+    // a picture part sits 1.5 mm proud of the frame body it shares its front face with, or the two fight over the pixels (the photo lies 4 mm in front)
+    const part = chosen.picture ? { ...chosen, z: chosen.z + 0.00075 / d, d: chosen.d + 0.0015 / d } : chosen;
     const lit = part.glow && glow !== null;
     const painted = !!(part.paint && paint);
     const body = painted ? paint! : part.color;
@@ -39,6 +41,7 @@ export function packModel(b: Builder, item: PackItem, w: number, d: number, h: n
     const dest = glassBuilder && !lit && part.color === "glass" ? glassBuilder : b;
     const target = part.rot ? dest.turned(part.x * w, part.z * d, part.rot) : dest;
     const [cx, cz] = [part.x * w, part.z * d];
+    const mark = b.tileMark;
     if (part.shape === "cyl" && (part.axis === "x" || part.axis === "z")) {
       target.lyingCylinder(part.axis, cx, cz, y0, y1, part.axis === "x" ? part.w * w : part.d * d, part.axis === "x" ? part.d * d : part.w * w, look, 14, edges);
     } else if (part.shape === "cyl") {
@@ -50,6 +53,9 @@ export function packModel(b: Builder, item: PackItem, w: number, d: number, h: n
       const stations = (part.stations ?? []).map(([z, sy0, sy1, sw]) => ({ x: cx, z: z * d, y0: base + sy0 * h, y1: base + sy1 * h, hw: (sw * w) / 2 }));
       target.sweep(stations, look, part.n ?? 16, part.exp ?? 2.6, edges);
     } else target.block({ x: [(part.x - part.w / 2) * w, (part.x + part.w / 2) * w], y: [y0, y1], z: [(part.z - part.d / 2) * d, (part.z + part.d / 2) * d] }, look, edges);
+    // the realistic look keeps a colour written into the pack as it is and draws an empty picture canvas light (#258, #266)
+    const flag = body?.startsWith("#") && !part.screen ? 3 : part.picture ? 4 : 0;
+    if (flag && !lit && dest === b) b.flagTiles(mark, flag);
   }
 }
 

@@ -59,6 +59,16 @@ export class Builder {
     this.mirrored = mirrors(plan);
   }
 
+  /** How many tile entries the buffer holds; with `flagTiles`, marks what a part drew afterwards (see `nfReal` in theme.ts). */
+  get tileMark(): number {
+    return this.buf.tile?.length ?? 0;
+  }
+
+  flagTiles(from: number, flag: number): void {
+    const t = this.buf.tile;
+    if (t) for (let i = from + 1; i < t.length; i += 2) t[i] = flag;
+  }
+
   /** The same buffers with the local coordinates turned by `deg` around (cx, cz): turned parts of pack items. */
   turned(cx: number, cz: number, deg: number): Builder {
     const [c, s] = [Math.cos(deg * DEG), Math.sin(deg * DEG)];

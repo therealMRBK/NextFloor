@@ -259,17 +259,21 @@ export function pushFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuff
     const mat = f.material && f.material in FURNITURE_MATERIAL_INDEX ? FURNITURE_MATERIAL_INDEX[f.material] : 0;
     for (let i = start.tile; i < buf.tile.length; i += 2) {
       buf.tile[i] = mat;
-      buf.tile[i + 1] = 2;
+      if (buf.tile[i + 1] < 3) buf.tile[i + 1] = 2;
     }
   }
   if (f.color && /^#[0-9a-f]{6}$/i.test(f.color)) {
     const col = new Color(f.color);
+    const shadeAt = (i: number) => Math.max(0.38, Math.min(1.25, Math.max(buf.c[i], buf.c[i + 1], buf.c[i + 2]) * 4.2));
+    let top = 0.38;
+    for (let i = start.vertex; i < buf.c.length; i += 3) top = Math.max(top, shadeAt(i));
     for (let i = start.vertex; i < buf.c.length; i += 3) {
-      const mx = Math.max(buf.c[i], buf.c[i + 1], buf.c[i + 2]);
-      const shade = Math.max(0.38, Math.min(1.25, mx * 4.2));
+      const shade = shadeAt(i);
       buf.c[i] = col.r * 0.36 * shade;
       buf.c[i + 1] = col.g * 0.36 * shade;
       buf.c[i + 2] = col.b * 0.36 * shade;
+      // the realistic look divides the item's brightest shade out again: the picked colour on the brightest face, the model's contrast kept (#265)
+      if (buf.tile) buf.tile[start.tile + ((i - start.vertex) / 3) * 2 + 1] = 5 + top;
     }
   }
 }
