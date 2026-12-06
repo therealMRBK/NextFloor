@@ -84,6 +84,10 @@ export const tabletSidebarStyles = css`
   @media (max-width: 720px) {
     .nf-tablet-side { display: none; }
   }
+  /* a narrow card in a wide window has no room for it either (#255) */
+  @container nf (max-width: 720px) {
+    .nf-tablet-side { display: none; }
+  }
 `;
 
 export function renderTabletSidebar(
