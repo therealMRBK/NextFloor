@@ -6,6 +6,7 @@ import { roomOffset, type Floor, type Room, type Vec2 } from "../../model.ts";
 import { ALWAYS, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, triangulate } from "../geo.ts";
 import { counterClockwise } from "./outline.ts";
 import { FLOOR_LOOK, NEON, SLAB } from "./look.ts";
+import { paintCode } from "./solids.ts";
 import type { FloorGeometry } from "./types.ts";
 
 export interface FloorParts {
@@ -72,6 +73,8 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     const outline = counterClockwise(room.points);
     const look = FLOOR_LOOK[room.floor_material] ?? FLOOR_LOOK.wood;
     const top = new Color(look.color);
+    // a floor tone (#263) rides on tile.x as 4 * its paint code: x mod 4 stays the atlas tile, the vertex colour stays the look's
+    const tile: [number, number] = [look.tile[0] + 4 * paintCode(room.floor_color), look.tile[1]];
     // an opening snapped to the room's edge is still cut, a few millimetres in from it
     // one that runs over the room's edge (a stair under the line between two rooms) is cut where it lies in the room (#116)
     const inside = holes.flatMap((h) => {
@@ -85,7 +88,7 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     const y = roomOffset(room);
     for (const [i, j, k] of triangulate(outline, inside)) {
       const [a, b, c] = [corners[i], corners[j], corners[k]];
-      buffer.tri([a[0], y, a[1]], [c[0], y, c[1]], [b[0], y, b[1]], top, top, top, [a[0], a[1], c[0], c[1], b[0], b[1]], ALWAYS, look.tile);
+      buffer.tri([a[0], y, a[1]], [c[0], y, c[1]], [b[0], y, b[1]], top, top, top, [a[0], a[1], c[0], c[1], b[0], b[1]], ALWAYS, tile);
     }
     roomTris.push({ roomId: room.id, start, end: buffer.count, color: look.color });
     slabSides(outline, y);

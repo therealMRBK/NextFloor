@@ -30,6 +30,7 @@ import {
   LineSegments,
   Mesh,
   MeshBasicMaterial,
+  type MeshStandardMaterial,
   OrthographicCamera,
   PerspectiveCamera,
   Points,
@@ -69,13 +70,14 @@ import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
 import { createDevicePin, type PinHooks } from "./scene/pins.ts";
+import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
 import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
 import { generateWalls, wallOptions } from "../geometry/walls.ts";
 import { OrbitControls, type OrbitView } from "./controls.ts";
 import { type FoldMasks } from "./fold.ts";
-import { batteryBar, pictureRect, pushPackGlow, pushPackLamp, pushPackMoving, screenRect, pushFridgeDoors, tiltBuilt } from "./furniture.ts";
+import { batteryBar, pictureRect, pushFurnitureShape, pushPackGlow, pushPackLamp, pushPackMoving, screenRect, pushFridgeDoors, tiltBuilt } from "./furniture.ts";
 import { coverReach, hasMesh, hasMovingParts, mountBase, packItem, setMeshSource, setPacks, type FurniturePack, type MeshSource } from "../packs.ts";
 import { withVehicles } from "../parking.ts";
 import { buildRoof, type RoofWindowState } from "./roof.ts";
@@ -265,7 +267,9 @@ export class NextFloorViewer {
   private groundTexture: CanvasTexture | null = null;
   private devices: DeviceMarker[] = [];
   /** Device markers with the last written fields, so unchanged fields are not written again. */
-  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string }>();
+  /** The shape of each tinted item (positions only), kept while the item stays as it is (pushScreen). */
+  private readonly tintShapes = new Map<string, { key: string; p: number[] }>();
+  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; fx: string; dark: boolean }>();
   private readonly ground: Mesh;
   private floors: FloorView[] = [];
   private building: Building | null = null;
@@ -858,7 +862,7 @@ export class NextFloorViewer {
       seen.add(d.id);
       let pin = this.devicePins.get(d.id);
       if (!pin) {
-        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "" };
+        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", fx: "", dark: false };
         this.devicePins.set(d.id, pin);
         this.labels.append(pin.el);
       }
@@ -896,11 +900,24 @@ export class NextFloorViewer {
         pin.unavailable = d.unavailable;
         el.classList.toggle("nf-dev-na", d.unavailable);
       }
-      const glow = d.glow ? `rgb(${d.glow.color.map((c) => Math.round(c * 255)).join(", ")})` : "";
+      // the pin's colour while on: its own "colour while on", else the light's colour, else the theme's warm one
+      const tone = d.accent ?? d.glow?.color ?? null;
+      const glow = tone ? `rgb(${tone.map((c) => Math.round(c * 255)).join(", ")})` : "";
       if (pin.glow !== glow) {
         pin.glow = glow;
         if (glow) el.style.setProperty("--nf-glow", glow);
         else el.style.removeProperty("--nf-glow");
+      }
+      const dark = !!tone && isDarkColor(tone);
+      if (pin.dark !== dark) {
+        pin.dark = dark;
+        el.classList.toggle("nf-dev-ondark", dark);
+      }
+      const fx = d.active ? (d.accentEffect ?? "") : "";
+      if (pin.fx !== fx) {
+        pin.fx = fx;
+        if (fx) el.dataset.fx = fx;
+        else delete el.dataset.fx;
       }
     }
     for (const [id, pin] of this.devicePins) {
@@ -1325,8 +1342,29 @@ export class NextFloorViewer {
     this.screens = screens;
     this.screenEffectFloors = new Set(this.floors.filter((fv) => fv.floor.furniture.some((f) => screens.get(f.id)?.effect)).map((fv) => fv.floor.id));
     for (const fv of this.floors) this.buildScreens(fv);
+    this.tintMeshes();
     this.scheduleEffects();
     this.invalidate();
+  }
+
+  /**
+   * Owned 3D models of items that are on and tinted: the colour glows on their own materials (added to what they glow
+   * in themselves), the others go back to their own look. Runs with every change of the screens and every effect step.
+   */
+  private tintMeshes(): void {
+    for (const m of this.meshes ?? []) {
+      const st = this.screens.get(m.furnitureId);
+      const face = st?.tint ? st.faces?.[0] : undefined;
+      const pulsing = st?.effect === "pulse";
+      const lit = face && st?.effect && !pulsing ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
+      const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH * (pulsing ? tintPulse(this.effectTime) : 1) : 0;
+      for (const mat of (m.group.userData.own ?? []) as MeshStandardMaterial[]) {
+        if (!mat.emissive) continue;
+        const own = ((mat.userData.nfEmissive as Color | undefined) ??= mat.emissive.clone());
+        mat.emissive.copy(own);
+        if (lit) mat.emissive.add(new Color(lit.color[0] * k, lit.color[1] * k, lit.color[2] * k));
+      }
+    }
   }
 
   /** The room name, with a line of values below it when there is one. */
@@ -1633,6 +1671,7 @@ export class NextFloorViewer {
         this.buildLamps(fv);
         this.buildGlow(fv);
       }
+      if (this.meshes?.length) this.tintMeshes();
       this.invalidate();
     }, ms);
   }
@@ -2061,6 +2100,7 @@ export class NextFloorViewer {
         this.meshes.push({ group, furnitureId: f.id });
       }
     }
+    this.tintMeshes();
     this.invalidate();
   }
 
@@ -2380,7 +2420,10 @@ export class NextFloorViewer {
   private pushScreen(buf: GeoBuffer, fv: FloorView, f: Furniture): void {
     {
       let st = this.screens.get(f.id)!;
-      if (st.effect) {
+      // a tinted item that pulses fades between its own colours and the full tint (tintFade); other effects animate the glow
+      let tintFade = 1;
+      if (st.tint && st.effect === "pulse") tintFade = tintPulse(this.effectTime);
+      else if (st.effect) {
         // the item's own animation: colour and brightness of the glow sampled now (#229)
         const seconds = this.effectTime;
         const lit = animateGlow(st, st.effect, seconds) ?? st;
@@ -2456,6 +2499,27 @@ export class NextFloorViewer {
         pushPackGlow(buf, item, f, mountBase(fv.floor, f), col.getHex(), () => true);
         return;
       }
+      if (st.faces && st.tint) {
+        // the whole item tinted while it is on (one state entity, or a device with its own colour): its own shape once more
+        // on the glow layer, added to its colours, so it keeps its look and takes on the colour. An owned 3D model is
+        // tinted on its materials instead (tintMeshes).
+        if (hasMesh(f.type, f.mesh)) return;
+        const base = mountBase(fv.floor, f);
+        // the shape is kept per item: an effect redraws the glow on every step, only the colour changes then
+        const key = `${JSON.stringify(f)}@${base}`;
+        let shape = this.tintShapes.get(f.id);
+        if (shape?.key !== key) {
+          const geo = new GeoBuffer();
+          pushFurnitureShape(geo, f, base);
+          shape = { key, p: geo.p };
+          this.tintShapes.set(f.id, shape);
+        }
+        const face = st.faces[0];
+        const col = new Color(...face.color.map((v) => Math.min(1, v * (0.35 + 0.65 * face.level) * TINT_STRENGTH * tintFade)) as [number, number, number]);
+        const p = shape.p;
+        for (let i = 0; i + 8 < p.length; i += 9) buf.tri(p.slice(i, i + 3), p.slice(i + 3, i + 6), p.slice(i + 6, i + 9), col);
+        return;
+      }
       if (st.faces) {
         // a state on the item itself: a glowing plate on its top (a half of it for a bed's side or a bunk)
         const w = Math.max(0.05, f.w) * (f.mirror ? -1 : 1);
@@ -2507,7 +2571,7 @@ export class NextFloorViewer {
 
   private buildOpenings(fv: FloorView): void {
     // the ground in this floor's own heights (it lies just below the ground floor's slab)
-    const parts = buildOpeningParts(fv.geo.openings, fv.openings, Math.min(fv.floor.cut_height, fv.floor.height), -0.2 - fv.floor.elevation);
+    const parts = buildOpeningParts(fv.geo.openings, fv.openings, Math.min(fv.floor.cut_height, fv.floor.height), -0.2 - fv.floor.elevation, this.building?.settings.door_color);
     fv.frameTris = parts.frameTris;
     fv.glassTris = parts.glassTris;
     fv.blindTris = parts.blindTris;

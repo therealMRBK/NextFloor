@@ -5,7 +5,7 @@ import { isFrontDoor, openingStyle, sidelightLayout } from "../../model.ts";
 import { ALWAYS, DEG, shade } from "../geo.ts";
 import type { Ctx } from "./context.ts";
 import { DOOR_ANGLE, FRAME, FRAME_TOP, GLASS, HANDLE, HANDLE_TOP, LEAF, LEAF_FRONT, LEAF_FRONT_TOP, LEAF_TOP, OPEN_WARM, SILL, UNLOCKED } from "./palette.ts";
-import { flatPanel, panel, splitBox, type Frame } from "./primitives.ts";
+import { flatPanel, paintSince, panel, splitBox, type Frame } from "./primitives.ts";
 
 /** The frame (Zarge) around a door or garage opening, covering the reveal on both faces. An open garage door glows warm. */
 export function doorFrame(c: Ctx): void {
@@ -17,9 +17,11 @@ export function doorFrame(c: Ctx): void {
   const top = garageOpen ? shade(OPEN_WARM, 1) : new Color(FRAME_TOP);
   const [n0, n1] = [-info.faceOut - 0.012, info.faceRoom + 0.012];
   const piece = (x0: number, x1: number, y0: number) => splitBox(c.frames, frame, { x0, x1, n0, n1, y0, y1: T + 0.045 }, side, top, fold);
+  const start = c.frames.count;
   piece(-0.045, 0.02, B);
   piece(W - 0.02, W + 0.045, B);
   piece(0.02, W - 0.02, T - 0.02);
+  paintSince(c.frames, start, c.paint);
 }
 
 /** A door: one leaf or two, each turning around its hinge (or sliding), with sidelights, a threshold and handles. */
@@ -44,9 +46,11 @@ export function doorLeaves(c: Ctx): void {
   if (lights) {
     for (const [a, b] of lights.panels) {
       const post = (xa: number, xb: number, ya: number, yb: number) => splitBox(c.frames, frame, { x0: xa, x1: xb, n0: mid - 0.03, n1: mid + 0.03, y0: ya, y1: yb }, frameColor, frameTop, fold);
+      const start = c.frames.count;
       post(a, a + 0.04, B + 0.02, T - 0.02);
       post(b - 0.04, b, B + 0.02, T - 0.02);
       post(a, b, B + 0.02, B + 0.1);
+      paintSince(c.frames, start, c.paint);
       panel(c.glass, frame, a + 0.04, b - 0.04, mid, B + 0.1, T - 0.02, GLASS, fold);
     }
     x0 = lights.x0;
@@ -80,6 +84,7 @@ export function doorLeaves(c: Ctx): void {
     const side = warm ? shade(OPEN_WARM, 0.7) : new Color(front ? LEAF_FRONT : LEAF);
     const top = warm ? shade(OPEN_WARM, 0.9) : new Color(front ? LEAF_FRONT_TOP : LEAF_TOP);
     const part = (xa: number, xb: number, ya: number, yb: number, na = -thickness, nb = 0) => splitBox(c.frames, leafFrame, { x0: xa, x1: xb, n0: na, n1: nb, y0: ya, y1: yb }, side, top, leafFold);
+    const start = c.frames.count;
     if (style === "glass") {
       // a glass door: slim stiles and rails around a pane
       part(0, 0.05, B + 0.01, T - 0.01);
@@ -88,6 +93,8 @@ export function doorLeaves(c: Ctx): void {
       part(0.05, leafWidth - 0.05, T - 0.08, T - 0.01);
       panel(c.glass, leafFrame, 0.05, leafWidth - 0.05, -thickness / 2, B + 0.12, T - 0.08, GLASS, leafFold);
     } else part(0, leafWidth, B + 0.01, T - 0.01);
+    // the glow of an open (or shut) door stays: it tells the state
+    if (!warm) paintSince(c.frames, start, c.paint);
     if (style === "front_glass") panel(c.glass, leafFrame, 0.12, leafWidth - 0.12, 0.001, B + H * 0.55, T - 0.18, GLASS, leafFold);
     else if (front) panel(c.glass, leafFrame, 0.1, 0.18, 0.001, B + 0.3, T - 0.3, GLASS, leafFold);
     // a handle on both sides: a knob on a room door, a bar on a front door

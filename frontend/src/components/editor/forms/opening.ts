@@ -6,7 +6,7 @@ import { entityName, openingEntities, windowPosition } from "../../../devices.ts
 import type { I18nKey } from "../../../i18n.ts";
 import { DOOR_STYLES, OPENING_PRESETS, openingPreset, openingStyle, WINDOW_OPENINGS, WINDOW_STYLES, type Opening, type OpeningPreset, type OpeningStyle } from "../../../model.ts";
 import { entityOptions, isNumeric } from "../entities.ts";
-import { checkField, entityField, hint, numberField, selectField } from "../fields.ts";
+import { checkField, colorField, entityField, hint, numberField, selectField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 
 /** What the form makes the editor do, and what it asks of it. */
@@ -224,6 +224,7 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
       ${window || (door && !garage) ? numberField(host, t("sill"), o.sill, (v) => at({ sill: Math.max(0, v) }), 0.01, 0) : nothing}
       ${numberField(host, t("opening_height"), o.height, (v) => at({ height: Math.max(0.3, v) }), 0.01, 0.3)}
       ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)}
+      ${door && o.style !== "passage" ? colorField(host, t("opening_color"), o.color, host.doc.settings.door_color ?? "#ffffff", (color) => at({ color })) : nothing}
       ${window && o.style !== "glass_wall"
         ? selectField(host, t("window_opens"), o.opens ?? "turn", WINDOW_OPENINGS.map((w) => [w, t(`window_opens_${w}` as I18nKey)] as const), (v) => at({ opens: v === "turn" ? null : v }), { wide: true, title: t("window_opens_hint") })
         : nothing}

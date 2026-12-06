@@ -4,6 +4,7 @@
 
 import { openingStyle, type Vec2 } from "../../model.ts";
 import type { OpeningInfo } from "../build.ts";
+import { paintCode } from "../build/solids.ts";
 import { GeoBuffer } from "../geo.ts";
 import { blind } from "./blinds.ts";
 import type { Ctx } from "./context.ts";
@@ -27,8 +28,9 @@ export function openingSlots(infos: readonly OpeningInfo[], previous: ReadonlyMa
   return slots;
 }
 
-export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number, ground = -Infinity): OpeningParts {
-  const frames = new GeoBuffer();
+export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number, ground = -Infinity, doorColor: string | null = null): OpeningParts {
+  // frames carry tile.y for a door colour (#264)
+  const frames = new GeoBuffer(false, true);
   const glass = new GeoBuffer();
   const blinds = new GeoBuffer(true);
   const frameTris: TriRange[] = [];
@@ -105,6 +107,8 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       first,
       last,
       over: over.get(i) ?? [0, 0],
+      // a door's own colour, else the building's for a room door (#264)
+      paint: type === "door" ? paintCode(info.opening.color ?? (info.exterior ? null : doorColor)) : 0,
     };
     // a passage (a wall opening without a door) shows nothing but the gap in the wall
     if ((type === "door" && style !== "passage") || type === "garage") doorFrame(ctx);

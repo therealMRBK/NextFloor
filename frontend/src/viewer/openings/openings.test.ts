@@ -361,3 +361,33 @@ test("a venetian blind can hang inside the room: its slats lie on the room side,
   assert.ok(meanZ("venetian_inside") > 0, "inside");
   assert.ok(meanZ("inside") > 0, "the roller blind inside stays where it was");
 });
+
+test("a door colour paints the frame and leaf of a room door, not its handles, a window or a front door (#264)", () => {
+  const rooms = [room, { ...room, id: "b", points: [[6, 0], [10, 0], [10, 5], [6, 5]] as [number, number][] }];
+  const base = { room_id: "a", width: 0.9, type: "door", sill: 0, height: 2, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null };
+  const openings = [
+    { ...base, id: "inner", edge: 1, offset: 2.5 },
+    { ...base, id: "front", edge: 0, offset: 1.5 },
+    { ...base, id: "win", edge: 2, offset: 3, type: "window", sill: 0.9, height: 1.2 },
+    { ...base, id: "own", edge: 3, offset: 2.5, color: "#ff0000" },
+  ] as Opening[];
+  const infos = buildFloorGeometry({ ...newFloor("f", "F", 0), rooms, openings }, 0.3, 0.1).openings;
+  assert.equal(infos.find((i) => i.opening.id === "inner")?.exterior, false);
+  const paintsOf = (doorColor: string | null) => {
+    const parts = buildOpeningParts(infos, new Map(), 1.2, -Infinity, doorColor);
+    const tile = Array.from(parts.frames.getAttribute("tile")?.array ?? []);
+    const per = new Map<string, Set<number>>();
+    for (const r of parts.frameTris) per.set(r.id, new Set(Array.from({ length: (r.end - r.start) * 3 }, (_, k) => tile[(r.start * 3 + k) * 2 + 1])));
+    return per;
+  };
+  const painted = (set: Set<number> | undefined) => [...(set ?? [])].some((v) => v < 0);
+  const none = paintsOf(null);
+  assert.ok(!["inner", "front", "win"].some((id) => painted(none.get(id))), "no colour: nothing painted");
+  const white = paintsOf("#ffffff");
+  const [WHITE, RED] = [-1 - 32767, -1 - 31 * 1024];
+  assert.ok(white.get("inner")?.has(WHITE), "the room door in white");
+  assert.ok([...(white.get("inner") ?? [])].some((v) => v >= 0), "its handles keep their colour");
+  assert.ok(!painted(white.get("front")), "a door in an outer wall keeps its look");
+  assert.ok(!painted(white.get("win")), "windows keep theirs");
+  assert.ok(white.get("own")?.has(RED) && !white.get("own")?.has(WHITE), "a door's own colour wins");
+});
