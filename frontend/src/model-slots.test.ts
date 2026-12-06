@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BYTES_PER_TRIANGLE, DETAIL_LEVELS, MAX_UPLOAD_BYTES, maxTrianglesForLimit, meshPath, modelSlots, readableSize, trianglesFor, uploadProblem } from "./model-slots.ts";
+import { BYTES_PER_TRIANGLE, DETAIL_LEVELS, MAX_UPLOAD_BYTES, MESH_LIST_PATH, maxTrianglesForLimit, meshPath, modelSlots, ownMeshId, ownModelSize, readableSize, trianglesFor, uploadProblem } from "./model-slots.ts";
 import type { FurniturePack } from "./packs.ts";
 
 const pack = (id: string, name: string, items: { id: string; name: string; mesh?: string }[]): FurniturePack =>
@@ -39,4 +39,26 @@ test("the detail levels never ask for more triangles than the file limit allows"
   assert.ok(maxTrianglesForLimit() * BYTES_PER_TRIANGLE <= MAX_UPLOAD_BYTES);
   assert.equal(trianglesFor("light"), 30_000);
   assert.ok(DETAIL_LEVELS.every((l) => trianglesFor(l.key) <= maxTrianglesForLimit()));
+});
+
+test("an own model gets a new valid id per upload, whatever the file is called (#144)", () => {
+  const valid = /^[a-z0-9_]{1,48}$/;
+  for (const name of ["Telefon Gigaset.glb", "Küchenmaschine.GLB", ".glb", "../../etc/passwd.glb", `${"x".repeat(200)}.glb`, "日本.glb"]) assert.match(ownMeshId(name, 1700000000000), valid, name);
+  assert.equal(ownMeshId("Telefon Gigaset.glb", 1700000000000).startsWith("own_telefon_gigaset_"), true);
+  assert.equal(ownMeshId("Küche.glb", 1).startsWith("own_kuche_"), true);
+  assert.equal(ownMeshId("日本.glb", 1).startsWith("own_model_"), true);
+  // two files of the same name never share an id, or the second would replace the model of the first item
+  assert.notEqual(ownMeshId("phone.glb", 1700000000000), ownMeshId("phone.glb", 1700000000001));
+  assert.equal(MESH_LIST_PATH, "/api/nextfloor/meshes");
+});
+
+test("an own model takes its real size, width and depth swapped when its front was turned a quarter (#144)", () => {
+  // model size as three.js measures it: x width, y height, z depth
+  assert.deepEqual(ownModelSize([0.2, 0.05, 0.1], 0), [0.2, 0.1, 0.05]);
+  assert.deepEqual(ownModelSize([0.2, 0.05, 0.1], 1), [0.1, 0.2, 0.05]);
+  assert.deepEqual(ownModelSize([0.2, 0.05, 0.1], 2), [0.2, 0.1, 0.05]);
+  // never smaller than the editor allows
+  assert.deepEqual(ownModelSize([0.001, 0.001, 0.001], 0), [0.05, 0.05, 0.05]);
+  // a phone saved in millimetres is not 200 m wide: the piece keeps its size
+  assert.equal(ownModelSize([200, 50, 100], 0), null);
 });

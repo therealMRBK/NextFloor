@@ -4,6 +4,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.6]
+
+### Added
+
+- **Any own 3D model as a piece of furniture** (thanks @Guenni75, #144): the new furniture type *Own 3D model* (library section *Living*) shows a `.glb` you have, for example a phone or a special appliance. In its settings, *Upload a new model …* prepares the file in the browser as for vehicles (turn its front, mark the paint, choose the level of detail, see a preview) and stores it on your Home Assistant; the piece takes the size of the model. A model already uploaded can be picked from a list instead. Until the file has loaded, or when it is missing, the piece stands as a plain box; its colour paints the parts marked as paint. Only administrators upload. See *Your own 3D models* in the docs.
+
 ## [0.36.5]
 
 ### Added

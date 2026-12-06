@@ -37,6 +37,8 @@ To change it later, select the piece and press *Change in the studio*. Every cop
 
 > [!TIP]
 > Need something the studio cannot make? The browser-based [furniture builder](https://therealmrbk.github.io/NextFloor/builder/) builds a model exactly as NextFloor draws it, and you can share it. See [Furniture packs](packs.md).
+>
+> Have a finished `.glb` file, say of a phone? Place an **Own 3D model** (section *Living*) and upload it in its settings: see [Your own 3D models](models.md).
 
 ## Special pieces
 

@@ -1,9 +1,14 @@
 ---
 title: Eigene 3D-Modelle
-description: Ein eigenes GLB-Modell für einen Fahrzeug-Platz hochladen: wie NextFloor es vorbereitet und wie du eines von Hand vorbereitest.
+description: Ein eigenes GLB-Modell für ein Fahrzeug oder als Möbelstück hochladen: wie NextFloor es vorbereitet und wie du eines von Hand vorbereitest.
 ---
 
-Du kannst ein eigenes `.glb`-Modell für einen Fahrzeug-Platz hochladen. Der Browser dreht es richtig herum, macht es leichter, entfernt Texturen und markiert den Lack. Die Datei liegt danach auf deinem Home Assistant (nur Administratoren, bis 12 MB).
+Du kannst ein eigenes `.glb`-Modell an zwei Stellen hochladen:
+
+- **Fahrzeuge:** einige Einträge (bisher die Tesla-Modelle) nehmen ein eigenes Modell an. Ohne deins sieht das Fahrzeug aus wie bisher.
+- **Eigene Möbel:** der Möbeltyp **Eigenes 3D-Modell** (in der Bibliothek unter *Wohnen*) steht für ein beliebiges `.glb`, zum Beispiel ein Telefon oder ein besonderes Gerät. Platziere ihn wie jedes Möbelstück und wähle in seinen Einstellungen **Neues Modell hochladen …** oder ein Modell, das schon auf deinem Home Assistant liegt. Das Möbelstück nimmt die Größe des Modells an und lässt sich wie jedes andere strecken; bis die Datei geladen ist (oder wenn sie fehlt), steht dort ein einfacher Quader. Die Farbe des Möbelstücks färbt die als Lack markierten Materialien.
+
+Der Browser dreht das Modell richtig herum, macht es leichter, entfernt Texturen und markiert den Lack. Die Datei liegt danach auf deinem Home Assistant (nur Administratoren, bis 12 MB). NextFloor liefert keine solchen Dateien mit.
 
 > [!NOTE]
 > Dieser technische Teil ist noch auf Englisch, damit Beispiele und Feldnamen eindeutig bleiben. Eine deutsche Fassung ist willkommen: [Mitmachen](contributing.md).

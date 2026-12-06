@@ -1,11 +1,13 @@
 // "Your own 3D models" on the extensions page: pick a binary glTF for an item that names a model, see how it will look, turn its front
 // towards the viewer, mark the body paint, choose how detailed it stays, and put it on Home Assistant, all in the browser.
+// With `own` set it is the model part of an "own 3D model" piece of furniture instead (#144): pick a model already on Home
+// Assistant or upload a new one under its own id; it tells the form with a "model-picked" event.
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { importPack } from "../api.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { load3d } from "../load3d.ts";
-import { DETAIL_LEVELS, MAX_UPLOAD_BYTES, meshPath, modelSlots, readableSize, trianglesFor, uploadProblem, type DetailKey, type ModelSlot } from "../model-slots.ts";
+import { DETAIL_LEVELS, MAX_UPLOAD_BYTES, MESH_LIST_PATH, meshPath, modelSlots, ownMeshId, ownModelSize, readableSize, trianglesFor, uploadProblem, type DetailKey, type ModelSlot } from "../model-slots.ts";
 import type { FurniturePack } from "../packs.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -34,6 +36,9 @@ export class NfModelUpload extends LitElement {
   static properties = {
     hass: { attribute: false },
     packs: { attribute: false },
+    own: { attribute: false },
+    current: { attribute: false },
+    _ids: { state: true },
     _present: { state: true },
     _draft: { state: true },
     _busy: { state: true },
@@ -42,6 +47,11 @@ export class NfModelUpload extends LitElement {
 
   declare hass: HomeAssistant | undefined;
   declare packs: FurniturePack[] | undefined;
+  /** The own-model mode of the furniture form, and the model the item shows now. */
+  declare own: boolean;
+  declare current: string | null;
+  /** The models on Home Assistant (own mode), null until asked. */
+  private declare _ids: string[] | null;
   private declare _present: Record<string, Present>;
   private declare _draft: Draft | null;
   private declare _busy: boolean;
@@ -55,6 +65,9 @@ export class NfModelUpload extends LitElement {
     this._draft = null;
     this._busy = false;
     this._message = null;
+    this.own = false;
+    this.current = null;
+    this._ids = null;
   }
 
   private t(key: I18nKey, vars?: Record<string, string | number>): string {
@@ -66,6 +79,13 @@ export class NfModelUpload extends LitElement {
   }
 
   protected willUpdate(): void {
+    if (this.own) {
+      if (this._ids === null && this.hass?.fetchWithAuth) {
+        this._ids = [];
+        void this.hass.fetchWithAuth(MESH_LIST_PATH).then((r) => (r.ok ? r.json() : { meshes: [] })).then((b: { meshes?: string[] }) => (this._ids = b.meshes ?? []), () => undefined);
+      }
+      return;
+    }
     // which models are there already: asked once per model
     for (const slot of this.slots) {
       if (this.checked.has(slot.id) || !this.hass?.fetchWithAuth) continue;
@@ -199,6 +219,10 @@ export class NfModelUpload extends LitElement {
         return;
       }
       this._present = { ...this._present, [draft.slot.id]: "yes" };
+      if (this.own) {
+        this._ids = [...new Set([...(this._ids ?? []), draft.slot.id])].sort();
+        this.picked3d(draft.slot.id, ownModelSize(draft.info.size, draft.turns));
+      }
       if (draft.isNewLibraryItem) {
         const existing = (this.packs ?? []).find((p) => p.id === "custom.library");
         const prevItems = existing?.items ?? [];
@@ -230,6 +254,41 @@ export class NfModelUpload extends LitElement {
     } finally {
       this._busy = false;
     }
+  }
+
+  private picked3d(id: string | null, size: [number, number, number] | null): void {
+    this.dispatchEvent(new CustomEvent("model-picked", { detail: { id, size }, bubbles: true, composed: true }));
+  }
+
+  private chooseOwn(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) void this.choose({ id: ownMeshId(file.name), items: [file.name.replace(/\.[^.]+$/, "")] }, file);
+  }
+
+  /** The own-model mode: a picker of the models already there, an upload, and the same preparation as for vehicles. */
+  private renderOwn(): TemplateResult {
+    const ids = [...new Set([...(this._ids ?? []), ...(this.current ? [this.current] : [])])];
+    return html`<div class="nf-own">
+      <label class="nf-field"
+        >${this.t("furn_own_model_pick")}
+        <select @change=${(e: Event) => this.picked3d((e.target as HTMLSelectElement).value || null, null)}>
+          <option value="" ?selected=${!this.current}>${this.t("furn_own_model_none")}</option>
+          ${ids.map((id) => html`<option value=${id} ?selected=${id === this.current}>${id}</option>`)}
+        </select>
+      </label>
+      <div class="nf-actions">
+        <label class="nf-btn nf-primary"
+          >🧊 ${this.t("furn_own_model_upload")}
+          <input type="file" accept=".glb,.gltf,.dae,.obj,.stl,model/gltf-binary,model/gltf+json" hidden @change=${(e: Event) => this.chooseOwn(e)} />
+        </label>
+      </div>
+      <small class="nf-sub">${this.t("furn_own_model_hint")}</small>
+      ${this._draft ? this.editor(this._draft) : nothing}
+      ${this._busy && !this._draft ? html`<p class="nf-sub">${this.t("loading")}</p>` : nothing}
+      ${this._message ? html`<p class="nf-sub ${this._message.ok ? "nf-notice" : "nf-pack-error"}">${this._message.text}</p>` : nothing}
+    </div>`;
   }
 
   private async removeModel(slot: ModelSlot): Promise<void> {
@@ -309,6 +368,7 @@ export class NfModelUpload extends LitElement {
   }
 
   protected render() {
+    if (this.own) return this.hass?.user?.is_admin ? this.renderOwn() : nothing;
     const slots = this.slots;
     if (slots.length === 0 || !(this.hass?.user?.is_admin ?? false)) return nothing;
     return html`<section class="nf-ext-card">
@@ -345,6 +405,9 @@ export class NfModelUpload extends LitElement {
     css`
       :host {
         display: block;
+      }
+      .nf-sub {
+        color: var(--nf-soft);
       }
       .nf-model {
         display: flex;
@@ -402,6 +465,10 @@ export class NfModelUpload extends LitElement {
       .nf-field {
         display: grid;
         gap: 4px;
+      }
+      .nf-own {
+        display: grid;
+        gap: 8px;
       }
     `,
   ];
