@@ -81,6 +81,9 @@ def test_a_loft_can_leave_its_ends_open() -> None:
     open_ends["items"][0]["parts"] = [{"shape": "loft", **box, "capFront": False, "capBack": True}]
     part = packs.validate_payload(open_ends)["items"][0]["parts"][0]
     assert part["capFront"] is False and part["capBack"] is True
+    open_ends["items"][0]["parts"] = [{"shape": "loft", **box, "capLeft": False, "capRight": True, "capBottom": False}]
+    part = packs.validate_payload(open_ends)["items"][0]["parts"][0]
+    assert part["capLeft"] is False and part["capRight"] is True and part["capBottom"] is False
     open_ends["items"][0]["parts"][0]["capFront"] = "no"
     with pytest.raises(packs.PackError):
         packs.validate_payload(open_ends)

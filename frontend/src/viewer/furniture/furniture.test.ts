@@ -96,6 +96,35 @@ test("a loft can leave its front (+z) or back (-z) end open, and stays closed by
   assert.equal(flatAt(mirrored, 0), 4);
 });
 
+test("a loft can leave its left (-x) or right (+x) side and its underside open (#171)", () => {
+  const flatAtX = (t: ReturnType<typeof tools>, x: number) => {
+    let n = 0;
+    for (let i = 0; i + 8 < t.buf.p.length; i += 9) if ([0, 3, 6].every((k) => Math.abs(t.buf.p[i + k] - x) < 1e-6)) n++;
+    return n;
+  };
+  const flatAtY = (t: ReturnType<typeof tools>, y: number) => {
+    let n = 0;
+    for (let i = 0; i + 8 < t.buf.p.length; i += 9) if ([1, 4, 7].every((k) => Math.abs(t.buf.p[i + k] - y) < 1e-6)) n++;
+    return n;
+  };
+  const make = (base: [number, number, number, number], caps: { left?: boolean; right?: boolean; underside?: boolean }) => {
+    const t = tools();
+    t.b.loft(base, base, 0, 1, M.wood, null, caps);
+    return t;
+  };
+  const closed = make([0, 1, 0, 2], {});
+  assert.equal(flatAtX(closed, 0), 2);
+  assert.equal(flatAtX(closed, 1), 2);
+  assert.equal(flatAtX(make([0, 1, 0, 2], { left: false }), 0), 0);
+  assert.equal(flatAtX(make([0, 1, 0, 2], { right: false }), 1), 0);
+  assert.equal(flatAtX(make([0, 1, 0, 2], { right: false }), 0), 4, "the rest is a shell, drawn from inside too");
+  // a mirrored base: left is the base's first x, wherever it lies
+  assert.equal(flatAtX(make([1, 0, 0, 2], { left: false }), 1), 0);
+  assert.equal(flatAtX(make([1, 0, 0, 2], { left: false }), 0), 4);
+  assert.equal(flatAtY(make([0, 1, 0, 2], { underside: true }), 0), 2);
+  assert.equal(flatAtY(make([0, 1, 0, 2], { underside: false }), 0), 0);
+});
+
 test("a loft, a pad and a sweep add geometry; a pad too small to bevel is a plain box", () => {
   const loft = tools();
   loft.b.loft([0, 1, 0, 1], [0.2, 0.8, 0.2, 0.8], 0, 1, M.wood);

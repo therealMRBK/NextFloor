@@ -2,6 +2,7 @@
  * NextFloor's sound: the media players that play right now, where they stand in the plan, what they play, in the
  * colour of their app, and which of them play together (multiroom).
  */
+import { pointInPolygon, type Building, type Vec2 } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { PlanPoint } from "../viewer/live-energy.ts";
 
@@ -95,6 +96,19 @@ export function mediaNow(hass: HomeAssistant, spots: readonly { entity: string; 
     });
   }
   return out;
+}
+
+/** Most corners a room outline may have for the sound rings to be cut at it (a larger one leaves them uncut). */
+export const SOUND_CLIP_MAX = 32;
+
+/**
+ * The outline of the room a playing speaker stands in, so its sound rings stay in that room instead of spreading through
+ * the walls into the next one. None when the speaker is outside every room or the room has too many corners.
+ */
+export function soundClip(building: Building, at: PlanPoint): Vec2[] | undefined {
+  const floor = building.floors.find((f) => f.id === at.floorId);
+  const room = floor?.rooms.find((r) => r.points.length >= 3 && pointInPolygon([at.x, at.z], r.points));
+  return room && room.points.length <= SOUND_CLIP_MAX ? room.points : undefined;
 }
 
 /** Pairs of playing players that play together (each pair once). */

@@ -4,6 +4,26 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.1]
+
+### Added
+
+- **Furniture snaps to walls and to its neighbours** (thanks @savek-cc, #273): dragged, a piece sits flush against a wall or a piece beside it, lines up with pieces nearby and with where a wall ends, and otherwise puts its edges (not its centre) on the grid, with guide lines; the snap point nearest the pointer wins. Hold Alt to move it freely.
+- **Exact corners for outdoor areas** (thanks @michaelltaylor, #160): the form of an outdoor area lists its corners with X and Y fields, like a room, so a corner can be typed in to the centimetre and areas line up without gaps or overlaps. × still removes a corner.
+- **Search and filters in a room's object list** (thanks @Noack1978, #180): from six objects on, the list in the room form has a search field (name or type) and filters for *With an entity*, *Without an entity* and *Lamps*.
+- **Open sides and an open underside for loft parts** (thanks @daluposoft, #171): besides `capFront`/`capBack`, a `loft` part of a furniture pack now takes `"capLeft": false`, `"capRight": false` (the side at −x or +x stays open) and `"capBottom": false` (no underside), for open gables, carports and roofs built from single faces. See *Furniture packs* in the docs.
+
+### Changed
+
+- **Sound rings stay in their room** (thanks @tigercraft4, #259, #260): the rings around a playing TV or speaker no longer spread through the walls into the rooms next door. They are cut off at the outline of the room the speaker stands in; a speaker outside every room keeps its rings as before.
+- **Walk mode sees more of the room** (thanks @waclaw66, #269): walking through the house now uses a wide first-person field of view (70° instead of 38°), so a room can be taken in without turning around all the time. The overview camera is unchanged.
+
+### Fixed
+
+- **Realistic look: wall paint only showed with solid walls** (thanks @tigercraft4, #151): the colours set under *Wall paint* (outside, inside or per room) were only used when the walls were set to solid. With the normal see-through walls the realistic look drew every wall in its own cream plaster, so white walls never came out white. Walls with a paint now show that colour as painted plaster in the realistic look, with the see-through front walls as before. Walls without any paint look exactly as they did. A wall with a material other than plaster (brick, tiles, wood …) keeps its material.
+- **Split level: black walls across doors and open boundaries** (thanks @Paul1290, #256): a room on its own floor level (a split-level house, a sunken room) got its step drawn all the way round, also along the line to a neighbour on the same level. There it stood as a large black wall, straight through door openings and "No wall" boundaries. The step is now drawn only towards a room of another level, and only as high as the difference between the two floors; between rooms on the same level there is nothing.
+- **Furniture sits flush against the wall it stands at** (thanks @savek-cc, #272): dragged in 2D or 3D or newly placed, a piece snaps to the wall face the plan draws (the thickness set on that wall, rooms drawn by their inner faces, free-standing walls) instead of stopping short wherever another room's edge lay in line, however far away. An edge without a wall no longer pulls.
+
 ## [0.36.0.5]
 
 ### Fixed

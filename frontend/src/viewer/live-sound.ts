@@ -1,10 +1,12 @@
 /**
  * NextFloor's sound layer: rings of sound spreading from every speaker that plays (in the colour of the app that
  * plays, wider and brighter the louder it is), and glowing threads between speakers that play together
- * (multiroom groups).
+ * (multiroom groups). A speaker that stands in a room keeps its rings inside that room's outline.
  */
-import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry, type Scene } from "three";
+import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry, Vector2, type Scene } from "three";
+import type { Vec2 } from "../model.ts";
 import type { FloorLift, PlanPoint } from "./live-energy.ts";
+import { SOUND_CLIP_MAX } from "../live/media.ts";
 
 export interface SoundSpot {
   id: string;
@@ -15,13 +17,66 @@ export interface SoundSpot {
   level: number;
   /** Size of the rings (1 = as usual; a small speaker can have smaller ones). */
   size?: number;
+  /** Outline of the room the speaker stands in (plan x, z): the rings are cut off at it. None: they spread freely. */
+  clip?: readonly Vec2[];
 }
 
 const RINGS = 3;
 
+/** The outline a spot's rings are cut at, shared by its rings' materials. */
+interface ClipUniforms {
+  nfClip: { value: Vector2[] };
+  nfClipN: { value: number };
+}
+
 interface SpotView {
   spot: SoundSpot;
   rings: Mesh[];
+  clip: ClipUniforms;
+}
+
+const clipUniforms = (): ClipUniforms => ({
+  nfClip: { value: Array.from({ length: SOUND_CLIP_MAX }, () => new Vector2()) },
+  nfClipN: { value: 0 },
+});
+
+function setClip(u: ClipUniforms, outline: readonly Vec2[] | undefined): void {
+  const n = outline && outline.length >= 3 && outline.length <= SOUND_CLIP_MAX ? outline.length : 0;
+  for (let i = 0; i < n; i++) u.nfClip.value[i].set(outline![i][0], outline![i][1]);
+  u.nfClipN.value = n;
+}
+
+/** A ring's material: additive and see-through, and it drops every fragment outside the spot's room outline. */
+function ringMaterial(clip: ClipUniforms): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.nfClip = clip.nfClip;
+    shader.uniforms.nfClipN = clip.nfClipN;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 nfPlanXZ;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nnfPlanXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec2 nfPlanXZ;
+uniform vec2 nfClip[${SOUND_CLIP_MAX}];
+uniform int nfClipN;
+bool nfInClip(vec2 p) {
+  bool inside = false;
+  for (int i = 0; i < ${SOUND_CLIP_MAX}; i++) {
+    if (i >= nfClipN) break;
+    vec2 a = nfClip[i];
+    vec2 b = nfClip[i == 0 ? nfClipN - 1 : i - 1];
+    if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}`,
+      )
+      .replace("void main() {", "void main() {\n  if (nfClipN >= 3 && !nfInClip(nfPlanXZ)) discard;");
+  };
+  m.customProgramCacheKey = () => "nf-sound-ring-clip";
+  return m;
 }
 
 export class SoundLayer {
@@ -56,17 +111,19 @@ export class SoundLayer {
     for (const spot of spots) {
       let v = this.spots.get(spot.id);
       if (!v) {
+        const clip = clipUniforms();
         const rings = Array.from({ length: RINGS }, () => {
-          const m = new Mesh(this.ringGeo, new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }));
+          const m = new Mesh(this.ringGeo, ringMaterial(clip));
           m.rotation.x = -Math.PI / 2;
           m.frustumCulled = false;
           this.group.add(m);
           return m;
         });
-        v = { spot, rings };
+        v = { spot, rings, clip };
         this.spots.set(spot.id, v);
       }
       v.spot = spot;
+      setClip(v.clip, spot.clip);
       const c = new Color(spot.color[0] / 255, spot.color[1] / 255, spot.color[2] / 255);
       for (const r of v.rings) (r.material as MeshBasicMaterial).color.copy(c);
     }

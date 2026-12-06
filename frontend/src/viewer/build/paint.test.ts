@@ -46,3 +46,22 @@ test("wall materials resolve per room, floor outside, and building defaults", ()
   const stoneFloor = wallMaterialOf(settings, { rooms: [], wall_material_outside: "stone" });
   assert.equal(stoneFloor.outside, 4, "floor outside overrides building outside");
 });
+
+test("the realistic look tints plaster with the paint somebody set, also without solid walls (#151)", () => {
+  type Mat = ReturnType<typeof wallMaterialOf>;
+  const floor = { rooms: [{ ...roomA }, { ...roomB, wall_paint: "#a8d0f0" }] };
+  const north = (mat: Mat) => materialOfSide(wall, [0, -0.1], [4, -0.1], mat, floor.rooms);
+  const south = (mat: Mat) => materialOfSide(wall, [4, 0.1], [0, 0.1], mat, floor.rooms);
+  const outdoors = (mat: Mat) => materialOfSide(wall, [4, 0.1], [0, 0.1], mat, [roomA]);
+  // no paint anywhere: tile.y stays 0, exactly as before
+  const plain = wallMaterialOf({}, { rooms: [roomA, roomB] });
+  assert.deepEqual([north(plain), south(plain), outdoors(plain)], [[0, 0], [0, 0], [0, 0]]);
+  // white inside paint on room a (31, 31, 31 in 5 bits); room b keeps its own light blue; outdoors has no paint set
+  const mat = wallMaterialOf({ wall_paint_inside: "#ffffff" }, floor);
+  assert.deepEqual(north(mat), [0, -1 - 32767]);
+  assert.deepEqual(south(mat), [0, -1 - ((0xa8 >> 3) * 1024 + (0xd0 >> 3) * 32 + (0xf0 >> 3))]);
+  assert.deepEqual(outdoors(wallMaterialOf({ wall_paint_inside: "#ffffff" }, { rooms: [roomA] })), [0, 0],"no outside paint set: outdoors unchanged");
+  // the floor's outside colour wins over the building's, and the material index stays in tile.x
+  const out = wallMaterialOf({ wall_paint_outside: "#aa0000", wall_material_outside: "brick" }, { rooms: [roomA], wall_paint_outside: "#808080" });
+  assert.deepEqual(outdoors(out), [1, -1 - ((0x80 >> 3) * 1057)]);
+});

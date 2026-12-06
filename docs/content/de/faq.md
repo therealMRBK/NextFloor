@@ -33,6 +33,10 @@ Alle mit Zugriff auf Home Assistant können die 3D-Ansicht und die Karte benutze
 
 Noch nicht. Ein Plan pro Installation ist, wie NextFloor heute arbeitet; die Idee wird in den [Discussions](https://github.com/therealMRBK/NextFloor/discussions) besprochen.
 
+### Kann ich einen Plan aus einer anderen Grundriss-App importieren?
+
+Nein, einen Import für Dateien anderer Apps gibt es nicht. Zeichne den Plan stattdessen nach: lade ein Bild davon als [Vorlage](draw.md#vorlage-ein-grundriss-bild-nachzeichnen) und zeichne die Räume darauf; eine Wohnung ist meist in ein paar Minuten fertig. NextFloors eigener Plan ist eine einfache JSON-Datei ([Plan-Format](plan-format.md)), ein Skript kann also auch einen schreiben.
+
 ### Mir fehlt das Möbel, das ich brauche.
 
 Baue es in der [Möbel-Werkstatt](furnish.md#die-moebel-werkstatt) oder im [Browser-Baukasten](https://therealmrbk.github.io/NextFloor/builder/), oder schau unter **Erweiterungen → Community-Möbel**.

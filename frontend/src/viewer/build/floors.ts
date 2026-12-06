@@ -2,7 +2,7 @@
 
 import { Color } from "three";
 import { holePartInRoom, insetHole } from "../../geometry/holes.ts";
-import { roomOffset, type Floor, type Vec2 } from "../../model.ts";
+import { roomOffset, type Floor, type Room, type Vec2 } from "../../model.ts";
 import { ALWAYS, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, triangulate } from "../geo.ts";
 import { counterClockwise } from "./outline.ts";
 import { FLOOR_LOOK, NEON, SLAB } from "./look.ts";
@@ -15,6 +15,40 @@ export interface FloorParts {
   holeLines: LineBuffer;
   /** The openings that were actually cut into some room. */
   cutHoles: Vec2[][];
+}
+
+/** The parts of the edge a -> b, each with the floor level of the room that lies against it (null: no room does). */
+function neighbourParts(a: Vec2, b: Vec2, own: Room, rooms: Room[]): [Vec2, Vec2, number | null][] {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return [];
+  const along = (p: Vec2) => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len;
+  const across = (p: Vec2) => Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / len;
+  const covers: [number, number, number][] = [];
+  for (const other of rooms) {
+    if (other === own || other.points.length < 3) continue;
+    const ring = counterClockwise(other.points);
+    ring.forEach((c, j) => {
+      const d = ring[(j + 1) % ring.length];
+      // shortcut: only edges within 2 cm of the line count, so rooms drawn further apart (a gap) get the full step; closeGaps handles gaps
+      if (across(c) > 0.02 || across(d) > 0.02) return;
+      // shortcut: a nested room of the same level still gets its own inner-edge face, as before; fix if nested rooms with levels turn up
+      // only a room on the other side of the line (running against this edge) is a neighbour, not one nested on the same side
+      if ((d[0] - c[0]) * dx + (d[1] - c[1]) * dz >= 0) return;
+      const [t0, t1] = [Math.max(0, Math.min(along(c), along(d))), Math.min(len, Math.max(along(c), along(d)))];
+      if (t1 - t0 > 0.01) covers.push([t0, t1, roomOffset(other)]);
+    });
+  }
+  const cuts = [...new Set([0, len, ...covers.flatMap(([t0, t1]) => [t0, t1])])].sort((p, q) => p - q);
+  const at = (t: number): Vec2 => [a[0] + (dx * t) / len, a[1] + (dz * t) / len];
+  return cuts.slice(0, -1).flatMap((t0, k): [Vec2, Vec2, number | null][] => {
+    const t1 = cuts[k + 1];
+    if (t1 - t0 < 1e-4) return [];
+    const hit = covers.find(([c0, c1]) => c0 <= t0 + 1e-6 && c1 >= t1 - 1e-6);
+    // a sliver left by a neighbour corner a few millimetres off is not a step
+    if (!hit && t1 - t0 < 0.01) return [];
+    return [[at(t0), at(t1), hit ? hit[2] : null]];
+  });
 }
 
 export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
@@ -55,11 +89,16 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     }
     roomTris.push({ roomId: room.id, start, end: buffer.count, color: look.color });
     slabSides(outline, y);
-    // the step between it and the floor's level, seen from both sides (from the lower room and from the rooms around it)
-    if (Math.abs(y) > 0.005) {
-      slabSides(outline, Math.max(0, y), Math.min(0, y));
-      slabSides([...outline].reverse(), Math.max(0, y), Math.min(0, y));
-    }
+    // the step to the floor around it, seen from both sides: along an edge it shares with another room only up to that room's
+    // level (none between rooms of one level, #256), along a free edge up to the floor's level
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length];
+      for (const [p, q, yn] of neighbourParts(a, b, room, floor.rooms)) {
+        const [lo, hi] = yn === null ? [Math.min(0, y), Math.max(0, y)] : [y, yn];
+        // a shared step belongs to the lower room, the higher one leaves it out
+        if (hi - lo > 0.005 && (yn === null || y < yn)) slabSides([p, q], hi, lo);
+      }
+    });
     for (const hole of inside) {
       // the hole's inner faces look into the hole
       slabSides([...counterClockwise(hole)].reverse());

@@ -68,7 +68,8 @@ entfernen, und ein importiertes Pack darf nicht dieselbe ID haben.
   Rechteck ist (`tx`/`tz` Mitte, `tw`/`td` Größe; Standard wie unten) – für schräge Flächen wie
   Motorhauben, Windschutzscheiben oder Lampenschirme. Mit `"capFront": false` und/oder `"capBack": false` bleibt
   das Ende bei +z (vorne) oder −z (hinten) offen, für Dächer, offene Giebel oder Rahmen; ohne Angabe sind beide Enden
-  geschlossen.
+  geschlossen. Genauso lassen `"capLeft": false` und `"capRight": false` die Seite bei −x (links) oder +x (rechts)
+  offen, und `"capBottom": false` lässt die Unterseite weg.
   Ein Teil mit `rot` (Grad) ist um seine eigene Mitte um die Hochachse gedreht – für Wendeltreppen
   oder diagonale Streben; ein schmaler `loft` mit versetzter Oberseite ergibt eine schräge Stange
   (Handlauf).

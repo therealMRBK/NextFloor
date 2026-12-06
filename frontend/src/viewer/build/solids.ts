@@ -47,19 +47,38 @@ export interface WallMaterial {
   outside: number;
   inside: number;
   rooms: { points: Vec2[]; index: number }[];
+  /** Only the paint somebody set, -1 for a side without (#151). */
+  paint?: WallPaint;
 }
 
 const matIndex = (name: string | null | undefined, fallback = 0): number => (name && name in WALL_MATERIAL_INDEX ? WALL_MATERIAL_INDEX[name] : fallback);
 
 export function wallMaterialOf(
-  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside">,
-  floor: { rooms: readonly { points: Vec2[]; wall_material?: string | null }[]; wall_material_outside?: string | null },
+  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside">,
+  floor: { rooms: readonly { points: Vec2[]; wall_material?: string | null; wall_paint?: string | null }[]; wall_material_outside?: string | null; wall_paint_outside?: string | null },
 ): WallMaterial {
+  // only paint somebody set counts (the defaults are not paint): a building nobody painted keeps the look's own plaster
+  const set = (v: string | null | undefined) => (isPaint(v) ? paintHex(v, "#000000") : -1);
+  const paint: WallPaint = {
+    outside: set(isPaint(floor.wall_paint_outside) ? floor.wall_paint_outside : settings.wall_paint_outside),
+    inside: set(settings.wall_paint_inside),
+    rooms: floor.rooms.filter((r) => isPaint(r.wall_paint) && r.points.length >= 3).map((r) => ({ points: r.points, color: set(r.wall_paint) })),
+  };
   return {
     outside: matIndex(floor.wall_material_outside ?? settings.wall_material_outside, 0),
     inside: matIndex(settings.wall_material_inside, 0),
     rooms: floor.rooms.filter((r) => r.wall_material && r.points.length >= 3).map((r) => ({ points: r.points, index: matIndex(r.wall_material, 0) })),
+    paint: paint.outside >= 0 || paint.inside >= 0 || paint.rooms.length ? paint : undefined,
   };
+}
+
+/**
+ * A paint as tile.y of a wall face: -1 - its colour in 5 bits per channel, 0 for none. Negative, so it never meets the
+ * furniture flags (tile.y 2 and up); the vertex colour cannot carry it, as every look and the glass read that.
+ */
+export function paintTile(color: number): number {
+  if (color < 0) return 0;
+  return -1 - (((color >> 19) & 31) * 1024 + ((color >> 11) & 31) * 32 + ((color >> 3) & 31));
 }
 
 function sideTarget(poly: Vec2[], a: Vec2, b: Vec2): Vec2 {
@@ -73,8 +92,9 @@ function sideTarget(poly: Vec2[], a: Vec2, b: Vec2): Vec2 {
 export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] {
   const front = sideTarget(poly, a, b);
   const own = mat.rooms.find((r) => pointInPolygon(front, r.points));
-  if (own) return [own.index, 0];
-  return [rooms.some((r) => r.points.length >= 3 && pointInPolygon(front, r.points)) ? mat.inside : mat.outside, 0];
+  const paint = mat.paint ? paintTile(paintOfSide(poly, a, b, mat.paint, rooms)) : 0;
+  if (own) return [own.index, paint];
+  return [rooms.some((r) => r.points.length >= 3 && pointInPolygon(front, r.points)) ? mat.inside : mat.outside, paint];
 }
 
 /**

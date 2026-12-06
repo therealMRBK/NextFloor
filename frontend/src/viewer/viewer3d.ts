@@ -135,6 +135,9 @@ const FLASH_MS = 450;
 const EFFECT_MS = 125;
 /** Eye height above the floor while walking (metres). */
 const EYE_HEIGHT = 1.6;
+/** Vertical field of view (degrees): narrow for the overview, wide like a first-person view when walking (#269). */
+const VIEW_FOV = 38;
+const WALK_FOV = 70;
 /** On the tablet level, decorations (colour effects, rain, robots, the energy flow) come to rest this long after the last touch or change. */
 const REST_AFTER_MS = 30000;
 /** A ceiling fan's blades and the angle between them. */
@@ -226,7 +229,7 @@ export class NextFloorViewer {
   private readonly options: ViewerOptions;
   private renderer: WebGLRenderer;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(38, 1, 0.1, 400);
+  private readonly camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, 400);
   private controls: OrbitControls;
   private readonly labels: HTMLDivElement;
   private readonly root = new Group();
@@ -698,6 +701,8 @@ export class NextFloorViewer {
       bounds: { x0: fv.bbox.x0 - margin, x1: fv.bbox.x1 + margin, z0: fv.bbox.z0 - margin, z1: fv.bbox.z1 + margin },
       last: 0,
     };
+    this.camera.fov = WALK_FOV;
+    this.camera.updateProjectionMatrix();
     this.labelsDirty = true;
     this.wake();
     return fv.floor.id;
@@ -706,6 +711,8 @@ export class NextFloorViewer {
   stopWalk(): void {
     if (!this.controls.walk) return;
     this.controls.walk = null;
+    this.camera.fov = VIEW_FOV;
+    this.camera.updateProjectionMatrix();
     this.labelsDirty = true;
     this.fit(700);
   }

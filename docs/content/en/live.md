@@ -29,7 +29,7 @@ What plays, in the app's colour, plus an ambilight glow behind the TV.
 
 ## Sound
 
-A card hovers over every playing speaker or TV with cover and controls. Sound rings in the app's colour grow with the volume. *Sound rings (%)* on a speaker scales them from 0 (off) to 100 (full size). Multiroom groups are joined by a thread.
+A card hovers over every playing speaker or TV with cover and controls. Sound rings in the app's colour grow with the volume. *Sound rings (%)* on a speaker scales them from 0 (off) to 100 (full size). The rings stay inside the room the speaker stands in. Multiroom groups are joined by a thread.
 
 ## Car
 
