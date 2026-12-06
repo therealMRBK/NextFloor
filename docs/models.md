@@ -1,8 +1,17 @@
 # Your own 3D models
 
-NextFloor draws furniture and vehicles from simple shapes. For a few items (the Tesla models so far) it can show a
-real 3D model instead, **if you own one and put it on your own Home Assistant**. NextFloor ships none of these
-files: without yours, the item looks as it always did.
+NextFloor draws furniture and vehicles from simple shapes. It can show a real 3D model instead in two places,
+**with a model you own and put on your own Home Assistant**:
+
+- **Vehicles:** a few items (the Tesla models so far) take a model of their own. Without yours, the item looks as it
+  always did.
+- **Own furniture:** the furniture type **Own 3D model** (in the library under *Living*) stands for any `.glb` you
+  have, for example a phone or a special appliance. Place it like any piece of furniture, then in its settings choose
+  **Upload a new model …** or pick one that is already on your Home Assistant. The piece takes the size of the model
+  and can be stretched like any other; until the file has loaded (or when it is missing) it stands as a plain box.
+  The colour of the piece paints the materials marked as paint. Only administrators upload.
+
+NextFloor ships none of these files.
 
 ## How it works
 

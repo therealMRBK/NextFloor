@@ -88,9 +88,29 @@ class MeshView(HomeAssistantView):
         return web.Response(status=HTTPStatus.NO_CONTENT)
 
 
+class MeshListView(HomeAssistantView):
+    """The ids of every model on this Home Assistant, for the picker of an own 3D model (#144)."""
+
+    url = "/api/nextfloor/meshes"
+    name = "api:nextfloor:meshes"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        folder = Path(hass.config.path(MESH_DIR))
+
+        def ids() -> list[str]:
+            if not folder.is_dir():
+                return []
+            return sorted(p.stem for p in folder.glob("*.glb") if p.is_file() and _ID.match(p.stem))
+
+        return self.json({"meshes": await hass.async_add_executor_job(ids)})
+
+
 def async_register_mesh_view(hass: HomeAssistant) -> None:
-    """Register the model endpoint once."""
+    """Register the model endpoints once."""
     if hass.data.get(_REGISTERED):
         return
     hass.data[_REGISTERED] = True
     hass.http.register_view(MeshView())
+    hass.http.register_view(MeshListView())

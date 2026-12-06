@@ -72,6 +72,7 @@ const BUILT_IN: Record<string, Category> = {
   coat_rack: "storage",
   plant: "plants",
   rug: "decor",
+  own_model: "decor",
   kitchen: "kitchen",
   kitchen_wall: "kitchen",
   kitchen_tall: "kitchen",

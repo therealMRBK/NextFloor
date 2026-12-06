@@ -37,6 +37,8 @@ Zum späteren Ändern das Stück auswählen und *In der Werkstatt ändern* drüc
 
 > [!TIP]
 > Fehlt dir etwas, das die Werkstatt nicht kann? Der [Möbel-Baukasten](https://therealmrbk.github.io/NextFloor/builder/) im Browser baut ein Modell genau so, wie NextFloor es zeichnet, und du kannst es teilen. Siehe [Möbel-Packs](packs.md).
+>
+> Du hast eine fertige `.glb`-Datei, etwa von einem Telefon? Platziere ein **Eigenes 3D-Modell** (Bereich *Wohnen*) und lade sie in seinen Einstellungen hoch: siehe [Eigene 3D-Modelle](models.md).
 
 ## Besondere Stücke
 

@@ -254,6 +254,8 @@ const params = new URLSearchParams(location.search);
         },
         // a model the owner uploaded: only when the page is told where to read it from (?meshdir=)
         async fetchWithAuth(path, init = {}) {
+          // the list of models, for the picker of an own 3D model
+          if (path === "/api/nextfloor/meshes") return Response.json({ meshes: [...uploadedMeshes.keys()].sort() });
           const id = /mesh\/([a-z0-9_%]+)/.exec(path)?.[1];
           // models uploaded in this page stay in memory, as on a real Home Assistant they stay in its configuration folder
           if (id && init.method === "POST") return uploadedMeshes.set(id, init.body) && new Response(null, { status: 201 });

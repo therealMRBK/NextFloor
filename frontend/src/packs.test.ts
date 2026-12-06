@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { newFloor, type Furniture } from "./model.ts";
+import { FURNITURE_TYPES, newFloor, type Furniture } from "./model.ts";
 import { coverReach, fittedParts, furnitureSize, hasMovingParts, movedParts, getPacks, hasMesh, isElectric, isClimateFurniture, isPackType, markMeshReady, mountBase, packDisplay, packItem, packItemName, packName, packScreen, packsVersion, packType, setPacks, type PackItem, type PackPart } from "./packs.ts";
 
 const part = (extra: Partial<PackPart> = {}): PackPart => ({ shape: "box", x: 0, z: 0, w: 1, d: 1, y: 0, h: 1, color: "body", ...extra });
@@ -172,4 +172,13 @@ test("a cover's open position pulls a curtain in and an awning out; without an e
   assert.equal(coverReach(item("plain"), null), 1);
   assert.ok(hasMovingParts(item("m", { parts: [part({ move: "left" })] })));
   assert.ok(!hasMovingParts(item("plain")));
+});
+
+test("an own 3D model is a built-in type that draws its uploaded file, a plain box until it loads (#144)", () => {
+  assert.ok((FURNITURE_TYPES as readonly string[]).includes("own_model"));
+  assert.equal(packItem("own_model"), undefined);
+  assert.equal(hasMesh("own_model", "own_phone_abc123"), false);
+  assert.equal(hasMesh("own_model", null), false);
+  markMeshReady("own_phone_abc123");
+  assert.equal(hasMesh("own_model", "own_phone_abc123"), true);
 });

@@ -7,6 +7,25 @@ import { packType, type FurniturePack } from "./packs.ts";
 /** Where a model lives on the user's Home Assistant. */
 export const meshPath = (id: string): string => `/api/nextfloor/mesh/${encodeURIComponent(id)}`;
 
+/** The list of every model on the user's Home Assistant (ids, sorted). */
+export const MESH_LIST_PATH = "/api/nextfloor/meshes";
+
+/** A new id for an own 3D model (furniture type own_model): named after the file, unique per upload so a second "phone.glb" never replaces the first item's model. */
+export function ownMeshId(fileName: string, stamp = Date.now()): string {
+  const base = fileName.replace(/\.[^.]*$/, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const slug = base.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24).replace(/_+$/, "") || "model";
+  return `own_${slug}_${stamp.toString(36).slice(-6)}`;
+}
+
+/** The furniture size [w, d, h] of a model measured [x, y, z], with its front turned by quarters. Null when it is over
+ * 10 m: the file was saved in centimetres or millimetres (STL has no unit), so the piece keeps its size. */
+export function ownModelSize(size: readonly [number, number, number], turns: number): [number, number, number] | null {
+  if (Math.max(...size) > 10) return null;
+  const r = (v: number) => Math.max(0.05, Math.round(v * 100) / 100);
+  const [w, d] = turns % 2 ? [size[2], size[0]] : [size[0], size[2]];
+  return [r(w), r(d), r(size[1])];
+}
+
 /** The largest file Home Assistant takes, as the server limits it. */
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 

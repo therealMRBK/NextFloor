@@ -1,6 +1,7 @@
 // The form of a piece of furniture: its name and kind, size and place, looks (paint, shape), and the entities it is linked to.
 
 import { html, nothing, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { colourLabel, furnitureName, packItemLabel, packLabel } from "../../../furniture-names.ts";
 import { holePartInRoom } from "../../../geometry/holes.ts";
 import type { I18nKey } from "../../../i18n.ts";
@@ -11,6 +12,7 @@ import { entityOptions } from "../entities.ts";
 import { storeImage } from "../../../api.ts";
 import { load3d } from "../../../load3d.ts";
 import { meshPath } from "../../../model-slots.ts";
+import "../../model-upload.ts";
 import { readPictureInBrowser } from "../background-tool.ts";
 import { roofUnderAt } from "../../../roof/proposal.ts";
 import type { EditorHost } from "../host.ts";
@@ -278,7 +280,21 @@ function appearanceFields(host: EditorHost, item: Furniture, actions: FurnitureA
   return html`<div class="nf-form">
     ${colorField(host, t("furn_color"), item.color, "#8b7355", (color) => actions.update({ color }))}
     ${selectField(host, t("furn_material"), item.material ?? "auto", matChoices, (v) => actions.update({ material: v === "auto" ? null : v }))}
-    ${host.admin
+    ${host.admin && item.type === "own_model"
+      ? keyed(
+          item.id,
+          html`<nf-model-upload
+          class="nf-wide"
+          .hass=${host.hass}
+          .own=${true}
+          .current=${item.mesh ?? null}
+          @model-picked=${(e: CustomEvent<{ id: string | null; size: [number, number, number] | null }>) => {
+            const { id, size } = e.detail;
+            actions.update(size ? { mesh: id, w: size[0], d: size[1], h: size[2] } : { mesh: id });
+          }}
+        ></nf-model-upload>`,
+        )
+      : host.admin
       ? html`<div class="nf-actions nf-wide">
           <label class="nf-btn nf-upload" title=${t("furn_mesh_hint")}>🧊 ${t("furn_mesh_upload")}<input type="file" accept=".glb,.gltf,.dae,.obj,.stl" hidden @change=${uploadMesh} /></label>
           ${item.mesh ? html`<button class="nf-btn nf-danger" @click=${() => actions.update({ mesh: null })}>${t("furn_mesh_remove")}</button>` : nothing}
