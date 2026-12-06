@@ -334,7 +334,7 @@ vec3 nfReal(vec3 c, int kind) {
   vec3 tint = c / max(strongest, 0.001);
   vec4 s;
   float shiny = 0.0;
-  bool plant = kind == 1 && c.g > c.r * 1.08 && c.g > c.b * 1.08;
+  bool plant = kind == 1 && vNfTile.y < 4.5 && c.g > c.r * 1.08 && c.g > c.b * 1.08;
   if (kind == 2 || plant) {
     bool isNeon = c.b > c.r * 1.15 && c.b > c.g * 1.05;
     vec3 fc = isNeon
@@ -343,19 +343,25 @@ vec3 nfReal(vec3 c, int kind) {
     s = kind == 2 ? vec4(fc, 0.0) : vec4(tint * clamp(0.32 + strongest * 1.4, 0.0, 0.85) * (0.9 + 0.2 * nfFbm(P.xz * 6.0 + P.y * 3.0)), 0.0);
   } else if (kind == 1 && vNfTile.y > 1.5) {
     // furniture: off TV/monitor screens (C.screen = 0x040507, linear ~0.0018) stay deep glossy black
-    if (strongest < 0.0035) {
+    if (strongest < 0.0035 && vNfTile.y < 2.5) {
       s = vec4(0.018, 0.020, 0.025, 0.0);
       shiny = 0.55;
     } else {
-    // default neon-blue pieces get a warm natural palette; custom-coloured pieces keep their hue
+    // vNfTile.y: 2 stock palette colour, 3 colour of a pack part (as written), 4 empty picture canvas, 5 + shade the item's own colour
+    // (picked colour * 0.36 * shade). Only the stock navy gets the warm palette; colours somebody chose keep their hue and brightness.
+    float tk = vNfTile.y;
+    bool custom = tk > 4.5;
+    float ps = custom ? strongest / (0.36 * (tk - 5.0)) : strongest;
+    bool isNeonBlue = tk < 2.5 && c.b > c.r * 1.08 && c.b > c.g * 1.04;
     int fm = int(vNfTile.x + 0.5);
-    bool isNeonBlue = c.b > c.r * 1.08 && c.b > c.g * 1.04;
     vec3 baseCol = isNeonBlue
       ? mix(vec3(0.28, 0.25, 0.22), vec3(0.84, 0.81, 0.76), smoothstep(0.06, 0.34, strongest))
-      : tint * clamp(0.18 + strongest * 2.2, 0.08, 0.94);
+      : (tk > 3.5 && tk < 4.5) ? vec3(0.86, 0.84, 0.80)
+      : tint * clamp(tk > 2.5 ? ps * 0.92 : 0.18 + strongest * 2.2, 0.06, 0.94);
     vec2 fq = n.y > 0.7 ? P.xz : (abs(n.x) > abs(n.z) ? vec2(P.z, P.y) : vec2(P.x, P.y));
     if (fm == 0) {
-      if (c.r > c.b * 1.25 && strongest > 0.12) fm = 1;
+      if (tk > 3.5 && tk < 4.5) fm = 3;
+      else if (c.r > c.b * 1.25 && strongest > 0.12) fm = 1;
       else if (strongest > 0.3) fm = 6;
       else if (strongest < 0.09) fm = 5;
       else fm = 3;

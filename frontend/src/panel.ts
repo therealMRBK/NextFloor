@@ -39,6 +39,7 @@ export class NextFloorPanel extends LitElement {
     _editorReady: { state: true },
     _floorId: { state: true },
     _roomId: { state: true },
+    _low: { state: true },
     _wallMode: { state: true },
     _prefs: { state: true },
     _furnish: { state: true },
@@ -61,6 +62,8 @@ export class NextFloorPanel extends LitElement {
   private declare _editorReady: boolean;
   private declare _floorId: string | null;
   private declare _roomId: string | null;
+  /** The 3D view runs at the low quality level: the panels over it drop their blur (reflected as `low`, see styles.ts). */
+  private declare _low: boolean;
   private declare _wallMode: WallMode;
   /** The view settings that are remembered on this device. */
   private declare _prefs: DevicePrefs;
@@ -92,6 +95,7 @@ export class NextFloorPanel extends LitElement {
     this._editorReady = !!customElements.get("nf-editor");
     this._floorId = null;
     this._roomId = null;
+    this._low = false;
     this._wallMode = "auto";
     this._prefs = this.store.load(location.search);
     this._furnish = false;
@@ -655,9 +659,14 @@ export class NextFloorPanel extends LitElement {
           @room-tap=${this.onRoomTap}
             @floor-tap=${(e: CustomEvent<{ floorId: string | null }>) => this.openFloor(e.detail.floorId)}
           @back=${() => this.back()}
+          @low-change=${(e: CustomEvent<boolean>) => {
+            this._low = e.detail;
+            this.toggleAttribute("low", e.detail);
+          }}
         ></nf-view3d>
         ${room
           ? html`<nf-room-panel
+              ?low=${this._low}
             .building=${this.data.building ?? null}
               class="nf-room-panel"
               .hass=${controlHass(this.hass, p.viewOnly)}
@@ -671,6 +680,7 @@ export class NextFloorPanel extends LitElement {
             ></nf-room-panel>`
           : this._outside
             ? html`<nf-room-panel
+                ?low=${this._low}
             .building=${this.data.building ?? null}
                 class="nf-room-panel"
                 .hass=${controlHass(this.hass, p.viewOnly)}

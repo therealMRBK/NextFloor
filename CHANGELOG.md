@@ -4,6 +4,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.0.5]
+
+### Fixed
+
+- **Weak tablets: the 3D view stuttered because of blurred panels** (thanks @fossil4493, #249): in the low quality level the room buttons, the room panel and the other panels over the 3D view still blurred the picture behind them, which a weak graphics chip has to redo on every frame. Now no panel blurs in low quality. And with quality on *Auto*, a weak tablet now also lowers the pixel ratio by itself (down to half) when the close-up room view is too slow, as stronger devices already did.
+- **iPhone: coloured pixel noise over the weather** (thanks @akantifirst, #253): iOS adds random noise to pictures drawn on a canvas, which showed as red, green and blue dots over clouds, rain and snow. The pictures of clouds, snow, cloud shadows, sun and moon glow, sparks and the glow of lamps and screens are now computed directly instead, so there is nothing for iOS to disturb. They look the same as before. (I could not test this on an iPhone myself; please tell me if the dots are still there.)
+- **The robot vacuum drove over a floor opening** (thanks @Alex341977, #279): a floor opening (e.g. above the stairs) counted as a rug, so the lanes ran straight across it. The robot now drives around floor openings, whatever their height, including the opening made by stairs from the floor below.
+- **Realistic look: chosen colours were lost** (thanks @jp-Ll, #258): the realistic look turned every bluish furniture colour into beige, also colours written into a pack (the blue lid of the paper bin, the anthracite bin bodies) and colours picked for a piece. Colours from a pack or picked for a piece now stay as they are; only the stock dark-blue palette of the built-in models gets the warm natural colours.
+- **White furniture came out grey in the realistic look** (thanks @tigercraft4, #265): a piece set to white, or to any light colour, was drawn much darker than picked. It now comes out close to the colour picked, with the usual light and shade.
+- **Pack parts with an explicit colour looked washed out in the realistic look** (#258): parts of pack items that are written with a `#rrggbb` colour are now drawn closer to that colour, instead of being brightened towards a pale tone.
+- **An empty picture frame looked like a switched-off TV** (thanks @tigercraft4, #266): without a photo, the frame's canvas was drawn nearly black in the realistic look. It is now a light canvas, and the picture and its frame no longer fight over the pixels.
+
 ## [0.36.0.4]
 
 ### Fixed

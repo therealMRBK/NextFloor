@@ -15,11 +15,13 @@
 import {
   AdditiveBlending,
   BufferGeometry,
-  CanvasTexture,
   Color,
+  DataTexture,
   Float32BufferAttribute,
   FogExp2,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   LineBasicMaterial,
   LineSegments,
   Mesh,
@@ -28,8 +30,10 @@ import {
   PlaneGeometry,
   Points,
   PointsMaterial,
+  RGBAFormat,
   Sprite,
   SpriteMaterial,
+  UnsignedByteType,
   Vector3,
   type Scene,
 } from "three";
@@ -77,38 +81,78 @@ const SNOW_MAX = 1600;
 const CLOUDS = 9;
 const STARS = 360;
 
-function softTexture(stops: [number, string][], size = 64): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  for (const [at, col] of stops) r.addColorStop(at, col);
-  g.fillStyle = r;
-  g.fillRect(0, 0, size, size);
-  return new CanvasTexture(c);
+/*
+ * The weather textures are computed in plain JS and uploaded as raw RGBA, not drawn on a 2D canvas: iOS / Safari can add random noise
+ * to canvas pixels (privacy protection against fingerprinting), which showed as coloured single-channel "confetti" over the weather layer (#253).
+ */
+type Rgba = [number, number, number, number];
+
+function dataTexture(width: number, height: number, fill: (x: number, y: number) => Rgba): DataTexture {
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const [r, g, b, a] = fill(x + 0.5, y + 0.5);
+      // rows start at the bottom (a canvas texture is flipped on upload)
+      data.set([r, g, b, Math.round(a * 255)], ((height - 1 - y) * width + x) * 4);
+    }
+  const tex = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function parseStop(col: string): Rgba {
+  const m = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/.exec(col);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])] : [255, 255, 255, 1];
+}
+
+function gradientAt(stops: [number, Rgba][], t: number): Rgba {
+  if (t <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, c1] = stops[i];
+    if (t <= t1) {
+      const [t0, c0] = stops[i - 1];
+      const k = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
+      return [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k, c0[3] + (c1[3] - c0[3]) * k];
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+export function softTexture(stops: [number, string][], size = 64): DataTexture {
+  const parsed = stops.map(([at, col]) => [at, parseStop(col)] as [number, Rgba]);
+  const half = size / 2;
+  return dataTexture(size, size, (x, y) => {
+    const [r, g, b, a] = gradientAt(parsed, Math.min(1, Math.hypot(x - half, y - half) / half));
+    return [Math.round(r), Math.round(g), Math.round(b), a];
+  });
 }
 
 /** A cloud: a few overlapping soft blobs, so no two clouds look the same. */
-function cloudTexture(seed: number): CanvasTexture {
+export function cloudTexture(seed: number): DataTexture {
   const size = 128;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size / 2;
-  const g = c.getContext("2d")!;
+  const height = size / 2;
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const blobs: { x: number; y: number; r: number }[] = [];
   for (let i = 0; i < 7; i++) {
     const x = size * (0.2 + 0.6 * rnd());
-    const y = size / 2 * (0.45 + 0.25 * rnd());
+    const y = (size / 2) * (0.45 + 0.25 * rnd());
     const r = size * (0.12 + 0.14 * rnd());
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, "rgba(255,255,255,0.9)");
-    grad.addColorStop(0.6, "rgba(255,255,255,0.45)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, size, size / 2);
+    blobs.push({ x, y, r });
   }
-  return new CanvasTexture(c);
+  const stops: [number, Rgba][] = [[0, [255, 255, 255, 0.9]], [0.6, [255, 255, 255, 0.45]], [1, [255, 255, 255, 0]]];
+  return dataTexture(size, height, (px, py) => {
+    // white blobs laid over each other (source-over): only the alpha adds up
+    let alpha = 0;
+    for (const b of blobs) {
+      const a = gradientAt(stops, Math.min(1, Math.hypot(px - b.x, py - b.y) / b.r))[3];
+      alpha = a + alpha * (1 - a);
+    }
+    return [255, 255, 255, alpha];
+  });
 }
 
 interface CloudPuff {

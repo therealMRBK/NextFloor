@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Color } from "three";
 import { FURNITURE_SIZE, FURNITURE_TYPES, newFloor, type Furniture } from "../../model.ts";
@@ -252,4 +253,31 @@ test("a TV set to no glow loses its bright blue rim, with the same shape", () =>
     assert.equal(dark.buf.count, lit.buf.count, type);
     assert.ok(brightest(dark.lines) < brightest(lit.lines), type);
   }
+});
+
+test("the realistic look can tell a chosen colour from the stock palette: pack colours, own colours, empty canvas (#258, #265, #266)", () => {
+  const pack = (name: string) => JSON.parse(readFileSync(new URL(`../../../../custom_components/nextfloor/packs/${name}.json`, import.meta.url), "utf8"));
+  setPacks([pack("nextfloor.a_garten"), pack("nextfloor.a_bilder")]);
+  const flags = (f: Furniture) => {
+    const buf = new GeoBuffer(false, true);
+    pushFurniture(buf, new LineBuffer(), new GeoBuffer(), f, 0);
+    return new Set(buf.tile!.filter((_, i) => i % 2 === 1));
+  };
+  // the paper bin lid (#2f5ea8) and body (#2b2f36) are written into the pack: kept as they are (3), the "dark" handles stay stock (2)
+  assert.deepEqual([...flags(piece("pack:nextfloor.a_garten:bin_paper_240"))].sort(), [2, 3]);
+  // the empty canvas is drawn light (4); the stock navy of a built-in piece stays 2
+  assert.ok(flags(piece("pack:nextfloor.a_bilder:canvas")).has(4));
+  assert.deepEqual([...flags(piece("wardrobe"))], [2]);
+  // an own colour carries its shade, so the look can get the picked brightness back
+  const own = [...flags(piece("wardrobe", { color: "#ffffff" }))];
+  assert.equal(own.length, 1, "one value for the whole item, so the model's own contrast stays");
+  assert.ok(own.every((v) => v >= 5.38 - 1e-6 && v <= 6.25 + 1e-6));
+});
+
+test("a picture part stands 1.5 mm proud of the frame body it shares a front face with (no z-fight, the photo lies 4 mm in front)", () => {
+  setPacks([JSON.parse(readFileSync(new URL("../../../../custom_components/nextfloor/packs/nextfloor.a_bilder.json", import.meta.url), "utf8"))]);
+  const f = piece("pack:nextfloor.a_bilder:frame_landscape", { x: 0, z: 0, w: 0.7, d: 0.03, h: 0.5 });
+  const zs = draw(f).buf.p.filter((_, i) => i % 3 === 2);
+  const front = Math.max(...zs);
+  assert.ok(zs.some((z) => Math.abs(z - (front - 0.0015)) < 1e-9), "the body's own front face lies 1.5 mm behind the picture's");
 });

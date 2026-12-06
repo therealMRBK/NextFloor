@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pointInPolygon, type Vec2 } from "../model.ts";
-import { circlePath, cleaningPath, ROBOT_SPEED, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
+import type { Floor, Furniture } from "../model.ts";
+import { circlePath, robotObstacles, cleaningPath, ROBOT_SPEED, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 
 const hall: Vec2[] = [[0, 0], [6, 0], [6, 3], [0, 3]];
 const info = (mode: RobotInfo["mode"], extra: Partial<RobotInfo> = {}): RobotInfo => ({ id: "r", floorId: "f", rest: [0, 0], restHeading: 0, mode, room: hall, ...extra });
@@ -84,4 +85,26 @@ test("a cleaning robot follows its path round and round; idle, error and path-le
   assert.equal(stepRobot(motion([1, 1]), robot, 0.05), false, "no path: nothing to do");
   assert.equal(stepRobot(motion([1, 1]), info("idle"), 0.05), false);
   assert.equal(stepRobot(motion([1, 1]), info("error"), 0.05), false);
+});
+
+test("floor openings are obstacles for the robot, whatever their height; a rug is not (#279)", () => {
+  const piece = (id: string, type: string, x: number, z: number, w: number, d: number, h: number) => ({ id, type, x, z, w, d, h, rotation: 0 }) as Furniture;
+  const floorOf = (id: string, elevation: number, furniture: Furniture[]) => ({ id, elevation, rooms: [], furniture }) as unknown as Floor;
+  // a stairwell cut into the floor itself
+  const upper = floorOf("og", 2.7, [piece("o", "stairwell", 3, 1.5, 1, 2.6, 0.02), piece("r", "rug", 1, 1, 1, 1, 0.02), piece("s", "sofa", 5, 1, 1, 1, 0.8)]);
+  const found = robotObstacles([upper], upper, hall);
+  assert.equal(found.length, 2);
+  const path = cleaningPath(hall, 0.32, 0.22, found);
+  assert.ok(path.length > 0);
+  assert.ok(path.every((p) => !found.some((o) => pointInPolygon(p, o))), "no lane point over the opening or the sofa");
+  // stairs on the floor below that reach up open the floor above just the same
+  const ground = floorOf("eg", 0, [piece("t", "stairs", 3, 1.5, 1, 2.6, 2.7)]);
+  const bare = floorOf("og", 2.7, []);
+  assert.equal(robotObstacles([ground, bare], bare, hall).length, 1);
+  // an armchair and a corner bench are not packs: they stay obstacles, whatever the name says
+  const seats = floorOf("eg", 0, [piece("a", "armchair", 0.75, 2.2, 0.9, 0.9, 0.8), piece("b", "corner_bench", 5, 2.2, 1, 1, 0.5)]);
+  assert.equal(robotObstacles([seats], seats, hall).length, 2);
+  // ...but not stairs elsewhere
+  const away = floorOf("eg", 0, [piece("t", "stairs", 30, 30, 1, 2.6, 2.7)]);
+  assert.equal(robotObstacles([away, bare], bare, hall).length, 0);
 });

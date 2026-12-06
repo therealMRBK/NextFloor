@@ -3,7 +3,8 @@
  * the artist or series, and the app – drawn onto its screen, on a gradient in the app's colour. Behind it an
  * ambilight glows on the wall in the same colour, breathing slowly while it plays.
  */
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
+import { AdditiveBlending, CanvasTexture, Color, DataTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
+import { softTexture } from "./live-weather.ts";
 import type { FloorLift } from "./live-energy.ts";
 import { tiltMesh } from "./scene/tilt-pose.ts";
 
@@ -42,17 +43,9 @@ interface ScreenView {
   image: HTMLImageElement | null;
 }
 
-function glowTexture(): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
-  r.addColorStop(0, "rgba(255,255,255,0.9)");
-  r.addColorStop(0.5, "rgba(255,255,255,0.35)");
-  r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(c);
+// (the gradient starts at a radius of 4 of 32: the middle is flat)
+function glowTexture(): DataTexture {
+  return softTexture([[0, "rgba(255,255,255,0.9)"], [0.125, "rgba(255,255,255,0.9)"], [0.5625, "rgba(255,255,255,0.35)"], [1, "rgba(255,255,255,0)"]], 64);
 }
 
 export class ScreenLayer {
