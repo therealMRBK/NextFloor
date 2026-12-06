@@ -51,6 +51,7 @@ const SHARED_SETTINGS = [
   "wall_interior",
   "wall_paint_outside",
   "wall_paint_inside",
+  "door_color",
   "wall_material_outside",
   "wall_material_inside",
   "weather_animations",

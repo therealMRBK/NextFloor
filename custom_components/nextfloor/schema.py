@@ -74,6 +74,8 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional("floor_heating"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Required("points"): vol.All([_POINT], vol.Length(min=3, max=MAX_POINTS)),
         vol.Required("floor_material"): vol.All(str, vol.Length(max=32)),
+        # tone of the floor material in the realistic look (None = the material's own, #263)
+        vol.Optional("floor_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("wall_material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         # the camera this room opens with when it is tapped (None = framed from above)
         vol.Optional("start_view", default=None): vol.Any(None, START_VIEW_SCHEMA),
@@ -198,6 +200,8 @@ OPENING_SCHEMA = vol.Schema(
         vol.Optional("opens"): vol.Any(None, vol.In(["turn", "slide", "top"])),
         # how far a door leaf opens in degrees (None = the usual swing)
         vol.Optional("open_angle", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=180))),
+        # doors: colour of leaf and frame in the realistic look (None = the building door colour for room doors, #264)
+        vol.Optional("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         # highlight in 3D while open (None) or while closed ("closed": a WC or a child's room door)
         vol.Optional("mark", default=None): vol.Any(None, vol.In(["closed"])),
         # ask before moving the blind or garage door (no moving by a swipe then)
@@ -390,7 +394,7 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("marker", default=None): vol.Any(None, vol.In(["always", "active", "no_power", "never"])),
         # an own symbol for the marker: a Material Design icon name without "mdi:"
         vol.Optional("icon", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
-        vol.Optional("color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        vol.Optional("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         vol.Optional("group", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("mesh", default=None): vol.Any(None, vol.Match(r"^[a-z0-9_]{1,48}$")),
@@ -510,10 +514,13 @@ PLACEMENT_SCHEMA = vol.Schema(
         vol.Optional("marker", default=None): vol.Any(None, vol.In(["always", "active", "no_power", "never"])),
         # an own symbol for the marker: a Material Design icon name without "mdi:"
         vol.Optional("icon", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
-        vol.Optional("color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        vol.Optional("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         vol.Optional("group", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("mesh", default=None): vol.Any(None, vol.Match(r"^[a-z0-9_]{1,48}$")),
+        # its pin while the device is on: an own colour and animation (None = the theme's warm colour / steady)
+        vol.Optional("on_color", default=None): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        vol.Optional("on_effect", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         # an own name in the plan, without renaming the entity; show_name puts it under the marker
         vol.Optional("name", default=None): vol.Any(None, vol.All(str, vol.Length(max=60))),
         vol.Optional("show_name", default=False): bool,
@@ -877,6 +884,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Required("wall_interior"): vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1)),
         vol.Optional("wall_material_outside", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         vol.Optional("wall_material_inside", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
+        # colour of the room doors and their frames in the realistic look (None = the look's own, #264)
+        vol.Optional("door_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         vol.Optional("weather_animations", default=True): bool,
         vol.Optional("weather_preview", default=None): vol.Any(
             None, vol.In(["snowy", "rainy", "pouring", "lightning-rainy", "fog"])

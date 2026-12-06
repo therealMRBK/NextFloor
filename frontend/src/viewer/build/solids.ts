@@ -81,6 +81,9 @@ export function paintTile(color: number): number {
   return -1 - (((color >> 19) & 31) * 1024 + ((color >> 11) & 31) * 32 + ((color >> 3) & 31));
 }
 
+/** A "#rrggbb" a user set (a floor tone #263, a door colour #264) as a paint code (see paintTile), 0 for none or no colour. */
+export const paintCode = (v: string | null | undefined): number => (isPaint(v) ? paintTile(paintHex(v, "#000000")) : 0);
+
 function sideTarget(poly: Vec2[], a: Vec2, b: Vec2): Vec2 {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];

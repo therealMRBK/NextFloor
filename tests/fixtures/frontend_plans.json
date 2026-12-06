@@ -85,6 +85,7 @@
      "target": "/energy"
     }
    ],
+   "door_color": "#ffffff",
    "own_look": {
     "dark": "#3b2a1e",
     "light": "#c9b79c",
@@ -125,7 +126,8 @@
       ],
       "floor_material": "wood",
       "panel": [],
-      "floor_offset": 0.305
+      "floor_offset": 0.305,
+      "floor_color": "#3b2a1e"
      },
      {
       "id": "kueche",
@@ -333,7 +335,8 @@
       "style": "passage",
       "leaves": 1,
       "swing": "in",
-      "contact2": null
+      "contact2": null,
+      "color": "#7a5c3e"
      },
      {
       "id": "o5",
@@ -1450,7 +1453,9 @@
       "z": 0.4,
       "y": null,
       "mount": null,
-      "rotation": 0
+      "rotation": 0,
+      "on_color": "#22d3ee",
+      "on_effect": "flicker"
      },
      {
       "entity_id": "climate.wohnzimmer",

@@ -323,6 +323,11 @@ vec3 nfBump(vec3 P, vec3 n, float h, float k) {
   vec3 g = sign(det) * (dhx * r1 + dhy * r2);
   return normalize(abs(det) * n - k * g);
 }
+// a paint code (see paintTile: -1 - the colour in 5 bits per channel) as a linear colour
+vec3 nfPaint(float t) {
+  float pk = floor(-t - 0.5);
+  return pow(vec3(floor(pk / 1024.0), mod(floor(pk / 32.0), 32.0), mod(pk, 32.0)) / 31.0, vec3(2.2));
+}
 // kind: 0 floor, 1 wall (and roof), 2 frame
 vec3 nfReal(vec3 c, int kind) {
   vec3 P = vNfWorld;
@@ -340,6 +345,8 @@ vec3 nfReal(vec3 c, int kind) {
     vec3 fc = isNeon
       ? mix(vec3(0.22, 0.20, 0.19), vec3(0.88, 0.86, 0.83), smoothstep(0.06, 0.35, strongest))
       : c * 2.4 + 0.12;
+    // a door colour (#264) is the colour, with the light and shade of the others (0.92 as a picked furniture colour, #265)
+    if (vNfTile.y < -0.5) fc = nfPaint(vNfTile.y) * 0.92;
     s = kind == 2 ? vec4(fc, 0.0) : vec4(tint * clamp(0.32 + strongest * 1.4, 0.0, 0.85) * (0.9 + 0.2 * nfFbm(P.xz * 6.0 + P.y * 3.0)), 0.0);
   } else if (kind == 1 && vNfTile.y > 1.5) {
     // furniture: off TV/monitor screens (C.screen = 0x040507, linear ~0.0018) stay deep glossy black
@@ -395,7 +402,9 @@ vec3 nfReal(vec3 c, int kind) {
     }
     }
   } else if (kind == 0) {
-    int fm = int(vNfTile.y * 4.0 + vNfTile.x + 0.5);
+    // a floor tone (#263): tile.x = atlas column + 4 * the paint code
+    float pt = floor((vNfTile.x + 0.5) / 4.0);
+    int fm = int(vNfTile.y * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
     if (c.g > c.r * 1.12 && c.g > c.b * 1.12) s = uTexB.y > 0.5 ? nfPhoto(uTexGrass, P.xz, 2.4, tint, 0.0, 0.5) * vec4(1.15, 1.15, 1.0, 1.0) : nfGrass(P.xz, tint);
     else if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(P.xz, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
     else if (fm == 2) { s = uTexA.y > 0.5 ? nfPhoto(uTexTile, P.xz, 2.4, tint, 0.1, 0.12) : nfTiles(P.xz, tint, 0.6); shiny = 0.12; }
@@ -413,6 +422,8 @@ vec3 nfReal(vec3 c, int kind) {
     else if (fm == 14) { float ln = nfFbm(P.xz * 14.0); s = vec4(mix(vec3(0.58, 0.60, 0.59), vec3(0.66, 0.68, 0.66), ln), (ln - 0.5) * 0.02); shiny = 0.08; }
     else if (fm == 15) { vec2 bq = floor(P.xz * 2.0); float dir = mod(bq.x + bq.y, 2.0); s = nfPlanks(dir > 0.5 ? P.xz : P.zx, vec3(0.72, 0.56, 0.38)); shiny = 0.2; }
     else { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, tint, 0.25, 0.16) * vec4(1.1, 1.1, 1.1, 1.0) : nfPlanks(P.xz, tint); shiny = 0.18; }
+    // the tone is the colour, the material only its grain (2.4: about 1 / the mean brightness of the woods)
+    if (pt < -0.5) s.rgb = nfPaint(pt) * dot(s.rgb, vec3(0.299, 0.587, 0.114)) * 2.4;
   } else {
     vec2 q;
     if (n.y > 0.94) {
@@ -436,8 +447,7 @@ vec3 nfReal(vec3 c, int kind) {
       else if (vNfTile.y < -0.5) {
         // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
         // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
-        float pk = floor(-vNfTile.y - 0.5);
-        vec3 paint = pow(vec3(floor(pk / 1024.0), mod(floor(pk / 32.0), 32.0), mod(pk, 32.0)) / 31.0, vec3(2.2));
+        vec3 paint = nfPaint(vNfTile.y);
         s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, vec3(1.0), 0.0, 0.05) / vec4(0.384, 0.384, 0.384, 1.0) : nfPlaster(q, vec3(1.0)) / vec4(1.04, 1.04, 1.04, 1.0);
         s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
       }
@@ -484,10 +494,9 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
     Object.assign(shader.uniforms, { uTheme: uniform, ...(surface ? { ...realTextureUniforms, ...shadowUniforms } : {}), ...(uniform.look ?? { uAccent: accentUniform, uAccentOn: accentOnUniform, ...ownUniforms }) });
     // the realistic look needs the world position of every point: only the surfaces that get its materials carry it
     if (surface) {
-      const hasTile = surface === "floor" || surface === "wall";
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nvarying vec3 vNfWorld;\nvarying vec2 vNfTile;${hasTile ? "\nattribute vec2 tile;" : ""}`)
-        .replace("#include <project_vertex>", `#include <project_vertex>\n  vNfWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfTile = ${hasTile ? "tile" : "vec2(0.0)"};`);
+        .replace("#include <common>", `#include <common>\nvarying vec3 vNfWorld;\nvarying vec2 vNfTile;\nattribute vec2 tile;`)
+        .replace("#include <project_vertex>", `#include <project_vertex>\n  vNfWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfTile = tile;`);
     }
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `${surface ? realDefine() : ""}#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)

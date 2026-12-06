@@ -34,6 +34,8 @@ export interface Room {
   start_view?: StartView | null;
   points: Vec2[];
   floor_material: string;
+  /** Tone of the floor material ("#rrggbb"; null = the material's own): the realistic look keeps the grain and takes this colour (#263). */
+  floor_color?: string | null;
   /** Paint of the room's walls on its inside in the solid wall view ("#rrggbb"; null = the building's inside colour). */
   wall_paint?: string | null;
   /** Material of the room's inside walls (null = the building's inside material / plaster). */
@@ -156,6 +158,8 @@ export interface Opening {
   shut?: boolean;
   /** Door: how far the leaf opens, in degrees (null = the usual swing, a door without a sensor half of it). Set, a door without a sensor stands that far open. */
   open_angle?: number | null;
+  /** Doors: colour of leaf and frame in the realistic look ("#rrggbb"; null = the building's door colour for a room door) (#264). */
+  color?: string | null;
   /** Highlight in 3D while open (null, default) or while closed (a WC or a child's room door). */
   mark?: "closed" | null;
   /** Ask before moving the blind or garage door; it then does not follow a swipe either. */
@@ -362,6 +366,9 @@ export interface Placement extends LightEffectConfig {
   marker?: MarkerShow | null;
   /** An own symbol for the marker: a Material Design icon name without "mdi:" (null = by kind). */
   icon?: string | null;
+  /** Its pin while the device is on (not lights, they show their own colour): an own colour (#rrggbb; null = the theme's warm colour) and animation (pulse, flicker, rainbow; null = steady). */
+  on_color?: string | null;
+  on_effect?: string | null;
   /** An own name in the plan (null = the entity's name), without renaming the entity in Home Assistant. */
   name?: string | null;
   /** The own name shows as a small label under its marker in 3D. */
@@ -804,6 +811,8 @@ export interface BuildingSettings {
   /** Paint of the walls in the solid wall view ("#rrggbb"): outside, and inside where a room has no colour of its own (null = default). */
   wall_paint_outside?: string | null;
   wall_paint_inside?: string | null;
+  /** Colour of the room doors and their frames in the realistic look ("#rrggbb"; null = the look's own) (#264). */
+  door_color?: string | null;
   /** Material of the walls in realistic / natural looks: outside, and inside where a room has no material of its own. */
   wall_material_outside?: string | null;
   wall_material_inside?: string | null;

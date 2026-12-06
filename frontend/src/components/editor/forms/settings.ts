@@ -74,6 +74,7 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
       ${hint(t("rooms_as_drawn_hint"), "nf-wide")}
       ${colorField(host, t("wall_paint_outside"), s.wall_paint_outside, DEFAULT_PAINT_OUTSIDE, (v) => set({ wall_paint_outside: v }))}
       ${colorField(host, t("wall_paint_inside"), s.wall_paint_inside, DEFAULT_PAINT_INSIDE, (v) => set({ wall_paint_inside: v }))}
+      ${colorField(host, t("door_color"), s.door_color, "#ffffff", (v) => set({ door_color: v }))}
       ${selectField(host, t("wall_material_outside"), s.wall_material_outside ?? "plaster", WALL_MATERIALS.map((m): [string, string] => [m, t(`wmat_${m}` as I18nKey)]), (v) => set({ wall_material_outside: v === "plaster" ? null : v }))}
       ${selectField(host, t("wall_material_inside"), s.wall_material_inside ?? "plaster", WALL_MATERIALS.map((m): [string, string] => [m, t(`wmat_${m}` as I18nKey)]), (v) => set({ wall_material_inside: v === "plaster" ? null : v }))}
       ${hint(t("wall_paint_hint"), "nf-wide")}

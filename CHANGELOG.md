@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.2]
+
+### Added
+
+- **Floor colour per room** (thanks @tigercraft4, #263): the room form has a *Floor tone (realistic look)* colour next to the floor material. In the realistic look the floor keeps its material (grain, planks, tiles) and takes that colour, so a dark oak floor is possible. Without a tone the floor looks as before; the other looks are unchanged.
+- **Colour for room doors** (thanks @tigercraft4, #264): *Settings → Room door colour (realistic look)* colours the leaves and frames of all doors inside the house, and a door's own form has *Colour of this door* to override it (also for a front door). White doors now come out white, with light and shade. Handles, windows and the glow of an open door keep their look; without a colour nothing changes.
+- **Own colour and effect while on, for the whole item and for device markers** (thanks @Gifford47, #229, #254): an item with *State from* and a *Colour* or *Effect while on* of its own is tinted as a whole while its entity is on, instead of only a plate glowing on its top; owned 3D models take on the colour too. Appliances linked to their entity or a power sensor (a washing machine, a coffee machine) offer colour and effect as well and are tinted in it while they run. Placed devices that can be on (a switch, a contact, a media player, a status sensor; not lights) get *Colour while on* and *Effect while on* for their marker: pulse, flicker or rainbow, resting in low quality and with reduced motion. Without a colour or effect of their own, items and markers look as before; with two state entities (a double bed, a bunk bed) the halves keep their glowing plates.
+
 ## [0.36.1]
 
 ### Added

@@ -35,6 +35,11 @@ export function box(buf: GeoBuffer, frame: Frame, b: Box, side: Color, top: Colo
   }
 }
 
+/** Writes a paint code (see paintTile) into tile.y of the triangles added since `start`; 0 leaves them as they are. */
+export function paintSince(buf: GeoBuffer, start: number, paint: number): void {
+  if (paint && buf.tile) for (let i = start * 6 + 1; i < buf.tile.length; i += 2) buf.tile[i] = paint;
+}
+
 /** The cut height and the fold bucket of the wall a part sits in: what lies above the cut folds away with the wall. */
 export interface Fold {
   cut: number;

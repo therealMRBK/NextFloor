@@ -25,4 +25,6 @@ export interface Ctx {
    * two different middles, so the ends would otherwise stand a few centimetres apart and leave a slot.
    */
   over: [number, number];
+  /** The door colour as a paint code for tile.y of its frame and leaf (see paintTile), 0 for none (#264). */
+  paint: number;
 }

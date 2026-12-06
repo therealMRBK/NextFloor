@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Vec2 } from "../../model.ts";
-import { materialOfSide, paintOfSide, wallMaterialOf, wallPaintOf, type WallPaint } from "./solids.ts";
+import { newFloor, type Vec2 } from "../../model.ts";
+import { buildFloors } from "./floors.ts";
+import { materialOfSide, paintOfSide, paintTile, wallMaterialOf, wallPaintOf, type WallPaint } from "./solids.ts";
 
 // a wall 0.2 m thick along z = 0 (from x = 0 to 4): the room "a" lies north of it (z < 0), the room "b" south (z > 0)
 const wall: Vec2[] = [[0, -0.1], [4, -0.1], [4, 0.1], [0, 0.1]];
@@ -64,4 +65,19 @@ test("the realistic look tints plaster with the paint somebody set, also without
   // the floor's outside colour wins over the building's, and the material index stays in tile.x
   const out = wallMaterialOf({ wall_paint_outside: "#aa0000", wall_material_outside: "brick" }, { rooms: [roomA], wall_paint_outside: "#808080" });
   assert.deepEqual(outdoors(out), [1, -1 - ((0x80 >> 3) * 1057)]);
+});
+
+test("a room's floor colour rides on the floor's tile.x and keeps the material for the pattern and the realistic look (#263)", () => {
+  const tileOf = (floor_color?: string | null) => {
+    const room = { id: "r", name: "r", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]] as Vec2[], floor_material: "oak", floor_color };
+    return buildFloors({ ...newFloor("f", "F", 0), rooms: [room] }, []).buffer.tile?.slice(0, 2);
+  };
+  assert.deepEqual(tileOf(undefined), [1, 0], "oak: atlas tile (1, 0), as before");
+  assert.deepEqual(tileOf(null), [1, 0]);
+  assert.deepEqual(tileOf("nonsense"), [1, 0], "no colour is no tone");
+  const [x, y] = tileOf("#3b2a1e") ?? [];
+  assert.equal(y, 0);
+  // what the shaders read back: the paint as floor((x + 0.5) / 4), the material as x mod 4
+  assert.equal(Math.floor((x + 0.5) / 4), paintTile(0x3b2a1e));
+  assert.equal(x - 4 * Math.floor((x + 0.5) / 4), 1);
 });

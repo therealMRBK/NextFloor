@@ -36,7 +36,8 @@ export interface MaterialInputs {
 
 /** Shader patch for the floor pattern: picks the atlas tile per vertex and repeats it every metre. */
 const PATTERN_VERTEX_DECLARATIONS = "#include <common>\nattribute vec2 tile;\nvarying vec2 vNfTile;";
-const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = tile;";
+// tile.x carries a floor tone as well (4 * its paint code, #263): the atlas column is tile.x mod 4
+const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), tile.y);";
 const PATTERN_SAMPLE = `#ifdef USE_MAP
         vec2 nfCell = fract(vMapUv);
         vec2 nfUv = (vNfTile + 0.004 + nfCell * 0.992) / vec2(4.0, 4.0);
@@ -92,7 +93,8 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     lamps: themed(solid(), look),
     halos: new PointsMaterial({ map: textures.halo, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, ...LIGHT_ONLY, depthWrite: false }),
     cones: overlay({ side: DoubleSide, ...LIGHT_ONLY }),
-    screens: overlay({ side: DoubleSide }),
+    // pulled forward like the glow: a tinted item is its own shape drawn again, it must not shimmer at flat angles
+    screens: overlay({ side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
     ghosts: [],
   };
 }

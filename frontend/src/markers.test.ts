@@ -114,3 +114,21 @@ test("a placed wall button gets a marker", () => {
   assert.equal(markers.length, 1);
   assert.equal(markers[0].unavailable, false);
 });
+
+test("a placed device takes its own colour and effect while on; a light keeps its own colour", () => {
+  const building = emptyBuilding();
+  const floor = newFloor("g", "Ground", 0);
+  building.floors = [floor];
+  floor.placements = [
+    { entity_id: "switch.kettle", x: 1, z: 1, y: null, mount: null, on_color: "#3b82f6", on_effect: "pulse" },
+    { entity_id: "light.desk", x: 2, z: 1, y: null, mount: null, on_color: "#3b82f6", on_effect: "pulse" },
+    { entity_id: "switch.fan", x: 3, z: 1, y: null, mount: null },
+  ];
+  const markers = buildMarkers(hassOf([state("switch.kettle", "on"), state("light.desk", "on"), state("switch.fan", "on")]), building);
+  const by = (id: string) => markers.find((m) => m.id === id)!;
+  assert.deepEqual(by("switch.kettle").accent?.map((c) => Math.round(c * 255)), [59, 130, 246]);
+  assert.equal(by("switch.kettle").accentEffect, "pulse");
+  assert.equal(by("light.desk").accent, undefined);
+  assert.equal(by("switch.fan").accent, null);
+  assert.equal(by("switch.fan").accentEffect, undefined);
+});

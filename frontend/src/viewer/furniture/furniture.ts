@@ -278,6 +278,11 @@ export function pushFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuff
   }
 }
 
+/** The item's shape alone, upright and without outlines or shadow (the caller tilts it): for the tint while it is on. */
+export function pushFurnitureShape(buf: GeoBuffer, f: Furniture, base = 0): void {
+  pushUpright(buf, new LineBuffer(), new GeoBuffer(), f, base);
+}
+
 function pushUpright(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Furniture, base = 0, glassBuf?: GeoBuffer): void {
   // pack items place their parts at `base` themselves; built-in models are drawn on the floor and lifted as a whole (a dryer on the
   // washer, a shelf on the wall), without a shadow on the floor. The mount height is absolute: a wall cabinet drawn at 1.45 m
