@@ -9,7 +9,7 @@ description: Plan prüfen, Flächen und der Plan auf Papier, Notizen, Versionen,
 
 - Räume ohne Bereich und Bereiche ohne Raum
 - noch nicht gesetzte Geräte eines Raums
-- übereinanderliegende Räume
+- übereinanderliegende Räume, Räume, die sich um ein, zwei Zentimeter verfehlen (*Bündig ausrichten* zieht sie zusammen), und übereinanderliegende Wände
 - Türen und Fenster neben der Wand
 - Verknüpfungen zu Entitäten, die Home Assistant nicht mehr kennt
 - Standby-Fresser, mit ihren Jahreskosten

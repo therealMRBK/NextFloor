@@ -9,7 +9,7 @@ description: Check the plan, areas and the plan on paper, notes, versions, backu
 
 - rooms without an area, and areas without a room
 - devices of a room that are not placed yet
-- overlapping rooms
+- overlapping rooms, rooms that miss each other by a centimetre or two (*Align them* snaps them together) and walls lying on top of each other
 - doors and windows off their wall
 - links to entities Home Assistant no longer knows
 - standby eaters, with their yearly cost

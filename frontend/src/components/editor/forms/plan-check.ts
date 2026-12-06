@@ -21,6 +21,8 @@ const ICON: Record<CheckFinding["kind"], string> = {
   areas_unplaced: "➕",
   devices_unplaced: "📍",
   rooms_overlap: "⧉",
+  rooms_nearly_touch: "⇥",
+  walls_overlap: "▥",
   opening_off_wall: "🚪",
   entity_missing: "❓",
   furniture_entity_missing: "❓",
@@ -45,6 +47,8 @@ function fixLabel(host: EditorHost, f: CheckFinding): string {
       return t("check_fix_place", { n: f.fix.entityIds.length });
     case "remove_placements":
       return t("check_fix_remove", { n: f.fix.entityIds.length });
+    case "align_rooms":
+      return t("check_fix_align");
     default:
       return t("check_fix_show");
   }
