@@ -45,7 +45,7 @@ import { coverageColor, isAccessPoint, networkHealth, readAccessPoint } from "..
 import type { FurnitureColors } from "../furniture-colors.ts";
 import { renderLhCards, liveCardStyles, unstackLhCards, type LiveCard } from "../live/cards.ts";
 import { readCar, type CarInfo } from "../live/car.ts";
-import { multiroom, type MediaNow } from "../live/media.ts";
+import { multiroom, soundClip, type MediaNow } from "../live/media.ts";
 import { screenDeviceOn } from "../live/screen-sources.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { searchIndex, searchItems, type SearchItem } from "../search.ts";
@@ -199,6 +199,8 @@ export class NfView3d extends LitElement {
     _low: { state: true },
     _narrowStage: { state: true },
     _shortStage: { state: true },
+    _stackH: { state: true },
+    _stacked: { state: true },
     _tinyStage: { state: true },
     _phoneStage: { state: true },
     _alerts: { state: true },
@@ -360,12 +362,16 @@ export class NfView3d extends LitElement {
   private declare _narrowStage: boolean;
   /** The stage is low (a small card): the floor pictures leave room for the buttons below them. */
   private declare _shortStage: boolean;
+  private declare _stackH: number;
+  /** The top stack is in use (a narrow stage): the house and car cards become items of it (#255). */
+  private declare _stacked: boolean;
   /** A very small stage (a dashboard card under about 340 px): the floor pictures and the live cards would only cover the picture (#203). */
   private declare _tinyStage: boolean;
   /** The stage is as narrow as a phone held upright: the floor pictures step aside, the floor tabs above do the job (#70). */
   private declare _phoneStage: boolean;
   private stopPlugins: (() => void) | null = null;
   private pluginsDirty = false;
+  private stackObs: ResizeObserver | null = null;
   private resizeObs: ResizeObserver | null = null;
   /** Warnings (smoke, water, alarm, window in the rain): pulsing rooms and a banner; jump to new ones. */
   declare alerts: boolean;
@@ -557,6 +563,8 @@ export class NfView3d extends LitElement {
     this.panelOpen = false;
     this._narrowStage = false;
     this._shortStage = false;
+    this._stackH = 0;
+    this._stacked = false;
     this._tinyStage = false;
     this._phoneStage = false;
     this.alerts = true;
@@ -602,6 +610,8 @@ export class NfView3d extends LitElement {
     this.stopPlugins = null;
     this.listenToAnnouncements(false);
     this.resizeObs?.disconnect();
+    this.stackObs?.disconnect();
+    this.stackObs = null;
     this.resizeObs = null;
     clearInterval(this.alertTimer);
     this.alertTimer = undefined;
@@ -716,6 +726,18 @@ export class NfView3d extends LitElement {
       this.scheduleThumbs();
     });
     this.resizeObs.observe(stage);
+    // the stacked top cards: what sits under them (floor pictures, legend) starts below their bottom edge (#255)
+    const stack = stage.querySelector<HTMLElement>(".nf-top-stack");
+    if (stack) {
+      this.stackObs = new ResizeObserver(() => {
+        const stacked = getComputedStyle(stack).position === "absolute";
+        if (stacked !== this._stacked) this._stacked = stacked;
+        const h = stacked ? stack.offsetHeight : 0;
+        if (h !== this._stackH) this._stackH = h;
+      });
+      this.stackObs.observe(stack);
+      this.stackObs.observe(stage);
+    }
   }
 
   private async start(): Promise<void> {
@@ -1134,7 +1156,7 @@ export class NfView3d extends LitElement {
     const liveMedia = mediaInPlan(hass, b, this.furnitureLinks);
     const playing = liveMedia.filter((m) => m.playing && !this.dimmed);
     v.setLiveSound(
-      playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings })),
+      playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings, clip: soundClip(b, m.at) })),
       multiroom(playing).map(([a, c]) => [a.at, c.at]),
     );
     this.syncLhCards(v, b, livePic, liveCars, playing);
@@ -2884,13 +2906,20 @@ export class NfView3d extends LitElement {
 
   /** Called by the viewer after every frame: moves a card to its point without a Lit render. */
   private placeLhCard(i: number, x: number, y: number, visible: boolean): void {
-    const el = this.renderRoot.querySelector<HTMLElement>(`.live-card[data-i="${i}"]`);
-    if (!el) return;
-    el.dataset.x = String(x);
-    el.dataset.y = String(y);
-    el.style.visibility = visible ? "visible" : "hidden";
+    // only the floating cards: the ones in the top stack (narrow stage, #255) stay where the stack puts them
+    const el = this.renderRoot.querySelector<HTMLElement>(`.live-cards > .live-card[data-i="${i}"]`);
+    if (el) {
+      el.dataset.x = String(x);
+      el.dataset.y = String(y);
+      el.style.visibility = visible ? "visible" : "hidden";
+    }
     // the last card of the frame: lay them all out so none covers another
     if (i === this._liveCards.length - 1) unstackLhCards(this.renderRoot);
+  }
+
+  private renderLive(where: "float" | "stack" | "all"): ReturnType<typeof renderLhCards> {
+    const act = (domain: string, service: string, entity: string, data?: Record<string, unknown>) => this.hass?.callService(domain, service, { entity_id: entity, ...data });
+    return renderLhCards(this.hass, this.roomId || this.panelOpen ? [] : this._liveCards, act, { folded: this._houseFolded, toggle: () => this.toggleHouseFold() }, { folded: this._carsFolded, toggle: () => this.toggleCarFold() }, where);
   }
 
   private toggleHouseFold(): void {
@@ -3045,16 +3074,16 @@ export class NfView3d extends LitElement {
     const showDock = !this.furnish && ui?.show_quick_dock !== false;
     const showSide = !this.furnish && !this.roomId && !this.panelOpen;
     const showCamBm = !this.furnish && !this.roomId && !this.panelOpen && ui?.show_cam_bookmarks !== false;
-    const belowForecast = !this.clean && this.building?.settings.forecast?.corner === "top_right";
+    const sidebar = showSide ? renderTabletSidebar(this.hass, this.building, ui, !this.clean && this.building?.settings.forecast?.corner === "top_right") : nothing;
     return html`<div
-      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""}"
-      style=${style}
+      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""} ${this._stackH ? "nf-stacked" : ""} ${this.clock?.startsWith("bottom") ? "nf-bclock" : ""} ${sidebar === nothing ? "" : `nf-side-${ui?.sidebar}`}"
+      style=${style + (this._stackH ? `;--nf-stack-h:${this._stackH}px` : "")}
       @pointerdown=${() => (this.lastActivity = Date.now())}
     >
-      ${this._error ? html`<p class="nf-error">${this._error}</p>` : nothing} ${this.renderTopLeft()} ${renderLhCards(this.hass, this.roomId || this.panelOpen ? [] : this._liveCards, (domain, service, entity, data) => this.hass?.callService(domain, service, { entity_id: entity, ...data }), { folded: this._houseFolded, toggle: () => this.toggleHouseFold() }, { folded: this._carsFolded, toggle: () => this.toggleCarFold() })} ${showLegend ? this.renderLegend() : nothing} ${this.renderMapCredit()}
+      ${this._error ? html`<p class="nf-error">${this._error}</p>` : nothing} <div class="nf-top-stack">${this.renderTopLeft()} ${this.clock === "top_right" ? this.renderClock() : nothing} ${this.renderToday()} ${this._stacked ? this.renderLive("stack") : nothing}</div> ${this.renderLive(this._stacked ? "float" : "all")} ${showLegend ? this.renderLegend() : nothing} ${this.renderMapCredit()}
       ${this.renderAlerts()} ${this.renderAnnouncement()} ${showCentral ? html`${this.renderThumbs()} ${this.renderScenes()} ${this.renderFind()} ${this.renderCentral()}` : nothing} ${this.renderSwipe()}
-      ${this.renderMenu()} ${this.renderPlate()} ${this.renderEye()} ${showWalk ? html`${this.renderLock()} ${this.renderWalk()}` : nothing} ${this.renderTravel()} ${this.renderClock()} ${this.renderToday()} ${this.renderLayers()} ${this.renderPluginWindow()}
-      ${showSide ? renderTabletSidebar(this.hass, this.building, ui, belowForecast) : nothing}
+      ${this.renderMenu()} ${this.renderPlate()} ${this.renderEye()} ${showWalk ? html`${this.renderLock()} ${this.renderWalk()}` : nothing} ${this.renderTravel()} ${this.clock === "top_right" ? nothing : this.renderClock()} ${this.renderLayers()} ${this.renderPluginWindow()}
+      ${sidebar}
       ${showCamBm ? renderCamBookmarks(this.hass, this._camBookmarks, !this.clean, (b) => this.viewer?.showView(b.view, 900), () => this.addCamBookmark(), (id) => this.removeCamBookmark(id)) : nothing}
       ${renderPipCamera(this.hass, this._pipCamera, this._pipTick, () => this.closePipCamera(), (id) => { this.closePipCamera(); openMoreInfo(this, id); })}
       ${this._screensaver ? renderScreensaver(this.hass, this.building, ui, () => { this._screensaver = false; this.lastActivity = Date.now(); }) : nothing}
@@ -3207,6 +3236,93 @@ export class NfView3d extends LitElement {
       .nf-topleft > .nf-energy {
         position: static;
         max-width: 100%;
+      }
+      /* wide: the corner cards sit where they are; narrow (phone, portrait tablet): clock, sensors, calendar and weather stack in one column instead of lying over each other (#255) */
+      .nf-top-stack {
+        display: contents;
+      }
+      /* only where the stack has room to be used: a stage under 270 px high keeps the corner cards where they were */
+      @container nf (max-width: 900px) and (min-height: 270px) {
+        .nf-top-stack {
+          position: absolute;
+          left: 12px;
+          right: 12px;
+          top: calc(10px + var(--nf-top-reserve, 0px));
+          z-index: 3;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
+          /* ends above the round buttons and, on a phone, the camera pills above them (bottom 150 px + 32) */
+          max-height: max(96px, calc(100% - 200px - var(--nf-top-reserve, 0px)));
+          overflow-y: auto;
+          scrollbar-width: none;
+          pointer-events: none;
+        }
+        .nf-has-alerts .nf-top-stack {
+          top: calc(58px + var(--nf-top-reserve, 0px));
+          max-height: max(96px, calc(100% - 248px - var(--nf-top-reserve, 0px)));
+        }
+        .nf-stage .nf-top-stack > * {
+          position: static;
+          flex: none;
+          max-width: 100%;
+          max-height: none;
+          top: auto !important;
+        }
+        .nf-stage .nf-top-stack > .nf-right-col {
+          width: min(280px, 100%);
+          align-items: stretch;
+        }
+        .nf-stage .nf-top-stack > .nf-right-col > .nf-today-folded {
+          align-self: flex-start;
+        }
+        .nf-stage .nf-top-stack .nf-forecast {
+          width: fit-content;
+        }
+        /* what lies under the stack starts below it; without a stack these keep their old place */
+        .nf-stage.nf-stacked {
+          --nf-stack-top: calc(10px + var(--nf-top-reserve, 0px));
+          --nf-stack-bottom: calc(var(--nf-stack-top) + var(--nf-stack-h) + 8px);
+        }
+        .nf-stage.nf-stacked.nf-has-alerts {
+          --nf-stack-top: calc(58px + var(--nf-top-reserve, 0px));
+        }
+        .nf-stage.nf-stacked .nf-thumbs {
+          top: var(--nf-stack-bottom);
+          transform: none;
+          max-height: max(96px, calc(100% - var(--nf-stack-bottom) - 140px));
+        }
+        /* a clock in a bottom corner keeps its room: the stack and the floor pictures end above it */
+        .nf-stage.nf-bclock .nf-top-stack {
+          max-height: max(120px, calc(100% - 210px));
+        }
+        .nf-stage.nf-stacked.nf-bclock .nf-thumbs {
+          max-height: max(96px, calc(100% - var(--nf-stack-bottom) - 200px));
+        }
+        .nf-stage.nf-stacked .nf-thumbs.nf-thumbs-short {
+          max-height: max(96px, calc(100% - var(--nf-stack-bottom) - 150px));
+        }
+        .nf-stage.nf-stacked :is(.nf-legend, .nf-layers) {
+          top: var(--nf-stack-bottom);
+        }
+      }
+      /* a phone: the weather and calendar use the whole width; wider they keep their column width */
+      @container nf (max-width: 520px) and (min-height: 270px) {
+        .nf-stage .nf-top-stack > .nf-right-col {
+          width: 100%;
+        }
+      }
+      /* the tablet side bar (opt-in) keeps its own column beside the stack */
+      @media (min-width: 721px) {
+        @container nf (min-width: 721px) and (max-width: 900px) and (min-height: 270px) {
+          .nf-stage.nf-side-left .nf-top-stack {
+            left: 257px;
+          }
+          .nf-stage.nf-side-right .nf-top-stack {
+            right: 257px;
+          }
+        }
       }
       .nf-scenes {
         position: absolute;

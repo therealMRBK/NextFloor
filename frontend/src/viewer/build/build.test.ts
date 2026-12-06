@@ -270,6 +270,50 @@ test("the floor of a room on its own level is drawn at its level, with the step 
   assert.ok(Math.abs(pos.getY(living.start * 3)) < 1e-6);
 });
 
+// #256: a split level (higher rooms at 0, lower ones at -1.15) drew the step around every lowered room, also along the line
+// to a neighbour on the same level, where it stood as a black wall across doors and "no wall" boundaries
+test("the step of a lowered room is drawn only towards rooms of another level (#256)", () => {
+  const a = { ...room("a", 0, 0, 4, 3), floor_offset: -1.15 };
+  const b = { ...room("b", 4, 0, 8, 3), floor_offset: -1.15 };
+  const c = room("c", 8, 0, 12, 3);
+  const pos = buildFloorGeometry(floorOf([a, b, c]), OUTER, INNER, []).floor.getAttribute("position");
+  // triangles of a vertical face on the line x, reaching up to the floor's level (y = 0)
+  const stepAt = (x: number) => {
+    let n = 0;
+    for (let t = 0; t < pos.count; t += 3) {
+      const v = [0, 1, 2].map((i) => [pos.getX(t + i), pos.getY(t + i)]);
+      if (v.every(([vx]) => Math.abs(vx - x) < 1e-6) && v.some(([, vy]) => Math.abs(vy) < 1e-6)) n++;
+    }
+    return n;
+  };
+  assert.equal(stepAt(4), 0, "same level: no face between a and b");
+  assert.ok(stepAt(8) > 0, "b to the higher room c: the step");
+  assert.ok(stepAt(0) > 0, "outer edge keeps its step");
+});
+
+test("a room nested on the same side of the line does not hide the step to the room beyond it (#256)", () => {
+  const big = { ...room("l", 0, 0, 6, 4), floor_offset: -1.15 };
+  const niche = { ...room("w", 0, 0, 2, 1), floor_offset: -1.15 };
+  const high = room("m", 0, -3, 6, 0);
+  const pos = buildFloorGeometry(floorOf([big, niche, high]), OUTER, INNER, []).floor.getAttribute("position");
+  // the step along z = 0 must cover x 0..6 (a niche inside the big room leaves no 2 m hole)
+  const xs: number[] = [];
+  for (let t = 0; t < pos.count; t += 3) {
+    const v = [0, 1, 2].map((i) => [pos.getX(t + i), pos.getY(t + i), pos.getZ(t + i)]);
+    if (v.every(([, , z]) => Math.abs(z) < 1e-6) && v.some(([, y]) => Math.abs(y) < 1e-6)) xs.push(...v.map(([x]) => x));
+  }
+  assert.ok(Math.min(...xs) < 0.01 && Math.max(...xs) > 5.99);
+});
+
+test("between a lowered and a higher lowered room the step spans just the difference (#256)", () => {
+  const a = { ...room("a", 0, 0, 4, 3), floor_offset: -1.15 };
+  const b = { ...room("b", 4, 0, 8, 3), floor_offset: -0.4 };
+  const pos = buildFloorGeometry(floorOf([a, b]), OUTER, INNER, []).floor.getAttribute("position");
+  const ys: number[] = [];
+  for (let t = 0; t < pos.count; t += 3) if ([0, 1, 2].every((i) => Math.abs(pos.getX(t + i) - 4) < 1e-6)) for (let i = 0; i < 3; i++) ys.push(pos.getY(t + i));
+  assert.ok(ys.some((y) => Math.abs(y + 0.4) < 1e-6) && ys.every((y) => y <= -0.4 + 1e-6), "never above the higher floor");
+});
+
 test("a stair under the line between two rooms upstairs opens both of them (#116)", () => {
   const stairs: Furniture = { id: "st", type: "stairs", x: 3, z: 2, rotation: 0, w: 2, d: 2.6, h: 2.8, variant: null, entity: null, power: null };
   const lower = { ...floorOf([room("a", 0, 0, 6, 4)], [], [stairs]), id: "g", elevation: 0 };

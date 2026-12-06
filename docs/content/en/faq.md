@@ -33,6 +33,10 @@ Everyone with access to Home Assistant can use the 3D view and the card. Only ad
 
 Not yet. One plan per installation is how NextFloor works today; the idea is being discussed in the [discussions](https://github.com/therealMRBK/NextFloor/discussions).
 
+### Can I import a plan from another floor-plan app?
+
+No, there is no importer for other apps' files. Trace your plan instead: load a picture of it as a [template](draw.md#template-trace-a-floor-plan-image) and draw the rooms on top; a flat is usually done in a few minutes. NextFloor's own plan is a plain JSON file ([plan format](plan-format.md)), so a script can also write one.
+
 ### I do not have the furniture I need.
 
 Build it in the [furniture studio](furnish.md#the-furniture-studio) or the [browser builder](https://therealmrbk.github.io/NextFloor/builder/), or look in **Extensions → Community furniture**.

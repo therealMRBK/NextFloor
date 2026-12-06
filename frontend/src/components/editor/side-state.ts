@@ -25,9 +25,27 @@ export class SideState {
   private source: "area" | "other" | "none" = "area";
   private unfolded = new Set<string>();
   private copyChoice: { furniture: boolean; devices: boolean; outdoor: boolean } | null = null;
+  private objectText = "";
+  private objectKind: "all" | "linked" | "unlinked" | "lamps" = "all";
 
   constructor(onChange: () => void) {
     this.onChange = onChange;
+  }
+
+  /** The search text and the filter of a room's object list (#180). */
+  get objectQuery(): string {
+    return this.objectText;
+  }
+  set objectQuery(text: string) {
+    this.objectText = text;
+    this.onChange();
+  }
+  get objectFilter(): "all" | "linked" | "unlinked" | "lamps" {
+    return this.objectKind;
+  }
+  set objectFilter(kind: "all" | "linked" | "unlinked" | "lamps") {
+    this.objectKind = kind;
+    this.onChange();
   }
 
   /** The list of Home Assistant floors to start a new floor from is open. */

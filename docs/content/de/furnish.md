@@ -18,6 +18,7 @@ Das Werkzeug *Möbel* wählen, einen Raum antippen und rechts aus der Bibliothek
 ## Verschieben, Größe ändern, kopieren
 
 - Ziehen verschiebt, Eckgriffe ändern die Größe, am Drehgriff drehst du, oder du tippst Position, Größe und Drehung ein.
+- **Einrasten:** Beim Ziehen rückt ein Stück bündig an eine Wand oder ein Stück daneben, richtet sich an Stücken in der Nähe und an Wandenden aus und legt sonst seine Kanten aufs Raster. Hilfslinien zeigen, woran es einrastet. Mit gedrückter `Alt`-Taste bewegt es sich frei.
 - **Spiegeln** vertauscht links und rechts. **Duplizieren** kopiert. **Fixieren** sperrt ein Stück. **Auf Etage verschieben** bringt es an dieselbe Stelle einer anderen Etage.
 - **Größe ändern:** Beine, Armlehnen, Platten und Griffe behalten ihre echte Größe, nur die Mitte wächst.
 - **Neigen:** *Neigung vorn/hinten* und *Neigung seitlich* (Grad) lehnen eine Leiter an, kippen ein Bild oder folgen einem schrägen Regal. Eigene 3D-Modelle werden nicht geneigt.

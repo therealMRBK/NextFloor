@@ -731,6 +731,11 @@ export const editorStyles = css`
     display: grid;
     gap: 2px;
   }
+  .nf-objects-find {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
   .nf-row {
     display: flex;
     justify-content: space-between;

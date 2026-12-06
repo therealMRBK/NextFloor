@@ -6,6 +6,7 @@ import { defaultHeight, entityName, kindOf, roomEntities } from "../devices.ts";
 import { closeGaps, suggestedThickness } from "../geometry/gaps.ts";
 import { coveredAreas, enclosedAreas } from "../geometry/enclosed.ts";
 import { keepInRoom, snapToWall } from "../geometry/snap.ts";
+import { snapDragged } from "./editor/ops/docking.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { polygonBox } from "../roof-sections.ts";
 import { chimneyAsField, clampField, faceAt, fieldFace, pointOnFace, roofFaces, turnGroundField, fieldCenter, wallFaces, windowAsField, onFace, onField, rayOnFace, type RoofFace } from "../solar.ts";
@@ -861,7 +862,7 @@ export class NfEditor extends LitElement {
   /** Furnishing in the 3D pane: the item moved there is moved in the draft (undoable, saved with the plan). */
   private onFurnitureMoved3d(e: CustomEvent<{ id: string; x: number; z: number }>): void {
     const { id, x, z } = e.detail;
-    const wall = this._doc.settings.wall_interior;
+    const settings = this._doc.settings;
     this.change((doc) => {
       for (const floor of doc.floors) {
         const f = floor.furniture.find((m) => m.id === id);
@@ -869,7 +870,7 @@ export class NfEditor extends LitElement {
         // the item stays in its room (no dragging through walls)
         const [nx, nz] = keepInRoom(floor, f.x, f.z, x, z);
         Object.assign(f, { x: nx, z: nz });
-        const snap = snapToWall(floor, f, wall);
+        const snap = snapToWall(floor, f, settings);
         if (snap) Object.assign(f, snap);
       }
     });
@@ -1768,12 +1769,22 @@ export class NfEditor extends LitElement {
       case "furniture": {
         if (!started(drag)) return;
         drag.moved = true;
-        const item = this.floorOf(drag)?.furniture.find((f) => f.id === drag.id);
-        if (!item) return;
-        const [x, z] = gridPositionAfter([item.x, item.z], drag.start, world, dragStep(grid, fine));
-        // near a wall the piece turns its back (or a side) to it and sits flush; Alt moves freely
-        const flush = fine ? null : this.snapToWall({ ...item, x, z });
-        const place = flush ?? { x, z, rotation: item.rotation };
+        const home = this.floorOf(drag);
+        const item = home?.furniture.find((f) => f.id === drag.id);
+        if (!home || !item) return;
+        let place: { x: number; z: number; rotation: number };
+        if (fine) {
+          // Alt: no snapping at all, 1 cm steps
+          const [x, z] = gridPositionAfter([item.x, item.z], drag.start, world, dragStep(grid, fine));
+          place = { x, z, rotation: item.rotation };
+          this._guides = {};
+        } else {
+          // the nearest snap point wins: the wall, the edges and centres of the room's other pieces; else its edges on the grid
+          const raw: Vec2 = [item.x + world[0] - drag.start[0], item.z + world[1] - drag.start[1]];
+          const snapped = snapDragged(home, item, raw, grid, SNAP_PX / this._view.scale, this._doc.settings);
+          place = { x: snapped.x, z: snapped.z, rotation: snapped.rotation };
+          this._guides = snapped.guides;
+        }
         this.live(drag, (_, floor) => {
           const target = floor.furniture.find((f) => f.id === drag.id);
           if (!target) return;
@@ -2038,8 +2049,11 @@ export class NfEditor extends LitElement {
         if (this._tool === "measure") this._draft = [this.snap(this.toWorld(...local), undefined, e.altKey)];
         else this.addDraftPoint(this.snap(this.toWorld(...local), undefined, e.altKey), local);
         break;
-      case "opening":
       case "furniture":
+        if (drag.moved) this.pushHistory(drag.base);
+        this._guides = {};
+        break;
+      case "opening":
       case "rotate":
       case "aim":
       case "resize":
@@ -3262,14 +3276,6 @@ export class NfEditor extends LitElement {
     this.sel.opening = null;
   }
 
-  /**
-   * Snap a furniture item against the nearest wall of its room: back to the wall (or a side, when it
-   * stands sideways), flush with the wall face. Null when no wall is close enough.
-   */
-  private snapToWall(f: Furniture): { x: number; z: number; rotation: number } | null {
-    return this.floor ? snapToWall(this.floor, f, this._doc.settings.wall_interior) : null;
-  }
-
   private updateFurniture(patch: Partial<Furniture>): void {
     const id = this.sel.furniture;
     this.change((_, floor) => Object.assign(floor.furniture.find((f) => f.id === id)!, patch));
@@ -3572,7 +3578,7 @@ export class NfEditor extends LitElement {
     }
     if (room && this._tool !== "measure") {
       return html`<button class="nf-btn nf-back" @click=${() => this.selectItem("room", null)}>‹ ${this.t("back_to_floor")}</button>
-        ${renderRoomForm(this.host, this.side, room, this.roomActions(room))} ${renderDeviceList(this.host, this.side, room, this.deviceListActions())} ${renderRoomObjects(this.host, floor ?? null, room, { select: (id) => this.selectItem("furniture", id) })}`;
+        ${renderRoomForm(this.host, this.side, room, this.roomActions(room))} ${renderDeviceList(this.host, this.side, room, this.deviceListActions())} ${renderRoomObjects(this.host, this.side, floor ?? null, room, { select: (id) => this.selectItem("furniture", id) })}`;
     }
     return html`
       ${admin ? nothing : html`<p class="nf-note">${this.t("read_only")}</p>`}
@@ -3595,7 +3601,7 @@ export class NfEditor extends LitElement {
           : this.device
             ? renderDeviceForm(this.host, this.device, this.deviceActions())
           : room
-            ? html`${renderRoomForm(this.host, this.side, room, this.roomActions(room))} ${renderDeviceList(this.host, this.side, room, this.deviceListActions())} ${renderRoomObjects(this.host, floor ?? null, room, { select: (id) => this.selectItem("furniture", id) })}`
+            ? html`${renderRoomForm(this.host, this.side, room, this.roomActions(room))} ${renderDeviceList(this.host, this.side, room, this.deviceListActions())} ${renderRoomObjects(this.host, this.side, floor ?? null, room, { select: (id) => this.selectItem("furniture", id) })}`
             : floor
               ? renderRoomList(this.host, floor, { select: (id) => this.selectItem("room", id) })
               : nothing}

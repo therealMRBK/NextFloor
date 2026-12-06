@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Floor, Furniture, Room } from "../../../model.ts";
-import { isLinked, objectsInRoom } from "./room-objects.ts";
+import { filterObjects, isLinked, objectsInRoom, type ObjectFilter } from "./room-objects.ts";
 
 const room = { id: "r", points: [[0, 0], [4, 0], [4, 3], [0, 3]] } as unknown as Room;
 const item = (id: string, x: number, z: number, extra: Partial<Furniture> = {}) => ({ id, type: "sofa", x, z, rotation: 0, w: 1, d: 1, h: 1, variant: null, ...extra }) as Furniture;
@@ -21,4 +21,16 @@ test("the list is ordered by name with numbers in natural order, then by id", ()
 test("a linked entity is recognised", () => {
   assert.equal(isLinked(item("x", 1, 1, { entity: "light.a" })), true);
   assert.equal(isLinked(item("x", 1, 1)), false);
+});
+
+test("the list can be searched by name or type and narrowed to linked, unlinked or lamps (#180)", () => {
+  const items = [item("sofa", 1, 1), item("lamp", 1, 1, { type: "lamp_ceiling", entity: "light.a" }), item("tv", 1, 1, { type: "tv", entity: "media_player.tv" })];
+  const label = (f: Furniture) => ({ sofa: "Sofa", lamp: "Deckenlampe", tv: "Fernseher" })[f.id]!;
+  const ids = (query: string, filter: ObjectFilter) => filterObjects(items, query, filter, label).map((f) => f.id);
+  assert.deepEqual(ids("", "all"), ["sofa", "lamp", "tv"]);
+  assert.deepEqual(ids("lampe", "all"), ["lamp"]);
+  assert.deepEqual(ids("TV", "all"), ["tv"], "the type id counts too");
+  assert.deepEqual(ids("", "linked"), ["lamp", "tv"]);
+  assert.deepEqual(ids("", "unlinked"), ["sofa"]);
+  assert.deepEqual(ids("", "lamps"), ["lamp"]);
 });

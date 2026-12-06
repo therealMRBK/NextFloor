@@ -29,7 +29,7 @@ Was läuft, in der Farbe der App, dazu ein Ambilight-Leuchten hinter dem Fernseh
 
 ## Klang
 
-Über jedem spielenden Lautsprecher oder Fernseher schwebt eine Karte mit Cover und Bedienung. Schallringe in der Farbe der App wachsen mit der Lautstärke. *Schallringe (%)* an einem Lautsprecher skaliert sie von 0 (aus) bis 100 (volle Größe). Multiroom-Gruppen verbindet ein Faden.
+Über jedem spielenden Lautsprecher oder Fernseher schwebt eine Karte mit Cover und Bedienung. Schallringe in der Farbe der App wachsen mit der Lautstärke. *Schallringe (%)* an einem Lautsprecher skaliert sie von 0 (aus) bis 100 (volle Größe). Die Ringe bleiben im Raum, in dem der Lautsprecher steht. Multiroom-Gruppen verbindet ein Faden.
 
 ## Auto
 

@@ -260,15 +260,20 @@ function mediaCard(hass: HomeAssistant | undefined, c: MediaCard, i: number, act
   </div>`;
 }
 
+/** How far down a card at x0..x1 must stay: below the bottom edge (plus a gap) of every cover that shares its columns. */
+export function liveCardFloor(x0: number, x1: number, covers: { x0: number; x1: number; bottom: number }[]): number {
+  return covers.reduce((low, c) => (x0 < c.x1 && x1 > c.x0 ? Math.max(low, c.bottom + 8) : low), 0);
+}
+
 /**
  * Keeps the cards from covering each other: after they were placed for a frame, a card that overlaps one placed
  * before it (lower on screen first) moves up above it. Its thread to the anchor stretches.
  */
 export function unstackLhCards(root: ParentNode): void {
-  const cards = [...root.querySelectorAll<HTMLElement>(".live-card")].filter((el) => el.style.visibility !== "hidden");
-  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const cards = [...root.querySelectorAll<HTMLElement>(".live-cards > .live-card")].filter((el) => el.style.visibility !== "hidden");
   // a card near the edge slides back into the view (on a phone it was cut off); its thread still points home
   const width = cards[0]?.parentElement?.clientWidth ?? 0;
+  const height = cards[0]?.parentElement?.clientHeight ?? 0;
   const items = cards
     .map((el) => {
       const [anchor, w] = [Number(el.dataset.x), el.offsetWidth];
@@ -277,27 +282,70 @@ export function unstackLhCards(root: ParentNode): void {
       return { el, x, y: Number(el.dataset.y), w, h: el.offsetHeight };
     })
     .sort((a, b) => b.y - a.y);
-  // the room buttons of a card lie over the top of the stage: a card never rides up under them (#203)
+  // what lies over the top of the stage: the card's room buttons (#203) and, on a narrow stage, the stack of clock, sensors, calendar and weather (#255)
   const box = cards[0]?.parentElement?.getBoundingClientRect();
   const host = (root as ShadowRoot).host;
   const row = host ? ((host.getRootNode() as ParentNode).querySelector?.(".nf-card-rooms") as HTMLElement | null) : null;
-  const rowRect = row?.getBoundingClientRect();
-  const floor = box && rowRect && rowRect.height > 0 && rowRect.bottom > box.top ? rowRect.bottom - box.top + 8 : 0;
+  const stack = root.querySelector<HTMLElement>(".nf-top-stack");
+  // its box is what shows of it (it scrolls when tall); wide stages have no stack box, the corner cards stay where they were
+  const stacked = !!stack && getComputedStyle(stack).position === "absolute";
+  const rects = (els: HTMLElement[]) =>
+    box ? els.map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom > box.top).map((r) => ({ x0: r.left - box.left, x1: r.right - box.left, bottom: r.bottom - box.top })) : [];
+  const rowCovers = rects(row ? [row] : []);
+  const stackCovers = stacked ? rects([stack, ...root.querySelectorAll<HTMLElement>(".nf-layers")]) : [];
+  const placed: Box[] = [];
   for (const it of items) {
-    let bottom = Math.max(it.y, floor + it.h);
-    for (let guard = 0; guard < 12; guard++) {
-      const r = { x0: it.x - it.w / 2, x1: it.x + it.w / 2, y0: bottom - it.h, y1: bottom };
-      const hit = placed.find((p) => r.x0 < p.x1 + 6 && r.x1 > p.x0 - 6 && r.y0 < p.y1 + 6 && r.y1 > p.y0 - 6);
-      if (!hit) break;
-      bottom = Math.max(hit.y0 - 8, floor + it.h);
-      // no room above it: it stays under the buttons and lets the others overlap
-      if (bottom === floor + it.h && hit.y0 - 8 < bottom) break;
-    }
-    placed.push({ x0: it.x - it.w / 2, x1: it.x + it.w / 2, y0: bottom - it.h, y1: bottom });
+    const [x0, x1] = [it.x - it.w / 2, it.x + it.w / 2];
+    const card = { x0, x1, y: it.y, h: it.h };
+    const rowFloor = liveCardFloor(x0, x1, rowCovers);
+    const bottom = placeLiveCard(card, placed, rowFloor, stacked ? liveCardFloor(x0, x1, stackCovers) : null, height);
+    placed.push({ x0, x1, y0: bottom - it.h, y1: bottom });
     const lift = Math.max(0, it.y - bottom);
     it.el.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(bottom)}px) translate(-50%, -100%)`;
     it.el.style.setProperty("--live-thread", `${Math.round(18 + lift)}px`);
   }
+}
+
+type Box = { x0: number; x1: number; y0: number; y1: number };
+
+/**
+ * The bottom edge of one floating card. Wide stage (no stack floor): the placement of 0.36.0.5. Narrow stage: never above the
+ * stack's bottom, even when that pushes it low or out of the view (it must not cover the stack, #255).
+ */
+export function placeLiveCard(card: { x0: number; x1: number; y: number; h: number }, placed: Box[], rowFloor: number, stackFloor: number | null, height: number): number {
+  if (stackFloor === null) return settleLiveCard(card, placed, rowFloor, 0);
+  const floor = Math.max(rowFloor, stackFloor);
+  return settleLiveCard(card, placed, floor, height, floor);
+}
+
+/** On a narrow stage the house and car cards are items of the top stack (#255), the others float at their anchor; the index stays. */
+export function lhCardsIn(cards: readonly LiveCard[], where: "float" | "stack" | "all"): { c: LiveCard; i: number }[] {
+  return cards.map((c, i) => ({ c, i })).filter(({ c }) => where === "all" || (c.kind === "house" || c.kind === "car") === (where === "stack"));
+}
+
+const collides = (r: Box, placed: Box[]): Box | undefined => placed.find((p) => r.x0 < p.x1 + 6 && r.x1 > p.x0 - 6 && r.y0 < p.y1 + 6 && r.y1 > p.y0 - 6);
+
+/**
+ * The bottom edge of one card: at its anchor, below the covers (floor), above the cards placed before it. With no room above, a
+ * plain stage lets it overlap (as before); on a stacked narrow stage (height > 0) it goes below the card it hit instead, and never
+ * lower than the round buttons at the bottom.
+ */
+export function settleLiveCard(card: { x0: number; x1: number; y: number; h: number }, placed: Box[], floor: number, stackedHeight: number, rowFloor = floor): number {
+  let bottom = Math.max(card.y, floor + card.h);
+  for (let guard = 0; guard < 12; guard++) {
+    const hit = collides({ x0: card.x0, x1: card.x1, y0: bottom - card.h, y1: bottom }, placed);
+    if (!hit) break;
+    const up = hit.y0 - 8;
+    if (up >= floor + card.h) bottom = up;
+    else if (stackedHeight && hit.y1 + 8 + card.h <= stackedHeight - 70) bottom = hit.y1 + 8 + card.h;
+    else {
+      // no room above it: it stays under the covers and lets the others overlap
+      bottom = floor + card.h;
+      break;
+    }
+  }
+  // the room buttons' floor always holds, whatever the limit at the bottom says
+  return stackedHeight ? Math.max(rowFloor + card.h, Math.min(bottom, stackedHeight - 70)) : bottom;
 }
 
 /** A 3D printer's print: the model's picture, progress, when it is done, the layer, temperatures and the filaments. */
@@ -346,11 +394,12 @@ function heatPumpCard(hass: HomeAssistant | undefined, c: HeatPumpCard, i: numbe
   </div>`;
 }
 
-export function renderLhCards(hass: HomeAssistant | undefined, cards: readonly LiveCard[], act: LiveCardAction, fold?: LiveCardFold, carFold?: LiveCardFold): TemplateResult | typeof nothing {
+/** The live cards: "all" float at their anchors (wide stage); on a narrow stage "stack" gives the items for the top stack, "float" the rest. */
+export function renderLhCards(hass: HomeAssistant | undefined, all: readonly LiveCard[], act: LiveCardAction, fold?: LiveCardFold, carFold?: LiveCardFold, where: "float" | "stack" | "all" = "all"): TemplateResult | typeof nothing {
+  const cards = lhCardsIn(all, where);
   if (!cards.length) return nothing;
-  return html`<div class="live-cards">
-    ${cards.map((c, i) => (c.kind === "house" ? houseCard(hass, c, i, fold) : c.kind === "car" ? carCard(hass, c, i, act, carFold) : c.kind === "printer" ? printerCard(hass, c, i) : c.kind === "heatpump" ? heatPumpCard(hass, c, i) : mediaCard(hass, c, i, act)))}
-  </div>`;
+  const items = cards.map(({ c, i }) => (c.kind === "house" ? houseCard(hass, c, i, fold) : c.kind === "car" ? carCard(hass, c, i, act, carFold) : c.kind === "printer" ? printerCard(hass, c, i) : c.kind === "heatpump" ? heatPumpCard(hass, c, i) : mediaCard(hass, c, i, act)));
+  return where === "stack" ? html`${items}` : html`<div class="live-cards">${items}</div>`;
 }
 
 export const liveCardStyles = css`
@@ -399,6 +448,17 @@ export const liveCardStyles = css`
     line-height: 1.35;
     white-space: nowrap;
     will-change: transform;
+  }
+  /* a narrow stage: the house and car cards are items of the top stack, full width, no thread (#255) */
+  .nf-stage .nf-top-stack > .live-card {
+    position: relative;
+    visibility: visible;
+    transform: none;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .nf-stage .nf-top-stack > .live-card::after {
+    display: none;
   }
   .live-card::after {
     /* a thin glowing thread down to the point the card belongs to */

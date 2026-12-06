@@ -433,6 +433,14 @@ vec3 nfReal(vec3 c, int kind) {
       else if (wm == 5) { s = nfTiles(q, vec3(0.92, 0.92, 0.90), 0.3); shiny = 0.22; }
       else if (wm == 6) { float stripe = 0.96 + 0.04 * sin(q.x * 45.0); s = vec4(vec3(0.86, 0.84, 0.80) * stripe * (0.96 + 0.06 * nfFbm(q * 12.0)), 0.02); }
       else if (wm == 7) s = nfBrick(q * 0.65, vec3(0.28, 0.30, 0.33), vec3(0.20, 0.22, 0.25), vec3(0.16, 0.17, 0.19));
+      else if (vNfTile.y < -0.5) {
+        // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
+        // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
+        float pk = floor(-vNfTile.y - 0.5);
+        vec3 paint = pow(vec3(floor(pk / 1024.0), mod(floor(pk / 32.0), 32.0), mod(pk, 32.0)) / 31.0, vec3(2.2));
+        s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, vec3(1.0), 0.0, 0.05) / vec4(0.384, 0.384, 0.384, 1.0) : nfPlaster(q, vec3(1.0)) / vec4(1.04, 1.04, 1.04, 1.0);
+        s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
+      }
       else s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, tint, 0.12, 0.05) * vec4(1.12, 1.12, 1.12, 1.0) : nfPlaster(q, tint);
     }
   }
