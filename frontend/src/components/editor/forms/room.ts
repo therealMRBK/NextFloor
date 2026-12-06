@@ -8,6 +8,7 @@ import { entityOptions } from "../entities.ts";
 import { checkField, colorField, entityField, hint, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import type { RectField } from "../ops/rooms.ts";
+import { interiorAngle } from "../ops/drags.ts";
 import { SPOT_TYPES, spotCount, spotItems } from "../ops/spots.ts";
 import type { SideState } from "../side-state.ts";
 import { formatArea, formatLength } from "../../../units.ts";
@@ -22,6 +23,8 @@ export interface RoomActions {
   setArea(areaId: string): void;
   setRect(field: RectField, value: number): void;
   setCorner(index: number, axis: 0 | 1, value: number): void;
+  /** Sets the angle inside the room at a corner: the next corner turns about it (#251). */
+  setCornerAngle(index: number, deg: number): void;
   removeCorner(index: number): void;
   duplicate(): void;
   remove(): void;
@@ -82,7 +85,8 @@ function corners(host: EditorHost, room: Room, rectangle: boolean, actions: Room
         <span class="nf-muted">${i + 1}</span>
         ${numberField(host, host.t("x"), point[0], (v) => actions.setCorner(i, 0, v))} ${numberField(host, host.t("z"), point[1], (v) => actions.setCorner(i, 1, v))}
         ${host.admin ? html`<button class="nf-btn" title=${host.t("delete_point")} ?disabled=${room.points.length <= 3} @click=${() => actions.removeCorner(i)}>×</button>` : nothing}
-      </div>`,
+      </div>
+      ${i === actions.corner ? html`<div class="nf-point"><span></span>${numberField(host, host.t("corner_angle"), interiorAngle(room.points, i), (v) => actions.setCornerAngle(i, v), 1)}</div>` : nothing}`,
     )}
   </details>`;
 }

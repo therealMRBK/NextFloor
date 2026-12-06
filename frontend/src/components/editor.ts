@@ -80,9 +80,9 @@ import "./editor/ble-locate.ts";
 import { LibraryState, renderLibrary, renderPreview, type LibraryActions } from "./editor/forms/library.ts";
 import { arcFreeWall, arcRoomEdge, insertCorner } from "./editor/ops/rooms.ts";
 import type { ArcActions, ArcEdit } from "./editor/forms/arc.ts";
-import { dragStep, facingAngle, gridPositionAfter, hasLeftStart, headingAngle, outlineWithCornerAt, shifted, steppedDelta, straightEnd } from "./editor/ops/drags.ts";
+import { dragStep, facingAngle, gridPositionAfter, hasLeftStart, headingAngle, outlineWithCornerAt, shifted, steppedDelta, angleSnapped, stepAt, cornerWithAngle } from "./editor/ops/drags.ts";
 import { snapToPlan } from "./editor/ops/snapping.ts";
-import { draftLayer, guidesLayer } from "./editor/canvas/draft.ts";
+import { draftLayer, guidesLayer, type Guides } from "./editor/canvas/draft.ts";
 import { devicesLayer, furnitureLayer, notesLayer } from "./editor/canvas/items.ts";
 import { dimensionsLayer } from "./editor/canvas/plan.ts";
 import { renderNoteForm } from "./editor/forms/note.ts";
@@ -170,12 +170,6 @@ type Drag =
   | { kind: "outdoor"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "tap"; startScreen: [number, number]; last: [number, number]; panning: boolean };
 
-interface Guides {
-  point?: Vec2;
-  x?: number;
-  z?: number;
-}
-
 /** Drags that change the document live (restored when cancelled, recorded in the history when done). */
 const EDIT_DRAGS = new Set(["vertex", "room", "device", "opening", "furniture", "rotate", "resize", "outdoor", "roofmove", "roofcorner", "roofvertex", "outvertex", "solarmove", "solarturn", "bgmove", "bgscale", "bgrotate"]);
 
@@ -212,6 +206,7 @@ export class NfEditor extends LitElement {
     _fixedHint: { state: true },
     _openingPreset: { state: true },
     _measureLen: { state: true },
+    _measureTurn: { state: true },
     _rectSize: { state: true },
     _tool: { state: true },
     _wallView: { state: true },
@@ -280,6 +275,8 @@ export class NfEditor extends LitElement {
   private declare _openingPreset: OpeningPreset;
   /** Length typed for the next wall when drawing by measure, and the size for "rectangle by size". */
   private declare _measureLen: number;
+  /** Angle typed for the next wall: its heading for the first, then the turn from the last (#251). */
+  private declare _measureTurn: number;
   private declare _rectSize: [number, number];
   private declare _tool: Tool;
   /** The wall whose arc row is open in the side bar, with the typed bulge. */
@@ -373,6 +370,7 @@ export class NfEditor extends LitElement {
     })();
     this._tour = null;
     this._measureLen = 3;
+    this._measureTurn = 90;
     this._rectSize = [4, 3];
     this._tool = "select";
     this._wallView = null;
@@ -390,13 +388,15 @@ export class NfEditor extends LitElement {
   }
 
   private measureState(): MeasureState {
-    return { draft: this._draft, length: this._measureLen, rectSize: this._rectSize };
+    return { draft: this._draft, length: this._measureLen, turn: this._measureTurn, rectSize: this._rectSize };
   }
 
   private measureActions(): MeasureActions {
     return {
       setLength: (metres) => (this._measureLen = metres),
       step: (direction) => this.measureStep(direction),
+      setTurn: (deg) => (this._measureTurn = deg),
+      stepTurn: () => this.measureStep(null),
       close: () => this.closeDraft(),
       undo: () => (this._draft = this._draft.slice(0, -1)),
       setRectSize: (size) => (this._rectSize = size),
@@ -1268,13 +1268,20 @@ export class NfEditor extends LitElement {
 
   // ------------------------------------------------------------------ snapping
 
-  /** The place in the plan a point lands on: corners and walls of other rooms, then the grid. `free` skips all of that. */
-  private snap(p: Vec2, skip?: { roomId: string; index?: number }, free = false): Vec2 {
+  /** The place in the plan a point lands on: corners and walls of other rooms, then the grid. `free` skips all of that; `extend` adds where slanting walls run on (#252). */
+  private snap(p: Vec2, skip?: { roomId: string; index?: number }, free = false, extend = false): Vec2 {
     this._guides = {};
     if (free) return p;
-    const snapped = snapToPlan(p, { rooms: this.floor?.rooms ?? [], grid: this._doc.settings.grid, reach: SNAP_PX / this._view.scale, skip });
+    const snapped = snapToPlan(p, { rooms: this.floor?.rooms ?? [], grid: this._doc.settings.grid, reach: SNAP_PX / this._view.scale, skip, extend });
     this._guides = snapped.guides;
     return snapped.point;
+  }
+
+  /** The next corner or wall end drawn from `from`: with Shift in whole 15° steps (#251), else snapped with the run-on lines (#252). */
+  private drawPoint(p: Vec2, from: Vec2 | undefined, free: boolean, turn: boolean): Vec2 {
+    if (!from || !turn) return this.snap(p, undefined, free, true);
+    this._guides = {};
+    return angleSnapped(from, p, 15, free ? 0.01 : this._doc.settings.grid);
   }
 
   // ------------------------------------------------------------------ pointer input
@@ -1404,7 +1411,7 @@ export class NfEditor extends LitElement {
 
   private pressWallTool(press: Press): Gesture | undefined {
     if (this._tool !== "wall" && this._tool !== "fence") return undefined;
-    const start = this.snap(press.world, undefined, press.fine);
+    const start = this.snap(press.world, undefined, press.fine, true);
     // a fence line (#268) is drawn like a free wall
     return { kind: "freewall", start, end: start, fence: this._tool === "fence" };
   }
@@ -1657,7 +1664,8 @@ export class NfEditor extends LitElement {
     const world = this.toWorld(...local);
     const drag = this.drag;
     if (!drag) {
-      if (this._tool !== "select" && this._tool !== "furniture" && this.floor) this._cursor = this.snap(world, undefined, e.altKey);
+      if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
+      else if (this._tool !== "select" && this._tool !== "furniture" && this.floor) this._cursor = this.snap(world, undefined, e.altKey);
       return;
     }
     this.moveDrag(drag, { local, world, fine: e.altKey, straight: e.shiftKey });
@@ -1709,7 +1717,7 @@ export class NfEditor extends LitElement {
         this.requestUpdate();
         return;
       case "freewall":
-        drag.end = straightEnd(drag.start, this.snap(world, undefined, fine), at.straight);
+        drag.end = this.drawPoint(world, drag.start, fine, at.straight);
         this.requestUpdate();
         return;
       case "wallmove": {
@@ -1733,7 +1741,7 @@ export class NfEditor extends LitElement {
         return;
       }
       case "vertex": {
-        const to = this.snap(world, { roomId: drag.roomId, index: drag.index }, fine);
+        const to = this.snap(world, { roomId: drag.roomId, index: drag.index }, fine, true);
         drag.moved = true;
         this.live(drag, (_, floor) => void (floor.rooms.find((r) => r.id === drag.roomId)!.points[drag.index] = to));
         return;
@@ -2066,8 +2074,8 @@ export class NfEditor extends LitElement {
       case "tap":
         if (drag.panning) break;
         // by measure, a tap only sets (or moves) the starting point; the walls are typed in
-        if (this._tool === "measure") this._draft = [this.snap(this.toWorld(...local), undefined, e.altKey)];
-        else this.addDraftPoint(this.snap(this.toWorld(...local), undefined, e.altKey), local);
+        if (this._tool === "measure") this._draft = [this.snap(this.toWorld(...local), undefined, e.altKey, true)];
+        else this.addDraftPoint(this.drawPoint(this.toWorld(...local), this._draft.at(-1), e.altKey, e.shiftKey), local);
         break;
       case "furniture":
         if (drag.moved) this.pushHistory(drag.base);
@@ -2179,11 +2187,11 @@ export class NfEditor extends LitElement {
     this._guides = {};
   }
 
-  /** Adds a wall of the typed length in a direction (drawing by measure). */
-  private measureStep(dir: Direction): void {
+  /** Adds a wall of the typed length in a direction, or at the typed angle (null) (drawing by measure). */
+  private measureStep(dir: Direction | null): void {
     const last = this._draft[this._draft.length - 1];
     if (!last || !(this._measureLen > 0)) return;
-    const next = step(last, this._measureLen, dir);
+    const next = dir ? step(last, this._measureLen, dir) : stepAt(this._draft, this._measureLen, this._measureTurn);
     // arriving at the start closes the room
     const first = this._draft[0];
     if (this._draft.length >= 3 && Math.hypot(next[0] - first[0], next[1] - first[1]) < 0.01) {
@@ -2494,6 +2502,7 @@ export class NfEditor extends LitElement {
       setArea: (id) => this.setArea(id),
       setRect: (field, value) => this.setRect(field, value),
       setCorner: (index, axis, value) => this.setPoint(index, axis, value),
+      setCornerAngle: (index, deg) => deg > 0 && deg < 360 && this.updateRoom({ points: cornerWithAngle(room.points, index, deg) }),
       removeCorner: (index) => this.deleteVertex(index),
       duplicate: () => this.duplicateRoom(),
       remove: () => this.deleteRoom(),

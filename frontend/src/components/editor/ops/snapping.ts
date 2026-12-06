@@ -1,5 +1,5 @@
 // Where a point drawn in the plan lands: on a corner of another room, on another room's wall (so walls can meet in a T), or on the
-// grid, lined up with other corners along each axis.
+// grid, lined up with other corners along each axis. Drawing can also land on where a slanting wall would run on (#252).
 
 import type { Room, Vec2 } from "../../../model.ts";
 import type { Guides } from "../canvas/draft.ts";
@@ -14,6 +14,8 @@ export interface SnapOptions {
   reach: number;
   /** A room (or one corner of it) that is being moved and so is not something to snap to. */
   skip?: { roomId: string; index?: number };
+  /** Also snap to where the slanting walls would run on, and where those lines cross (drawing and dragging corners, #252). */
+  extend?: boolean;
 }
 
 export interface Snapped {
@@ -78,11 +80,68 @@ function gridOrAligned(corners: readonly Vec2[], p: Vec2, o: SnapOptions): Snapp
   return { point, guides };
 }
 
+type Line = [Vec2, Vec2];
+
+/** The slanting walls of the rooms as lines to run on: not those of a room being moved, nor the two at a corner being dragged. */
+function slantedWalls(o: SnapOptions): Line[] {
+  const lines: Line[] = [];
+  for (const room of o.rooms) {
+    const n = room.points.length;
+    room.points.forEach((a, i) => {
+      const b = room.points[(i + 1) % n];
+      if (o.skip && room.id === o.skip.roomId && (o.skip.index === undefined || o.skip.index === i || o.skip.index === (i + 1) % n)) return;
+      if (Math.abs(a[0] - b[0]) > 1e-6 && Math.abs(a[1] - b[1]) > 1e-6) lines.push([a, b]);
+    });
+  }
+  return lines;
+}
+
+/** Where two lines cross, or null when they run side by side. */
+function crossing([a, b]: Line, [c, d]: Line): Vec2 | null {
+  const [r, s] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+  return [a[0] + t * r[0], a[1] + t * r[1]];
+}
+
+/** The point on a line (run on past its ends) nearest to p. */
+function footOn(p: Vec2, [a, b]: Line): Vec2 {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const k = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz);
+  return [a[0] + k * dx, a[1] + k * dz];
+}
+
+/** A point on a slanting wall's line within reach: preferably where it crosses another such line or the x or z of a corner. */
+function onRunOn(corners: readonly Vec2[], p: Vec2, o: SnapOptions): Snapped | null {
+  const near = slantedWalls(o).filter((l) => distance(footOn(p, l), p) < o.reach);
+  const hits: { at: Vec2 | null; guides: Guides }[] = [];
+  near.forEach((l, i) => {
+    for (const m of near.slice(i + 1)) hits.push({ at: crossing(l, m), guides: { lines: [l, m] } });
+    for (const c of corners) {
+      if (Math.abs(c[0] - p[0]) < o.reach) hits.push({ at: crossing(l, [c, [c[0], c[1] + 1]]), guides: { lines: [l], x: c[0] } });
+      if (Math.abs(c[1] - p[1]) < o.reach) hits.push({ at: crossing(l, [c, [c[0] + 1, c[1]]]), guides: { lines: [l], z: c[1] } });
+    }
+  });
+  let best: Snapped | null = null;
+  let bestDistance = o.reach;
+  for (const { at, guides } of hits) {
+    if (!at || distance(at, p) >= bestDistance) continue;
+    bestDistance = distance(at, p);
+    const point: Vec2 = [thousandths(at[0]), thousandths(at[1])];
+    best = { point, guides: { point, ...guides } };
+  }
+  if (best || !near.length) return best;
+  const line = near.reduce((x, y) => (distance(footOn(p, x), p) <= distance(footOn(p, y), p) ? x : y));
+  const foot = footOn(p, line);
+  return { point: [thousandths(foot[0]), thousandths(foot[1])], guides: { lines: [line] } };
+}
+
 export function snapToPlan(p: Vec2, o: SnapOptions): Snapped {
   const corners = o.rooms.flatMap((room) => room.points.filter((_, i) => !(o.skip && room.id === o.skip.roomId && (o.skip.index === undefined || o.skip.index === i))));
   const corner = nearestCorner(corners, p, o.reach);
   if (corner) return { point: [corner[0], corner[1]], guides: { point: corner } };
   const wall = nearestOnWall(o.rooms, p, o);
   if (wall) return { point: [thousandths(wall[0]), thousandths(wall[1])], guides: { point: wall } };
-  return gridOrAligned(corners, p, o);
+  return (o.extend && onRunOn(corners, p, o)) || gridOrAligned(corners, p, o);
 }

@@ -203,20 +203,29 @@ export class Builder {
   }
 }
 
+/** Things with a round footprint (trees, bushes, balls, pots, parasols): their contact shadow is an ellipse, not a square. */
+export function roundShadow(type: string): boolean {
+  return /(^|[.:_])(plant|tree|shrub|bush|brush|ball|flower_pot|parasol|trampoline|fire_bowl|bonsai|cactus|ficus|monstera)/.test(type) && !/raised_bed|greenhouse|shed/.test(type);
+}
+
 /** The soft contact shadow under an item: a dark core that fades out beyond its footprint. */
-export function contactShadow(shadow: GeoBuffer, plan: Plan, w: number, d: number, strength: number): void {
+export function contactShadow(shadow: GeoBuffer, plan: Plan, w: number, d: number, strength: number, round = false): void {
   const grow = Math.min(0.14, Math.max(0.06, Math.min(w, d) * 0.15));
   const dark = new Color(1 - strength, 1 - strength, 1 - strength);
   const clear = new Color(1, 1, 1);
   const y = 0.003;
-  const ring = (g: number): Vec2[] => [plan(-w / 2 - g, -d / 2 - g), plan(w / 2 + g, -d / 2 - g), plan(w / 2 + g, d / 2 + g), plan(-w / 2 - g, d / 2 + g)];
+  // counter-clockwise like the square: an ellipse inscribed in the footprint for round things (Plugins #38)
+  const n = round ? 24 : 4;
+  const ring = (g: number): Vec2[] =>
+    round
+      ? Array.from({ length: n }, (_, i) => plan((w / 2 + g) * Math.cos((i / n) * Math.PI * 2 - Math.PI * 0.75), (d / 2 + g) * Math.sin((i / n) * Math.PI * 2 - Math.PI * 0.75)))
+      : [plan(-w / 2 - g, -d / 2 - g), plan(w / 2 + g, -d / 2 - g), plan(w / 2 + g, d / 2 + g), plan(-w / 2 - g, d / 2 + g)];
   const [inner, outer] = [ring(0), ring(grow)];
   const at = (p: Vec2) => [p[0], y, p[1]];
   const first = shadow.p.length;
-  shadow.tri(at(inner[0]), at(inner[1]), at(inner[2]), dark);
-  shadow.tri(at(inner[0]), at(inner[2]), at(inner[3]), dark);
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4;
+  for (let i = 1; i < n - 1; i++) shadow.tri(at(inner[0]), at(inner[i]), at(inner[i + 1]), dark);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
     shadow.tri(at(inner[i]), at(outer[i]), at(outer[j]), dark, clear, clear);
     shadow.tri(at(inner[i]), at(outer[j]), at(inner[j]), dark, clear, dark);
   }

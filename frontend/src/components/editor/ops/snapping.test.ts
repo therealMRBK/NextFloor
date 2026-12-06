@@ -41,3 +41,24 @@ test("walls along an axis are held to the grid when snapped to", () => {
   const snapped = snapToPlan([2.37, 3.12], options({ grid: 0.5, reach: 0.3 }));
   assert.deepEqual(snapped.point, [2.5, 3]);
 });
+
+// a room with a slanting wall from (4, 2) to (2, 4): its line runs on as x + z = 6 (#252)
+const slanted = (extra = {}) => ({ rooms: [{ ...box("a", 0, 0, 4, 4), points: [[0, 0], [4, 0], [4, 2], [2, 4], [0, 4]] as [number, number][] }], grid: 0.1, reach: 0.2, extend: true, ...extra });
+
+test("drawing near where a slanting wall would run on lands on that line and shows it (#252)", () => {
+  const snapped = snapToPlan([5.06, 1.03], slanted());
+  assert.deepEqual(snapped.point, [5.015, 0.985]);
+  assert.deepEqual(snapped.guides, { lines: [[[4, 2], [2, 4]]] });
+});
+
+test("where that line crosses the line through other corners, the point lands on the crossing (#252)", () => {
+  const snapped = snapToPlan([6.08, 0.05], slanted());
+  assert.deepEqual(snapped.point, [6, 0]);
+  assert.deepEqual(snapped.guides, { point: [6, 0], lines: [[[4, 2], [2, 4]]], z: 0 });
+});
+
+test("lines run on only when asked, and not from the walls at the corner being dragged (#252)", () => {
+  assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ extend: false })).point, [5.1, 1]);
+  assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ skip: { roomId: "a", index: 2 } })).point, [5.1, 1]);
+  assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ skip: { roomId: "a", index: 0 } })).point, [5.015, 0.985], "other corners of the same room keep their lines");
+});

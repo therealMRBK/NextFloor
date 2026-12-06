@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { box, floorWith, opening } from "../../../entities/fixtures.ts";
 import type { Building, Furniture, Placement } from "../../../model.ts";
 import { isFenceLine } from "../../../model.ts";
-import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
+import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForAngle, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type Nudge } from "./nudge.ts";
 
 const sofa = (extra: Partial<Furniture> = {}): Furniture => ({ id: "s", type: "sofa", x: 1, z: 1, rotation: 0, w: 2, d: 0.9, h: 0.8, variant: null, ...extra });
@@ -20,6 +20,7 @@ test("free walls: rounding, a typed length that keeps the direction, and the hei
   assert.deepEqual([wall.a, wall.b], [[0, 0.123], [3, 4]]);
   assert.deepEqual(wallEndForLength({ ...wall, a: [0, 0], b: [3, 4] }, 10), [6, 8]);
   assert.deepEqual(wallEndForLength({ ...wall, a: [0, 0], b: [3, 4] }, 0), [0.06, 0.08], "never shorter than 10 cm");
+  assert.deepEqual(wallEndForAngle({ ...wall, a: [1, 1], b: [4, 1] }, 90), [1, -2], "a typed angle turns the wall about its start (#251)");
   assert.deepEqual(wallHeightPatch(2.5, 2.5), { height: null });
   assert.deepEqual(wallHeightPatch(1, 2.5), { height: 1 });
   assert.deepEqual(wallHeightPatch(0, 2.5), { height: 0.05 });
