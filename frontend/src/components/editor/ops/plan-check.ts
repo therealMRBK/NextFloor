@@ -8,12 +8,13 @@ import { powerSensorFor, readPower } from "../../../energy.ts";
 import { energyCost } from "../../../live/room-energy.ts";
 import { LOW_BATTERY, planBatteries } from "../../../live/batteries.ts";
 import { locateOpening, openingHost, generateWalls, wallOptions } from "../../../geometry/walls.ts";
+import { alignRooms, overlappingWalls } from "../../../geometry/align.ts";
 import { isLamp, pointInPolygon, type Building, type Floor, type Room, type Vec2 } from "../../../model.ts";
 import type { HomeAssistant } from "../../../types.ts";
 import { placedInRoom } from "./device-list.ts";
 import { unplacedAreas } from "./floors.ts";
 
-export type CheckKind = "room_no_area" | "areas_unplaced" | "devices_unplaced" | "rooms_overlap" | "opening_off_wall" | "entity_missing" | "furniture_entity_missing" | "standby" | "battery_low";
+export type CheckKind = "room_no_area" | "areas_unplaced" | "devices_unplaced" | "rooms_overlap" | "opening_off_wall" | "entity_missing" | "furniture_entity_missing" | "standby" | "battery_low" | "rooms_nearly_touch" | "walls_overlap";
 
 /** What a tap on a finding does: show it, or fix it right away. */
 export type CheckFix =
@@ -24,7 +25,8 @@ export type CheckFix =
   | { do: "place_devices"; roomId: string; entityIds: string[] }
   | { do: "show_opening"; openingId: string }
   | { do: "remove_placements"; entityIds: string[] }
-  | { do: "show_furniture"; furnitureId: string };
+  | { do: "show_furniture"; furnitureId: string }
+  | { do: "align_rooms" };
 
 export interface CheckFinding {
   kind: CheckKind;
@@ -165,8 +167,20 @@ export function checkPlan(doc: Building, hass: HomeAssistant | undefined): Check
         if (roomsOverlap(a, b)) out.push({ kind: "rooms_overlap", floorId: floor.id, vars: { a: a.name, b: b.name }, fix: { do: "show_room", roomId: b.id }, changes: false });
       }
     }
+    // rooms whose shared edge is a centimetre off get a wall each, grown into the neighbour (#121)
+    const nameOf = (id: string) => floor.rooms.find((r) => r.id === id)?.name ?? "";
+    const slips = alignRooms(floor.rooms).pairs;
+    if (slips.length) {
+      const names = [...new Set(slips.flat().map(nameOf))];
+      out.push({ kind: "rooms_nearly_touch", floorId: floor.id, vars: { n: names.length, names: names.slice(0, 4).join(", ") + (names.length > 4 ? " …" : "") }, fix: { do: "align_rooms" }, changes: true });
+    }
+    const walls = generateWalls(floor.rooms, wallOptions(doc.settings), floor.walls ?? []).walls;
+    const slipped = new Set(slips.map(([a, b]) => [a, b].sort().join()));
+    for (const [a, b] of overlappingWalls(walls)) {
+      if (slipped.has([a, b].sort().join())) continue;
+      out.push({ kind: "walls_overlap", floorId: floor.id, vars: { a: nameOf(a), b: nameOf(b) }, fix: { do: "show_room", roomId: b }, changes: false });
+    }
     if (floor.openings.length) {
-      const walls = generateWalls(floor.rooms, wallOptions(doc.settings), floor.walls ?? []).walls;
       for (const o of floor.openings) {
         const host = openingHost(o, floor.rooms, floor.walls ?? []);
         if (!host || !locateOpening(walls, o, host)) out.push({ kind: "opening_off_wall", floorId: floor.id, vars: { room: floor.rooms.find((r) => r.id === o.room_id)?.name ?? "" }, fix: { do: "show_opening", openingId: o.id }, changes: false });

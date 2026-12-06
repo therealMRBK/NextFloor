@@ -4,6 +4,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.2.1]
+
+### Fixed
+
+- **Double walls where rooms almost meet** (thanks @alexhass, #121): rooms pushed together by hand often end up a centimetre or two apart, or with a slight kink along the edge they share. NextFloor then gave each room a wall of its own there, reaching into the neighbour, which showed as doubled walls of odd thickness. The plan check (Editor → ✓) now finds these rooms and *Align them* snaps their corners together in one step (undo works as usual); afterwards they share one wall. A real gap of several centimetres, where both rooms get an outside wall on top of each other, is listed as well and shows the room to move.
+
 ## [0.36.2]
 
 ### Added

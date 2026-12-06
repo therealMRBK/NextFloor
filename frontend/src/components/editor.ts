@@ -3,6 +3,7 @@
 import { html, LitElement, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { fetchImage, importPack, storeImage } from "../api.ts";
 import { defaultHeight, entityName, kindOf, roomEntities } from "../devices.ts";
+import { alignRooms } from "../geometry/align.ts";
 import { closeGaps, suggestedThickness } from "../geometry/gaps.ts";
 import { coveredAreas, enclosedAreas } from "../geometry/enclosed.ts";
 import { keepInRoom, snapToWall } from "../geometry/snap.ts";
@@ -577,6 +578,13 @@ export class NfEditor extends LitElement {
           const floor = onFloor(doc);
           const room = floor?.rooms.find((r) => r.id === fix.roomId);
           if (floor && room) placeInRoom(doc, floor, room, fix.entityIds);
+        });
+      case "align_rooms":
+        return this.change((doc) => {
+          const floor = onFloor(doc);
+          if (!floor) return;
+          const { points } = alignRooms(floor.rooms);
+          for (const room of floor.rooms) room.points = points.get(room.id) ?? room.points;
         });
       case "remove_placements":
         return this.change((doc) => {
