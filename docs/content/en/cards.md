@@ -14,6 +14,15 @@ theme: neon
 room_buttons: true
 ```
 
+Compact on a phone: the room's details open folded with only temperature and humidity, and one button names the current room.
+
+```yaml
+type: custom:nextfloor-card
+room_panel: folded
+room_panel_facts: [temperature, humidity]
+room_buttons: current
+```
+
 The **visual editor** sets everything below without YAML. The YAML names are the ones in this reference. Every option is optional, and the defaults are shown in the tables.
 
 ## Card templates
@@ -63,6 +72,7 @@ The card's own options win. A change in the editor reaches every card that uses 
 | `markers` | `important` | `none`, `important`, `all` |
 | `markers_outside` | | outside the opened room only markers of these kinds show |
 | `marker_names` | `false` | every device with an own name shows it under its marker |
+| `light_markers` | `auto` | `auto` (as set in the plan settings), `standard` (bulb and brightness), `compact` (on: only the brightness in the light's colour, off: a small dot), `minimal` (on: a dot in the light's colour, off: nothing) |
 | `heatmap` | `none` | `none`, `temperature`, `humidity`, `co2` |
 | `clock` | `none` | `top_left`, `top_right`, `bottom_left`, `bottom_right` |
 | `readable` | `false` | stronger contrast and larger text, for wall tablets |
@@ -76,8 +86,9 @@ The card's own options win. A change in the editor reaches every card that uses 
 | `controls` | | switches in the card: all (`true`) or a list of `walls`, `floors`, `temperature`, `humidity`, `co2` |
 | `controls_hidden` | | start with every bar and overlay hidden (the eye button brings them back) |
 | `controls_hide_after` | | hide every bar after this many seconds without a touch |
-| `room_panel` | `true` | tapping a room opens its details |
-| `room_buttons` | `false` | a row of buttons, one per room |
+| `room_panel` | `true` | tapping a room opens its details; `folded` opens them with only the header (`open` is the same as `true`) (name and facts), the arrow unfolds the devices |
+| `room_panel_facts` | all | only these facts in the room header, a list of `temperature`, `humidity`, `power`, `windows`, `presence`, `battery`, `circuits`, `sun`, `air`, `comfort`, `energy`, `sun_year`, `curve` (`air` is the airing and mould hint). Facts the plan switches off under *Settings* stay off. Hints with a button (shade, window open while heating, light in an empty room) always show |
+| `room_buttons` | `false` | a row of buttons, one per room; `current` shows one button with the open room (otherwise the floor), and a tap on it lists the rooms |
 | `floor_thumbs` | on without a start floor | small pictures of the floors to switch between them |
 | `central` | `true` | the star with the central menu |
 | `central_open` | `false` | the star menu stands open from the start, a size larger |

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMarkers, eventText, placedEntities, scaleGlow, stateText, toggleEntity } from "./markers.ts";
+import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, stateText, toggleEntity } from "./markers.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -131,4 +131,28 @@ test("a placed device takes its own colour and effect while on; a light keeps it
   assert.equal(by("light.desk").accent, undefined);
   assert.equal(by("switch.fan").accent, null);
   assert.equal(by("switch.fan").accentEffect, undefined);
+});
+
+test("light markers: standard, compact and minimal look per state (#261)", () => {
+  const building = emptyBuilding();
+  const floor = newFloor("g", "Ground", 0);
+  floor.placements = ["light.on", "light.off", "light.gone", "switch.plug"].map((entity_id) => ({ entity_id, x: 1, z: 1, y: null, mount: null }));
+  building.floors = [floor];
+  const hass = hassOf([
+    state("light.on", "on", { brightness: 153, color_mode: "rgb", rgb_color: [40, 60, 255] }),
+    state("light.off", "off"),
+    state("light.gone", "unavailable"),
+    state("switch.plug", "on"),
+  ]);
+  const [on, off, gone, plug] = buildMarkers(hass, building);
+  assert.equal(on.text, "60 %");
+  const looks = (mode: "standard" | "compact" | "minimal" | null | undefined) => [on, off, gone, plug].map((m) => lightPinLook(mode, m));
+  assert.deepEqual(looks(undefined), ["standard", "standard", "standard", "standard"]);
+  assert.deepEqual(looks("standard"), ["standard", "standard", "standard", "standard"]);
+  // an unavailable light counts as off
+  assert.deepEqual(looks("compact"), ["pill", "dot", "dot", "standard"]);
+  assert.deepEqual(looks("minimal"), ["dot", "hidden", "hidden", "standard"]);
+  // a marker set to "always" keeps its dot; a lamp without a light entity is a light as well
+  assert.equal(lightPinLook("minimal", { ...off, show: "always" }), "dot");
+  assert.equal(lightPinLook("compact", { id: "lamp:f1", active: false }), "dot");
 });

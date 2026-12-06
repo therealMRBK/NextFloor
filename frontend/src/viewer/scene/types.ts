@@ -97,6 +97,8 @@ export interface DeviceMarker {
   rise?: number;
   /** Show the HTML marker (false: the 3D object alone stands for the device). */
   pin?: boolean;
+  /** Lights under the compact or minimal light-marker setting: only the brightness (pill) or a small dot (#261). */
+  look?: "pill" | "dot";
   /** A placed device fixed against moving. */
   fixed?: boolean;
   /** The marker setting of its placement or furniture item (undefined = automatic). */

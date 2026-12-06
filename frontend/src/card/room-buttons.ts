@@ -23,3 +23,10 @@ export function roomButtons(building: Building | null | undefined, floorId: stri
     .map((f) => ({ floorId: f.id, floorName: f.name, rooms: f.rooms.filter((r) => (r.name ?? "").trim()).map((r) => ({ id: r.id, name: r.name, floorId: f.id })) }))
     .filter((g) => g.rooms.length > 0);
 }
+
+/** The one button of `room_buttons: current`: the open room, else the shown floor, else the whole house (#278). */
+export function currentRoomLabel(building: Building, floorId: string | null, roomId: string | null, t: (key: "all_floors" | "outside_area") => string): string {
+  if (roomId === "nf-outside") return t("outside_area");
+  const room = roomId ? building.floors.flatMap((f) => f.rooms).find((r) => r.id === roomId) : undefined;
+  return room?.name?.trim() || building.floors.find((f) => f.id === floorId)?.name || t("all_floors");
+}

@@ -9,6 +9,7 @@ import { openMoreInfo, stateText } from "../markers.ts";
 import { pluginRoomSections } from "../plugins/registry.ts";
 import { canAnnounce, roomHasSpeaker } from "../live/announce.ts";
 import type { Building, Floor, LightMood, LightSetting, Room } from "../model.ts";
+import type { RoomFact } from "../card-config.ts";
 import { roomPower, roomPowerSensors } from "../heatmap.ts";
 import { energyCost, loadRoomEnergy, type RoomEnergy } from "../live/room-energy.ts";
 import { roomSun, roomSunYear, sunnyWindowsNow } from "../live/sun-hours.ts";
@@ -73,6 +74,8 @@ export class NfRoomPanel extends LitElement {
     _sunYear: { state: true },
     rooms: { attribute: false },
     building: { attribute: false },
+    startFolded: { attribute: false },
+    factList: { attribute: false },
   };
 
   declare hass: HomeAssistant;
@@ -98,6 +101,10 @@ export class NfRoomPanel extends LitElement {
   declare rooms: Room[] | null;
   /** The whole plan: its meters stay out of the room's power, its compass turns the room's sun. */
   declare building: Building | null;
+  /** Every room opens folded (the card's `room_panel: folded`, #278). */
+  declare startFolded: boolean;
+  /** Only these facts in the header (the card's `room_panel_facts`); null: all of them. */
+  declare factList: readonly RoomFact[] | null;
   /** The name typed for a new mood, while the field shows. */
   private declare _moodName: string | null;
   /** The room's temperature over the last 24 hours (°C, quarter hours), loaded when the room opens. */
@@ -127,6 +134,13 @@ export class NfRoomPanel extends LitElement {
     this._sunYear = false;
     this.rooms = null;
     this.building = null;
+    this.startFolded = false;
+    this.factList = null;
+  }
+
+  /** A header fact shows unless the card's list leaves it out. */
+  private want(id: RoomFact): boolean {
+    return !this.factList || this.factList.includes(id);
   }
 
   private fireMoods(room: Room, moods: LightMood[]): void {
@@ -282,6 +296,7 @@ export class NfRoomPanel extends LitElement {
   /** The sun over the year: a button with today's hours, and on a tap a bar per month (the 15th of each). */
   private renderSunYear() {
     const room = this.room;
+    if (!this.want("sun_year")) return nothing;
     const { latitude, longitude } = this.hass.config ?? {};
     if (!room || !this.floor || !this.building || latitude === undefined || longitude === undefined) return nothing;
     const place = { latitude, longitude };
@@ -303,7 +318,7 @@ export class NfRoomPanel extends LitElement {
   /** Today's and this month's use of the room, with the month's cost at the house's tariff. */
   private renderEnergy() {
     const e = this._energy;
-    if (!e || e.month <= 0) return nothing;
+    if (!e || e.month <= 0 || !this.want("energy")) return nothing;
     const id = this.building?.energy.tariff;
     const st = id ? this.hass.states[id] : undefined;
     const tariff = st ? { value: Number(st.state), unit: String(st.attributes.unit_of_measurement ?? "") } : null;
@@ -317,7 +332,7 @@ export class NfRoomPanel extends LitElement {
   /** The heating curve: the room's temperature over the last 24 hours, with its lowest and highest value. */
   private renderCurve() {
     const curve = this._curve;
-    if (!curve) return nothing;
+    if (!curve || !this.want("curve")) return nothing;
     const values = curve.filter((v): v is number => v !== null);
     const lo = Math.min(...values);
     const hi = Math.max(...values);
@@ -334,7 +349,7 @@ export class NfRoomPanel extends LitElement {
   protected willUpdate(changed: Map<string, unknown>): void {
     const before = changed.get("room") as Room | null | undefined;
     if (changed.has("room") && before?.id !== this.room?.id) {
-      this._folded = false;
+      this._folded = this.startFolded;
       this._undo = null;
     }
     if (this.room && this.hass && this.curveFor !== this.room.id) {
@@ -560,13 +575,13 @@ export class NfRoomPanel extends LitElement {
     };
     const climateTemp = climates.find((c) => typeof c.attributes.current_temperature === "number");
     const temp = value("temperature", "°C");
-    if (temp) out.push(temp);
-    else if (climateTemp && room.climate?.temperature !== "none") out.push(`${formatNumber(this.hass, climateTemp.attributes.current_temperature as number, 1)} ${tempUnit(this.hass)}`);
+    if (temp && this.want("temperature")) out.push(temp);
+    else if (!temp && climateTemp && room.climate?.temperature !== "none" && this.want("temperature")) out.push(`${formatNumber(this.hass, climateTemp.attributes.current_temperature as number, 1)} ${tempUnit(this.hass)}`);
     const hum = value("humidity", "%");
-    if (hum) out.push(hum);
+    if (hum && this.want("humidity")) out.push(hum);
     // what the room's devices draw now
     const power = this.floor && this.building ? roomPower(this.hass, this.building, this.floor, room) : null;
-    if (power !== null) out.push(`⚡ ${powerText(this.hass, power)}`);
+    if (power !== null && this.want("power")) out.push(`⚡ ${powerText(this.hass, power)}`);
     // how long its windows and doors stand open (the one open longest)
     const openSince = this.floor
       ? this.floor.openings
@@ -577,12 +592,12 @@ export class NfRoomPanel extends LitElement {
           .map((st) => Date.parse(String(st.last_changed ?? "")))
           .filter(Number.isFinite)
       : [];
-    if (openSince.length) out.push(`🪟 ${this.t("open_since", { time: sinceText(Date.now() - Math.min(...openSince)) })}`);
+    if (openSince.length && this.want("windows")) out.push(`🪟 ${this.t("open_since", { time: sinceText(Date.now() - Math.min(...openSince)) })}`);
     // someone there now, or when somebody was last seen (motion, occupancy, presence sensors of the room)
     const seen = roomEntities(this.hass, room)
       .map((id) => this.hass.states[id])
       .filter((st): st is HassEntity => !!st && st.entity_id.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(String(st.attributes.device_class)));
-    if (seen.length) {
+    if (seen.length && this.want("presence")) {
       if (seen.some((st) => st.state === "on")) out.push(`🚶 ${this.t("presence_now")}`);
       else {
         const last = Math.max(...seen.map((st) => Date.parse(String(st.last_changed ?? "")) || 0));
@@ -591,14 +606,14 @@ export class NfRoomPanel extends LitElement {
     }
     // the room's devices with a low battery
     const low = this.building ? planBatteries(this.hass, this.building).filter((b) => b.roomId === room.id && b.level < LOW_BATTERY) : [];
-    if (low.length) out.push(`🪫 ${this.t("battery_low_n", { n: low.length, names: low.map((b) => `${this.name(b.entity)} ${Math.round(b.level)} %`).join(", ") })}`);
+    if (low.length && this.want("battery")) out.push(`🪫 ${this.t("battery_low_n", { n: low.length, names: low.map((b) => `${this.name(b.entity)} ${Math.round(b.level)} %`).join(", ") })}`);
     // the circuits of the fuse box that feed it
     const circuits = (this.building?.settings.circuits ?? []).filter((c) => c.rooms.includes(room.id)).map((c) => c.name);
     const off = this.building?.settings.room_facts_off ?? [];
-    if (circuits.length && !off.includes("circuits")) out.push(`🔌 ${circuits.join(", ")}`);
+    if (circuits.length && !off.includes("circuits") && this.want("circuits")) out.push(`🔌 ${circuits.join(", ")}`);
     // hours of sun through its outside windows today
     const { latitude, longitude, time_zone } = this.hass.config ?? {};
-    if (this.floor && latitude !== undefined && longitude !== undefined && this.building && !off.includes("sun")) {
+    if (this.floor && latitude !== undefined && longitude !== undefined && this.building && !off.includes("sun") && this.want("sun")) {
       const sun = roomSun(this.building, this.floor, room, { latitude, longitude, zone: time_zone });
       if (sun.facing.length) out.push(`☀ ${this.t("room_sun_hours", { h: formatNumber(this.hass, sun.hours, 1), facing: sun.facing.join(", ") })}`);
     }
@@ -606,10 +621,10 @@ export class NfRoomPanel extends LitElement {
     const t = roomClimateValue(this.hass, this.floor, room, "temperature");
     const h = roomClimateValue(this.hass, this.floor, room, "humidity");
     const need = airingNeed(roomClimateValue(this.hass, this.floor, room, "co2"), h, mouldRisk(t, h));
-    if (need && !off.includes("air")) out.push(`💨 ${this.t(`air_${need}`)}`);
+    if (need && !off.includes("air") && this.want("air")) out.push(`💨 ${this.t(`air_${need}`)}`);
     // how comfortable it is (0 … 100)
     const comfort = comfortScore(t, h, roomClimateValue(this.hass, this.floor, room, "co2"), isSummer(new Date(), this.hass.config?.latitude));
-    if (comfort !== null && (t !== null || h !== null) && !off.includes("comfort")) out.push(`😊 ${this.t("comfort_n", { n: comfort })}`);
+    if (comfort !== null && (t !== null || h !== null) && !off.includes("comfort") && this.want("comfort")) out.push(`😊 ${this.t("comfort_n", { n: comfort })}`);
     return out;
   }
 

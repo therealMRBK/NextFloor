@@ -14,6 +14,15 @@ theme: neon
 room_buttons: true
 ```
 
+Kompakt auf dem Handy: die Raum-Details öffnen eingeklappt mit nur Temperatur und Luftfeuchte, und ein Knopf nennt den aktuellen Raum.
+
+```yaml
+type: custom:nextfloor-card
+room_panel: folded
+room_panel_facts: [temperature, humidity]
+room_buttons: current
+```
+
 Der **visuelle Editor** stellt alles Folgende ohne YAML ein. Die YAML-Namen sind die in dieser Referenz. Jede Option ist optional, die Vorgaben stehen in den Tabellen.
 
 ## Kartenvorlagen
@@ -63,6 +72,7 @@ Die eigenen Optionen der Karte gewinnen. Eine Änderung im Editor erreicht jede 
 | `markers` | `important` | `none`, `important`, `all` |
 | `markers_outside` | | außerhalb des geöffneten Raums zeigen nur Symbole dieser Arten |
 | `marker_names` | `false` | jedes Gerät mit eigenem Namen zeigt ihn unter seinem Symbol |
+| `light_markers` | `auto` | `auto` (wie in den Einstellungen des Plans), `standard` (Glühbirne und Helligkeit), `compact` (an: nur die Helligkeit in der Farbe des Lichts, aus: kleiner Punkt), `minimal` (an: Punkt in der Farbe des Lichts, aus: nichts) |
 | `heatmap` | `none` | `none`, `temperature`, `humidity`, `co2` |
 | `clock` | `none` | `top_left`, `top_right`, `bottom_left`, `bottom_right` |
 | `readable` | `false` | kräftigere Kontraste und größere Schrift, für Wandtablets |
@@ -76,8 +86,9 @@ Die eigenen Optionen der Karte gewinnen. Eine Änderung im Editor erreicht jede 
 | `controls` | | Schalter in der Karte: alle (`true`) oder eine Liste aus `walls`, `floors`, `temperature`, `humidity`, `co2` |
 | `controls_hidden` | | mit ausgeblendeten Leisten und Einblendungen starten (der Augen-Knopf holt sie zurück) |
 | `controls_hide_after` | | alle Leisten nach so vielen Sekunden ohne Berührung ausblenden |
-| `room_panel` | `true` | Antippen eines Raums öffnet seine Details |
-| `room_buttons` | `false` | eine Reihe von Knöpfen, einer je Raum |
+| `room_panel` | `true` | Antippen eines Raums öffnet seine Details; `folded` öffnet sie eingeklappt (`open` ist dasselbe wie `true`) mit nur der Kopfzeile (Name und Werte), der Pfeil klappt die Geräte auf |
+| `room_panel_facts` | alle | nur diese Werte im Raum-Kopf, eine Liste aus `temperature`, `humidity`, `power`, `windows`, `presence`, `battery`, `circuits`, `sun`, `air`, `comfort`, `energy`, `sun_year`, `curve` (`air` ist der Lüftungs- und Schimmelhinweis). Werte, die der Plan unter *Einstellungen* ausschaltet, bleiben aus. Hinweise mit Knopf (Beschatten, Fenster offen beim Heizen, Licht im leeren Raum) bleiben immer |
+| `room_buttons` | `false` | eine Reihe von Knöpfen, einer je Raum; `current` zeigt einen Knopf mit dem offenen Raum (sonst der Etage), Antippen listet die Räume |
 | `floor_thumbs` | an ohne Startetage | kleine Bilder der Etagen zum Wechseln |
 | `central` | `true` | der Stern mit dem Zentralmenü |
 | `central_open` | `false` | das Sternmenü steht von Anfang an offen, eine Größe größer |

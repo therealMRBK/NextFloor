@@ -53,7 +53,7 @@ import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import { coverPositionable, lightAbilities } from "./quick-menu.ts";
 import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
-import { scaleGlow, buildMarkers, openMoreInfo, stateText, toggleEntity, withPluginPatch } from "../markers.ts";
+import { scaleGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
@@ -107,6 +107,7 @@ export class NfView3d extends LitElement {
     markerMode: { attribute: false },
     markerNames: { attribute: false },
     markersOutside: { attribute: false },
+    lightMarkers: { attribute: false },
     tapInRoom: { type: Boolean },
     roomDoubleTap: { attribute: false },
     heatMode: { attribute: false },
@@ -236,6 +237,8 @@ export class NfView3d extends LitElement {
   declare markerNames: boolean;
   /** Card option markers_outside: outside the opened room only these kinds of markers show (null: as in the room). */
   declare markersOutside: MarkerKind[] | null;
+  /** Card option light_markers: how light markers look (null: the plan setting). */
+  declare lightMarkers: LightMarkers | null;
   /** Card option tap_in_room: a tap switches a device only in the opened room, elsewhere it opens the floor or room. */
   declare tapInRoom: boolean;
   /** Card option room_double_tap: what a double tap on a room switches (auto = the plan setting). */
@@ -489,6 +492,7 @@ export class NfView3d extends LitElement {
     this.keepRoof = false;
     this.markerMode = "important";
     this.markersOutside = null;
+    this.lightMarkers = null;
     this.tapInRoom = false;
     this.roomDoubleTap = "auto";
     this.heatMode = "none";
@@ -870,7 +874,7 @@ export class NfView3d extends LitElement {
     if (changed.has("building") || changed.has("theme") || changed.has("ownLook") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // markers shown by kind outside the opened room change with the room
     const byRoom = this.markersOutside ? ["markersOutside", "floorId", "roomId"] : ["markersOutside"];
-    const forced = this.pluginsDirty || ["building", "markerMode", "heatMode", "flows", "alerts", "dimmed", ...byRoom].some((k) => changed.has(k));
+    const forced = this.pluginsDirty || ["building", "markerMode", "lightMarkers", "heatMode", "flows", "alerts", "dimmed", ...byRoom].some((k) => changed.has(k));
     this.pluginsDirty = false;
     if (forced || changed.has("hass")) this.syncDevices(forced);
     if (changed.has("autoOrbit")) v.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
@@ -1080,6 +1084,7 @@ export class NfView3d extends LitElement {
       const s = m.lamp ? undefined : (m.furnitureId ? shifts.get(`f:${m.furnitureId}`) : undefined) ?? shifts.get(`${m.floorId}:${m.id}`);
       return s ? { ...m, x: m.x + (s.x ?? 0), z: m.z + (s.z ?? 0), y: m.y + (s.y ?? 0) } : m;
     };
+    const lightMarkers = this.lightMarkers ?? b.settings.light_markers;
     v.setDevices([
       ...[...deviceMarkers, ...furniture.markers].map(shifted).map((m) => {
         // "without watts" drops the power badge (a plug shows only on / off)
@@ -1089,7 +1094,10 @@ export class NfView3d extends LitElement {
         // the own name under the pin: per device, or for every named device (card option marker_names)
         const caption = m.ownName && (m.showName || this.markerNames) ? m.ownName : "";
         const under = carded.has(m.id) || (!!m.furnitureId && carded.has(m.furnitureId));
-        return { ...marker, pin: this.showPin(marker) && !under, full: m.show === "always", caption };
+        // compact or minimal light markers (#261); while furnishing a hidden light keeps a dot to grab it by
+        const look = lightPinLook(lightMarkers, m);
+        const shape = look === "pill" || look === "dot" ? look : look === "hidden" && this.furnish ? "dot" : undefined;
+        return { ...marker, pin: this.showPin(marker) && !under && (look !== "hidden" || this.furnish), full: m.show === "always", caption, look: shape };
       }),
     ]);
     v.setPickTargets(furniture.targets, this.openingTargets(), this.secondBlinds());
@@ -4898,6 +4906,45 @@ export class NfView3d extends LitElement {
         .nf-dev-on.nf-dev-found[data-fx] {
           animation: nf-found 0.6s ease-in-out 4;
         }
+      }
+      /* compact and minimal light markers (#261): only the brightness on the light's colour, or a dot in a finger-sized button */
+      .nf-dev-pill .nf-dev-icon,
+      .nf-dev-pill .nf-dev-watt,
+      .nf-dev-dot .nf-dev-icon,
+      .nf-dev-dot .nf-dev-text,
+      .nf-dev-dot .nf-dev-watt {
+        display: none;
+      }
+      .nf-dev.nf-dev-pill {
+        padding: 2px 3px;
+        font-size: 11px;
+      }
+      .nf-dev.nf-dev-pill .nf-dev-text {
+        display: inline;
+        padding: 0 4px;
+      }
+      .nf-dev.nf-dev-on.nf-dev-pill {
+        box-shadow: 0 0 10px var(--nf-glow, var(--nf-warm));
+      }
+      .nf-dev.nf-dev-dot {
+        padding: 7px;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+      .nf-dev-dot::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        /* dim, yet found on any floor: the muted colour in a ring of the panel colour */
+        background: var(--nf-muted);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--nf-chrome) 90%, transparent);
+      }
+      .nf-dev-on.nf-dev-dot::before {
+        background: var(--nf-glow, var(--nf-warm));
+        box-shadow: 0 0 8px var(--nf-glow, var(--nf-warm));
       }
       .nf-dev-na {
         opacity: 0.45;

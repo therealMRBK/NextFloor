@@ -39,6 +39,7 @@ Open a room to get its panel:
 | Theme | *Neon*, *Blueprint*, *Day*, with an accent colour |
 | Furniture colours | in the editor under *Settings*: one colour per material (body, wood, fabric, white, metal, dark) for the whole house, pieces from the furniture builder and the packs included. Shows most in the Neon look |
 | Markers | *None*, *Important*, *All* |
+| Light markers | in the editor under *Settings*: *Standard* (bulb and brightness), *Compact* (on: only the brightness in the light's colour, off: a small dot you can still tap), *Minimal* (on: a dot in the light's colour, off: nothing). Tap and hold work as before. Cards can set their own with `light_markers` |
 | Look *Auto* | the day look while the sun is up, neon after sunset |
 
 **Switches at the bottom:** *Tall walls / Cut / Sloped*, *Solid*, *Apart / Stacked*, *Roof stays*, heat map, *Room names*, *Weather*, *Power flow*, *Cards*.

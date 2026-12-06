@@ -39,6 +39,7 @@ description: Bewegen, Geräte schalten, das Raum-Fenster und das Zentralmenü be
 | Thema | *Neon*, *Blueprint*, *Tag*, mit einer Akzentfarbe |
 | Möbelfarben | im Editor unter *Einstellungen*: eine Farbe je Material (Korpus, Holz, Stoff, Weiß, Metall, Dunkel) für das ganze Haus, auch für Möbel aus dem Möbelbauer und den Paketen. Am stärksten im Look Neon |
 | Symbole | *Keine*, *Wichtige*, *Alle* |
+| Lichtsymbole | im Editor unter *Einstellungen*: *Standard* (Glühbirne und Helligkeit), *Kompakt* (an: nur die Helligkeit in der Farbe des Lichts, aus: ein kleiner Punkt, den man weiter antippen kann), *Minimal* (an: ein Punkt in der Farbe des Lichts, aus: nichts). Tippen und Halten wirken wie bisher. Karten können mit `light_markers` eine eigene Wahl haben |
 | Look *Auto* | tagsüber der Tag-Look, nach Sonnenuntergang Neon |
 
 **Schalter unten:** *Wände hoch / Schnitt / Schräg*, *Massiv*, *Auseinander / Gestapelt*, *Dach bleibt*, Heatmap, *Raumnamen*, *Wetter*, *Stromfluss*, *Karten*.

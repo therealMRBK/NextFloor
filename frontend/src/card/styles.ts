@@ -53,6 +53,19 @@ export const cardStyles = css`
   .nf-card-rooms button {
     flex: none;
   }
+  /* room_buttons: current, its list open: every room in view, a line per floor (#278) */
+  .nf-card-rooms-list {
+    flex-wrap: wrap;
+    max-height: 60%;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: var(--nf-radius);
+    background: var(--nf-chrome);
+    box-shadow: var(--nf-shadow);
+  }
+  .nf-card-rooms-list .nf-card-rooms-floor {
+    flex-basis: 100%;
+  }
   .nf-card-rooms-floor {
     flex: none;
     color: var(--nf-soft);
@@ -134,6 +147,8 @@ export const cardStyles = css`
       width: auto;
       height: 55%;
       justify-content: flex-end;
+      /* above the 3D view's own buttons at the bottom, which would otherwise sit on the sheet (#278) */
+      z-index: 7;
     }
   }
   .nf-card-full {

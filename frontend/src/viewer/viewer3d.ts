@@ -269,7 +269,7 @@ export class NextFloorViewer {
   /** Device markers with the last written fields, so unchanged fields are not written again. */
   /** The shape of each tinted item (positions only), kept while the item stays as it is (pushScreen). */
   private readonly tintShapes = new Map<string, { key: string; p: number[] }>();
-  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; fx: string; dark: boolean }>();
+  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; fx: string; dark: boolean; look: string }>();
   private readonly ground: Mesh;
   private floors: FloorView[] = [];
   private building: Building | null = null;
@@ -862,7 +862,7 @@ export class NextFloorViewer {
       seen.add(d.id);
       let pin = this.devicePins.get(d.id);
       if (!pin) {
-        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", fx: "", dark: false };
+        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", fx: "", dark: false, look: "" };
         this.devicePins.set(d.id, pin);
         this.labels.append(pin.el);
       }
@@ -907,6 +907,12 @@ export class NextFloorViewer {
         pin.glow = glow;
         if (glow) el.style.setProperty("--nf-glow", glow);
         else el.style.removeProperty("--nf-glow");
+      }
+      const look = d.look ?? "";
+      if (pin.look !== look) {
+        pin.look = look;
+        el.classList.toggle("nf-dev-pill", look === "pill");
+        el.classList.toggle("nf-dev-dot", look === "dot");
       }
       const dark = !!tone && isDarkColor(tone);
       if (pin.dark !== dark) {

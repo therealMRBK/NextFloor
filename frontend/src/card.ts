@@ -4,7 +4,7 @@ import { html, LitElement, nothing, type PropertyValues, type TemplateResult } f
 import { BuildingController } from "./building-controller.ts";
 import type { CardConfig, CardControl } from "./card-config.ts";
 import { KioskTimers } from "./card/kiosk.ts";
-import { roomButtons } from "./card/room-buttons.ts";
+import { currentRoomLabel, roomButtons } from "./card/room-buttons.ts";
 import { cardStyles } from "./card/styles.ts";
 import "./components/room-panel.ts";
 import "./components/view3d.ts";
@@ -47,6 +47,7 @@ export class NextFloorCard extends LitElement {
     _heat: { state: true },
     _explode: { state: true },
     _fullscreen: { state: true },
+    _roomList: { state: true },
     _pseudoFull: { state: true },
     _clean: { state: true },
     _low: { state: true },
@@ -69,6 +70,8 @@ export class NextFloorCard extends LitElement {
   private declare _heat: HeatMode | null;
   private declare _explode: boolean | null;
   private declare _fullscreen: boolean;
+  /** `room_buttons: current`: the list of rooms stands open under its one button. */
+  private declare _roomList: boolean;
   /** Full screen done by the card itself (a fixed overlay), where the browser has no Fullscreen API. */
   private declare _pseudoFull: boolean;
   /** The clean view: only the stage (option controls_hidden, the eye button, or the hide-after timer). */
@@ -100,6 +103,7 @@ export class NextFloorCard extends LitElement {
     this._explode = null;
     this._fullscreen = false;
     this._pseudoFull = false;
+    this._roomList = false;
     this._clean = false;
     this._low = false;
     this._night = false;
@@ -206,6 +210,8 @@ export class NextFloorCard extends LitElement {
       this._config = withTemplate(this._own, templates as CardTemplates | undefined);
     }
     this.toggleAttribute("readable", this._config?.readable === true);
+    // the list of `room_buttons: current` closes when a room or floor is picked, in it or in 3D
+    if (changed.has("_roomId") || changed.has("_floorId")) this._roomList = false;
     // the room buttons lie along the top: the bars of the 3D view (energy, sensors, clock) start below them (#203)
     this.style.setProperty("--nf-top-reserve", this._config?.room_buttons && !this._clean && this.plan() ? "46px" : "0px");
     if (changed.has("hass")) {
@@ -312,7 +318,16 @@ export class NextFloorCard extends LitElement {
       if (this.canSwitch) this._floorId = null;
       this._roomId = this._roomId === OUTSIDE ? null : OUTSIDE;
     };
-    return html`<div class="nf-card-rooms ${this._roomId && this._config?.room_panel !== false ? "nf-card-rooms-beside" : ""}" role="group" aria-label=${this.t("card_room_buttons")}>
+    // one button with the open room (or the floor); a tap lists the rooms under it (#278)
+    const current = this._config.room_buttons === "current";
+    const one = current
+      ? html`<button class="nf-chip nf-card-rooms-current" aria-expanded=${this._roomList ? "true" : "false"} @click=${() => (this._roomList = !this._roomList)}>
+          ${currentRoomLabel(b, s.floorId, this._roomId, (k) => this.t(k))} ${this._roomList ? "▴" : "▾"}
+        </button>`
+      : nothing;
+    if (current && !this._roomList) return html`<div class="nf-card-rooms" role="group" aria-label=${this.t("card_room_buttons")}>${one}</div>`;
+    return html`<div class="nf-card-rooms ${current ? "nf-card-rooms-list" : ""} ${this._roomId && this._config?.room_panel !== false ? "nf-card-rooms-beside" : ""}" role="group" aria-label=${this.t("card_room_buttons")}>
+      ${one}
       ${groups.map(
         (g) => html`${several ? html`<span class="nf-card-rooms-floor">${g.floorName}</span>` : nothing}${g.rooms.map(
           (r) => html`<button class="nf-chip" aria-pressed=${r.id === this._roomId} @click=${() => open(g.floorId, r.id)}>${r.name}</button>`,
@@ -364,6 +379,7 @@ export class NextFloorCard extends LitElement {
       .markerMode=${c?.markers ?? "important"}
       .markerNames=${c?.marker_names === true}
       .markersOutside=${c?.markers_outside ?? null}
+      .lightMarkers=${c?.light_markers && c.light_markers !== "auto" ? c.light_markers : null}
       ?tapInRoom=${c?.tap_in_room === true}
       .roomDoubleTap=${c?.room_double_tap ?? "auto"}
       .central=${c?.central !== false}
@@ -451,6 +467,8 @@ export class NextFloorCard extends LitElement {
       .outside=${this._roomId === OUTSIDE ? outsideEntities(this.hass, b.floors) : null}
       .confirmEntities=${confirmEntities(this.hass, b.floors)}
       .phrases=${b.settings.announce_phrases ?? null}
+      .startFolded=${this._config?.room_panel === "folded"}
+      .factList=${this._config?.room_panel_facts ?? null}
       @close=${() => (this._roomId = null)}
     ></nf-room-panel>`;
   }

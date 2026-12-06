@@ -8,7 +8,7 @@ import { FURNITURE_ROLES, STOCK_ROLE_HEX, type FurnitureColors, type FurnitureRo
 import { OWN_LOOK_KEYS, THEMES, ownLookShown, type OwnLook } from "./themes.ts";
 
 const AUTO_LOOKS: [string, `theme_${(typeof THEMES)[number]}`][] = THEMES.map((th) => [th, `theme_${th}`]);
-import { CARD_CONTROLS, type CardConfig, type CardControl } from "./card-config.ts";
+import { CARD_CONTROLS, ROOM_FACTS, type CardConfig, type CardControl } from "./card-config.ts";
 import { checkbox, choice, DEFAULTS, flagOption, followOrForce, numberChoice, switchOption, textField, type FormContext } from "./card-editor/form.ts";
 import { editorStyles } from "./card-editor/styles.ts";
 import { awaitingLanguage, translate, type I18nKey } from "./i18n.ts";
@@ -336,6 +336,34 @@ export class NextFloorCardEditor extends LitElement {
   }
 
   /** Which kinds of markers show outside the opened room (off: the same as in the room). */
+  /** Room buttons and the room panel: on or off, and how compact they are on a phone (#278). */
+  private roomOptions(): TemplateResult {
+    const f = this.form;
+    const v = f.value;
+    const buttons = checkbox(f, !!v.room_buttons, "card_room_buttons", "card_room_buttons_hint", (on) => f.set("room_buttons", on));
+    const current = v.room_buttons ? checkbox(f, v.room_buttons === "current", "card_room_buttons_current", "card_room_buttons_current_hint", (on) => f.set("room_buttons", on ? "current" : true)) : nothing;
+    const panel = checkbox(f, v.room_panel !== false, "card_room_panel", "card_room_panel_hint", (on) => f.set("room_panel", on));
+    if (v.room_panel === false) return html`${buttons} ${current} ${panel}`;
+    const folded = checkbox(f, v.room_panel === "folded", "card_room_panel_folded", "card_room_panel_folded_hint", (on) => f.set("room_panel", on ? "folded" : true));
+    const chosen = v.room_panel_facts;
+    return html`${buttons} ${current} ${panel} ${folded}
+      ${checkbox(f, !!chosen, "card_room_panel_facts", "card_room_panel_facts_hint", (on) => f.set("room_panel_facts", on ? [...ROOM_FACTS] : undefined))}
+      ${chosen
+        ? html`<div class="sub">
+            ${ROOM_FACTS.map(
+              (id) => html`<label class="chip">
+                <input
+                  type="checkbox"
+                  .checked=${chosen.includes(id)}
+                  @change=${(e: Event) => f.set("room_panel_facts", (e.target as HTMLInputElement).checked ? ROOM_FACTS.filter((k) => k === id || chosen.includes(k)) : chosen.filter((k) => k !== id))}
+                />
+                ${f.t(`room_fact_${id}` as I18nKey)}
+              </label>`,
+            )}
+          </div>`
+        : nothing}`;
+  }
+
   private markersOutside(): TemplateResult {
     const f = this.form;
     const chosen = f.value.markers_outside;
@@ -364,11 +392,12 @@ export class NextFloorCardEditor extends LitElement {
     return html`<h3>${f.t("card_section_show")}</h3>
       <div class="grid">
         ${choice(f, "markers", "markers", [["none", "markers_none"], ["important", "markers_important"], ["all", "markers_all"]], v.markers)}
+        ${choice(f, "light_markers", "light_markers", [["auto", "card_room_double_tap_auto"], ["standard", "light_markers_standard"], ["compact", "light_markers_compact"], ["minimal", "light_markers_minimal"]], v.light_markers ?? "auto")}
         ${choice(f, "heatmap", "heatmap", [["none", "heat_off"], ["temperature", "heat_temperature"], ["humidity", "heat_humidity"], ["co2", "heat_co2"], ["mould", "heat_mould"], ["values", "heat_values"], ["wifi", "heat_wifi"]], v.heatmap)}
         ${followOrForce(f, "flows", "flows", v.flows)} ${followOrForce(f, "holograms", "holos", v.holograms)}
       </div>
       ${switchOption(f, "tap_in_room", "card_tap_in_room", "card_tap_in_room_hint")} ${choice(f, "room_double_tap", "room_double_tap", [["auto", "card_room_double_tap_auto"], ["area", "room_double_tap_area"], ["plan", "room_double_tap_plan"], ["off", "room_double_tap_off"]], v.room_double_tap)} ${this.markersOutside()} ${this.controlsSection()} ${this.floorThumbsToggle()} ${switchOption(f, "room_names", "card_room_names")} ${switchOption(f, "device_names", "card_device_names")} ${switchOption(f, "sun_shadows", "card_sun_shadows")} ${switchOption(f, "energy", "card_energy")}
-      ${switchOption(f, "room_buttons", "card_room_buttons", "card_room_buttons_hint")} ${switchOption(f, "room_panel", "card_room_panel", "card_room_panel_hint")} ${switchOption(f, "fullscreen_button", "card_fullscreen_button", "card_fullscreen_button_hint")}
+      ${this.roomOptions()} ${switchOption(f, "fullscreen_button", "card_fullscreen_button", "card_fullscreen_button_hint")}
       ${switchOption(f, "explode", "card_explode")} ${switchOption(f, "roof_fade", "card_roof_fade", "card_roof_fade_hint")} ${switchOption(f, "stats", "card_stats", "card_stats_hint")}`;
   }
 
