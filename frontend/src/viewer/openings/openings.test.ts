@@ -391,3 +391,20 @@ test("a door colour paints the frame and leaf of a room door, not its handles, a
   assert.ok(!painted(white.get("win")), "windows keep theirs");
   assert.ok(white.get("own")?.has(RED) && !white.get("own")?.has(WHITE), "a door's own colour wins");
 });
+
+test("the shutter box sits outside, inside above the opening, or built into the wall; the curtain moves in all three (#262)", () => {
+  const z = (g: Parameters<typeof positions>[0]) => positions(g).filter((_, i) => i % 3 === 2);
+  const bare = build({}, {}, 3);
+  const at = (box: Opening["shutter_box"], house: Opening["shutter_box"] = null) =>
+    buildOpeningParts(infosFor({ cover: "cover.k", shutter_box: box }), new Map([["o", { ...CLOSED, cover: 0.5 }]]), 3, -Infinity, null, house);
+  const [outside, inside, builtIn, plain] = [at("outside"), at("inside"), at("built_in"), at(null)];
+  assert.deepEqual(positions(plain.frames), positions(outside.frames), "no choice: the box outside as before");
+  assert.ok(Math.min(...z(outside.frames)) < Math.min(...z(bare.frames)), "outside: the box stands out of the facade");
+  assert.equal(Math.min(...z(inside.frames)), Math.min(...z(bare.frames)), "inside: nothing on the facade");
+  assert.ok(Math.max(...z(inside.frames)) > Math.max(...z(bare.frames)), "inside: the box stands into the room");
+  assert.deepEqual(positions(builtIn.frames), positions(bare.frames), "built in: no box at all");
+  assert.ok(positions(plain.blinds).length > 0, "the curtain is there");
+  for (const parts of [outside, inside, builtIn]) assert.deepEqual(positions(parts.blinds), positions(plain.blinds), "the curtain runs the same way");
+  assert.deepEqual(positions(at(null, "built_in").frames), positions(bare.frames), "the house default applies");
+  assert.deepEqual(positions(at("outside", "built_in").frames), positions(outside.frames), "the opening's own choice wins");
+});

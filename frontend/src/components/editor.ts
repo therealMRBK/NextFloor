@@ -28,6 +28,7 @@ import {
   type StartView,
   canLift,
   isFixed,
+  isFenceLine,
   step,
   type Direction,
   AUTO_STYLES,
@@ -100,7 +101,7 @@ import { RoofController } from "./editor/roof-controller.ts";
 import { importEnergyPrefs } from "./editor/ops/energy-import.ts";
 import { newEnergyDevice } from "./editor/ops/energy-devices.ts";
 import { EditHistory } from "./editor/history.ts";
-import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, type WallSide, newFurniture, newOutdoorArea, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
+import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, type WallSide, newFurniture, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type NudgeTarget } from "./editor/ops/nudge.ts";
 import { areaChoice, copyOfRoom, cornerMoved, evenCeilingLights, newRoom, rectangleAfter, removeCorner, removeRoom, type RectField } from "./editor/ops/rooms.ts";
 import { translate as moveScope, turnQuarterClockwise, type Scope } from "./editor/ops/transform.ts";
@@ -139,10 +140,10 @@ interface Press {
 type Gesture = Drag | typeof NO_GESTURE;
 const NO_GESTURE = "handled";
 
-type Tool = "select" | "rect" | "polygon" | "measure" | "opening" | "furniture" | "outdoor" | "hole" | "stairs" | "wall" | "roof" | "energy";
+type Tool = "select" | "rect" | "polygon" | "measure" | "opening" | "furniture" | "outdoor" | "fence" | "hole" | "stairs" | "wall" | "roof" | "energy";
 
 /** The tools of the toolbar, in order (a phone gets them as one dropdown). */
-const TOOLS: Tool[] = ["select", "rect", "polygon", "wall", "opening", "furniture", "stairs", "outdoor", "hole", "roof", "energy"];
+const TOOLS: Tool[] = ["select", "rect", "polygon", "wall", "opening", "furniture", "stairs", "outdoor", "fence", "hole", "roof", "energy"];
 
 type Drag =
   | { kind: "pan"; last: [number, number] }
@@ -164,7 +165,7 @@ type Drag =
   | { kind: "bgmove"; start: Vec2; bx: number; bz: number; base: Building; moved: boolean }
   | { kind: "bgscale"; base: Building; moved: boolean }
   | { kind: "bgrotate"; base: Building; moved: boolean; start: number; rot: number }
-  | { kind: "freewall"; start: Vec2; end: Vec2 }
+  | { kind: "freewall"; start: Vec2; end: Vec2; fence?: boolean }
   | { kind: "wallmove"; id: string; end: "a" | "b" | null; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "outdoor"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "tap"; startScreen: [number, number]; last: [number, number]; panning: boolean };
@@ -1402,9 +1403,10 @@ export class NfEditor extends LitElement {
   }
 
   private pressWallTool(press: Press): Gesture | undefined {
-    if (this._tool !== "wall") return undefined;
+    if (this._tool !== "wall" && this._tool !== "fence") return undefined;
     const start = this.snap(press.world, undefined, press.fine);
-    return { kind: "freewall", start, end: start };
+    // a fence line (#268) is drawn like a free wall
+    return { kind: "freewall", start, end: start, fence: this._tool === "fence" };
   }
 
   /** The roof and energy tools: roof sections and their handles, solar fields, roof windows and energy devices. */
@@ -1573,6 +1575,13 @@ export class NfEditor extends LitElement {
     if (nearWall) {
       this.selectItem("wall", nearWall);
       return this.moves(press, { kind: "wallmove", id: nearWall, end: null, start: world, startScreen: local, base, moved: false });
+    }
+    // a fence line has no surface to press: it is found by its line, like a free wall (#268)
+    const fenceLines = (this.floor?.outdoor ?? []).filter(isFenceLine).map((o) => ({ id: o.id, a: o.points[0], b: o.points[1] }));
+    const nearFence = freeWallNear(fenceLines, local, (p) => this.toScreen(p), 9);
+    if (nearFence) {
+      this.selectItem("outdoor", nearFence);
+      return this.moves(press, { kind: "outdoor", id: nearFence, start: world, startScreen: local, base, moved: false });
     }
     const outdoor = find("[data-outdoor]", "data-outdoor");
     if (outdoor && !target.closest("[data-room]") && !this.roomAt(world)) {
@@ -2019,7 +2028,10 @@ export class NfEditor extends LitElement {
     const local = this.localPoint(e);
     switch (drag.kind) {
       case "freewall": {
-        if (Math.hypot(drag.end[0] - drag.start[0], drag.end[1] - drag.start[1]) >= 0.2) this.addFreeWall(drag.start, drag.end);
+        if (Math.hypot(drag.end[0] - drag.start[0], drag.end[1] - drag.start[1]) >= 0.2) {
+          if (drag.fence) this.addFenceLine(drag.start, drag.end);
+          else this.addFreeWall(drag.start, drag.end);
+        }
         this._guides = {};
         break;
       }
@@ -2565,6 +2577,14 @@ export class NfEditor extends LitElement {
     this.change((_, floor) => floor.outdoor.push(area));
     this.selectItem("outdoor", area.id);
     this._tool = "select";
+  }
+
+  /** A fence line (#268); the tool stays, so the next stretch of fence can be drawn right away, as with walls. */
+  private addFenceLine(a: Vec2, b: Vec2): void {
+    if (!this.floor) return;
+    const fence = newFenceLine(a, b);
+    this.change((_, floor) => floor.outdoor.push(fence));
+    this.selectItem("outdoor", fence.id);
   }
 
   private duplicateOutdoor(): void {

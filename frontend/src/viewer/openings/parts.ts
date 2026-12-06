@@ -2,7 +2,7 @@
 // sensors), window sills, door frames, blind boxes and blind slats. They are rebuilt as merged geometry whenever a state
 // changes (and during the short open/close animation), so all windows of a floor stay three draw calls: frames, glass and blinds.
 
-import { openingStyle, type Vec2 } from "../../model.ts";
+import { openingStyle, type Opening, type Vec2 } from "../../model.ts";
 import type { OpeningInfo } from "../build.ts";
 import { paintCode } from "../build/solids.ts";
 import { GeoBuffer } from "../geo.ts";
@@ -28,7 +28,7 @@ export function openingSlots(infos: readonly OpeningInfo[], previous: ReadonlyMa
   return slots;
 }
 
-export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number, ground = -Infinity, doorColor: string | null = null): OpeningParts {
+export function buildOpeningParts(infos: readonly OpeningInfo[], states: ReadonlyMap<string, OpeningState>, cut: number, ground = -Infinity, doorColor: string | null = null, shutterBox: Opening["shutter_box"] = null): OpeningParts {
   // frames carry tile.y for a door colour (#264)
   const frames = new GeoBuffer(false, true);
   const glass = new GeoBuffer();
@@ -119,7 +119,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     // a cellar window below the ground gets its light well
     if (needsLightWell(ctx, ground)) lightWell(ctx, ground);
     // a garage door's cover moves the door itself; it has no blind in front of it (#85)
-    if (type !== "garage") blind(ctx);
+    if (type !== "garage") blind(ctx, info.opening.shutter_box ?? shutterBox ?? "outside");
     // picking returns the id the model knows, not a piece id
     const id = paneOf(info);
     frameTris.push({ id, start: starts.frames, end: frames.count });

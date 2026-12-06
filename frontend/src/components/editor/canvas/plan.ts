@@ -3,7 +3,7 @@
 
 import { nothing, svg, type TemplateResult } from "lit";
 import type { I18nKey } from "../../../i18n.ts";
-import { bounds, centroid, isFixed, polygonArea, roomsReachingUp, type Floor, type FreeWall, type OutdoorArea, type Room, type Vec2 } from "../../../model.ts";
+import { bounds, centroid, isFenceLine, isFixed, polygonArea, roomsReachingUp, type Floor, type FreeWall, type OutdoorArea, type Room, type Vec2 } from "../../../model.ts";
 import type { Wall } from "../../../geometry/walls.ts";
 import { edgePlus, pointsAttribute, type CanvasContext } from "./context.ts";
 import { formatArea, formatLength } from "../../../units.ts";
@@ -67,7 +67,7 @@ export function outdoorLayer(ctx: CanvasContext, floor: Floor, selectedId: strin
     const box = bounds(area.points);
     const labelled = Math.min(box.x1 - box.x0, box.z1 - box.z0) * ctx.scale > 40;
     return svg`<g data-outdoor=${area.id} class=${`nf-out nf-out-${area.type}${area.id === selectedId ? " nf-out-sel" : ""}`}>
-      <polygon points=${pointsAttribute(ctx, area.points)} />
+      ${isFenceLine(area) ? svg`<polyline class="nf-out-line" points=${pointsAttribute(ctx, area.points)} />` : svg`<polygon points=${pointsAttribute(ctx, area.points)} />`}
       ${labelled ? svg`<text x=${cx} y=${cy + 4}>${ctx.host.t(`out_${area.type}` as I18nKey)}</text>` : nothing}
     </g>`;
   };
@@ -79,6 +79,8 @@ export function outdoorHandlesLayer(ctx: CanvasContext, area: OutdoorArea | unde
   const { host } = ctx;
   if (!area || !host.admin || tool !== "select" || host.doc.settings.lock_plan) return nothing;
   const pts = area.points;
+  // a fence line keeps its two ends: no corners to add (another stretch is drawn as a line of its own)
+  if (isFenceLine(area)) return svg`${pts.map((p, i) => svg`<g class="nf-vertex" data-out-vertex=${`${area.id}:${i}`}>${gripAt(...ctx.toScreen(p))}</g>`)}`;
   return svg`${pts.map((p, i) => edgePlus(ctx, p, pts[(i + 1) % pts.length], "out", area.id, i))}${pts.map((p, i) => svg`<g class="nf-vertex" data-out-vertex=${`${area.id}:${i}`}>${gripAt(...ctx.toScreen(p))}</g>`)}`;
 }
 

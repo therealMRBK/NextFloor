@@ -36,7 +36,7 @@ Furniture such as a TV, a fridge or a washer finds its entity in the same area b
 
 ## Blinds
 
-A window's *Kind of blind* is a roller shutter outside, a venetian blind whose slats follow the tilt, or a roller blind inside.
+A window's *Kind of blind* is a roller shutter outside, a venetian blind whose slats follow the tilt, or a roller blind inside. *Shutter box* says where the box of an outside blind sits: outside on the facade, inside above the opening, or built into the wall (no box to see, the shutter still runs down from the top of the opening). *Settings → Shutter boxes in the house* sets this for every opening that does not choose its own.
 
 - *Second blind* covers the right half of a wide window.
 - *Favourite position "My"* adds a **My** button to the blind's quick menu (for example Somfy).

@@ -4,6 +4,13 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.4]
+
+### Added
+
+- **Shutter box inside or built into the wall** (thanks @Pixeladler, #262): a window or door with a blind has *Shutter box* in its form: *Outside on the facade* (as before), *Inside above the opening* (the box sits on the room side of the wall) or *Built into the wall (hidden)* (no box to see; the shutter still runs down from the top of the opening). *Settings → Shutter boxes in the house* sets this for all openings that do not choose their own. Plans without a choice look as before.
+- **Fence lines** (thanks @tichris0, #268): the editor has a *Fence* tool that draws a single straight piece of fence the way the wall tool draws a wall, without closing a plot around it. A fence along one side, between two gates or down the middle of a U-shaped driveway is now a few lines. A fence line can be moved, its ends dragged, and its height and gates (garden, double or sliding gate, opened by an entity or a contact) set in the form; in 3D it looks like the existing outdoor fences, which stay as they are.
+
 ## [0.36.3]
 
 ### Added

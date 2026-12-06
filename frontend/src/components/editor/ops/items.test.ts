@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { box, floorWith, opening } from "../../../entities/fixtures.ts";
 import type { Building, Furniture, Placement } from "../../../model.ts";
-import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
+import { isFenceLine } from "../../../model.ts";
+import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type Nudge } from "./nudge.ts";
 
 const sofa = (extra: Partial<Furniture> = {}): Furniture => ({ id: "s", type: "sofa", x: 1, z: 1, rotation: 0, w: 2, d: 0.9, h: 0.8, variant: null, ...extra });
@@ -31,6 +32,12 @@ test("a floor opening is the drawn rectangle, and an outdoor area its outline; c
   assert.equal(area.type, "lawn");
   assert.equal(area.points[2][1], 1.235);
   assert.deepEqual(copyOfOutdoorArea(area).points[0], [0.5, 0.5]);
+});
+
+test("a fence line is a fence of two points (#268)", () => {
+  const fence = newFenceLine([0, 0], [3.21234, 0]);
+  assert.deepEqual([fence.type, fence.points], ["fence", [[0, 0], [3.212, 0]]]);
+  assert.ok(isFenceLine(fence) && !isFenceLine(newOutdoorArea([[0, 0], [1, 0], [1, 1]])));
 });
 
 test("new furniture has its type's size, and stairs reach to the floor above", () => {

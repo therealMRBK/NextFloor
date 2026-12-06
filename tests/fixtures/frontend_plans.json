@@ -1829,6 +1829,31 @@
       ],
       "height": 2.3,
       "bracing": true
+     },
+     {
+      "id": "fence_line",
+      "type": "fence",
+      "points": [
+       [
+        22,
+        6
+       ],
+       [
+        28,
+        6
+       ]
+      ],
+      "height": 1.4,
+      "gates": [
+       {
+        "id": "fence_line_gate",
+        "edge": 0,
+        "offset": 3,
+        "width": 1.2,
+        "kind": "single",
+        "contact": "binary_sensor.gartentor"
+       }
+      ]
      }
     ],
     "ha_floor": null

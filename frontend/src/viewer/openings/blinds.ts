@@ -4,6 +4,7 @@
 
 import { Color } from "three";
 import { ALWAYS } from "../geo.ts";
+import type { Opening } from "../../model.ts";
 import type { Ctx } from "./context.ts";
 import { BLIND_BOX, FRAME_TOP } from "./palette.ts";
 import { panel, splitBox } from "./primitives.ts";
@@ -16,16 +17,18 @@ const FABRIC = 0xefe7d8;
 const SLAT_STEP = 0.08;
 const SLAT_DEPTH = 0.085;
 
-export function blind(c: Ctx): void {
+export function blind(c: Ctx, box: NonNullable<Opening["shutter_box"]> = "outside"): void {
   const { info, state, frame, fold } = c;
   if (state.cover === null) return;
   const [W, S, T] = [info.width, info.sill, info.top];
   const kind = info.opening.blind ?? "roller";
   const outside = -info.faceOut;
   const inside = info.faceRoom;
-  // the cassette above the opening: a big box outside, a slim one on the room side for an inside blind
+  // the cassette above the opening: a slim one on the room side for an inside blind; an outside blind's box on the facade,
+  // on the room side above the opening, or hidden in the wall (#262)
   if (kind === "inside" || kind === "venetian_inside") splitBox(c.frames, frame, { x0: -0.03, x1: W + 0.03, n0: inside, n1: inside + 0.07, y0: T - 0.02, y1: T + 0.07 }, new Color(0xf2f2f2), new Color(0xf7f7f7), fold);
-  else splitBox(c.frames, frame, { x0: -0.05, x1: W + 0.05, n0: outside - 0.15, n1: outside, y0: T, y1: T + 0.2 }, new Color(BLIND_BOX), new Color(FRAME_TOP), fold);
+  else if (box === "inside") splitBox(c.frames, frame, { x0: -0.05, x1: W + 0.05, n0: inside, n1: inside + 0.12, y0: T, y1: T + 0.25 }, new Color(0xf2f2f2), new Color(0xf7f7f7), fold);
+  else if (box === "outside") splitBox(c.frames, frame, { x0: -0.05, x1: W + 0.05, n0: outside - 0.15, n1: outside, y0: T, y1: T + 0.2 }, new Color(BLIND_BOX), new Color(FRAME_TOP), fold);
   const halves: [number, number, number][] = state.cover2 != null ? [[0, W / 2, state.cover], [W / 2, W, state.cover2]] : [[0, W, state.cover]];
   for (const [x0, x1, cover] of halves) {
     const closed = Math.min(1, Math.max(0, cover));

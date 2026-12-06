@@ -22,6 +22,10 @@ An area can be linked to a Home Assistant **Area**: its devices join Outside, an
 
 A fence can have **gates**: garden gate, double gate or sliding gate. Each gate sits at a position along the fence and takes an entity or contact; in 3D it opens when that entity is open or on.
 
+### Fence lines
+
+The **Fence** tool draws a single straight piece of fence, like the wall tool draws a wall: drag from one end to the other (Shift keeps it straight, Alt places it without snapping). It does not need a closed plot, so a fence along one side, between two gates or in the middle of a U-shaped driveway is a few lines. Select a fence line to drag it or its two ends, set its height and add gates in the form; it looks like the fence of an outdoor area in 3D.
+
 ### Opacity
 
 *Opacity (%)* in an area's form makes it see-through, from 100 (solid) down to 10. That way a driveway or a lawn no longer hides the cellar in the stacked view, and the outline keeps it recognisable. The value is saved with the plan.

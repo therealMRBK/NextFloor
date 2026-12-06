@@ -993,6 +993,16 @@ export const editorStyles = css`
   .nf-out-terrace polygon {
     fill: rgba(150, 130, 255, 0.12);
   }
+  .nf-out .nf-out-line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--nf-soft) 70%, transparent);
+    stroke-width: 3;
+    stroke-dasharray: 8 3;
+    cursor: grab;
+  }
+  .nf-out-sel .nf-out-line {
+    stroke: var(--nf-accent);
+  }
   .nf-free-wall {
     cursor: grab;
   }

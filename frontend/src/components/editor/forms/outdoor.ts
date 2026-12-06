@@ -2,7 +2,7 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { formatNumber, type I18nKey } from "../../../i18n.ts";
-import { bounds, cutsOut, isAxisRect, uid, type FenceGate, type FreeWall, OUTDOOR_TOP, OUTDOOR_TYPES, outdoorStanding, SLOPE_DIRS, type Direction, type OutdoorArea, type OutdoorType, type SlopeDir, type Vec2 } from "../../../model.ts";
+import { bounds, cutsOut, isAxisRect, isFenceLine, uid, type FenceGate, type FreeWall, OUTDOOR_TOP, OUTDOOR_TYPES, outdoorStanding, SLOPE_DIRS, type Direction, type OutdoorArea, type OutdoorType, type SlopeDir, type Vec2 } from "../../../model.ts";
 import { checkField, entityField, hint, numberField, selectField, toThousandths } from "../fields.ts";
 import { entityOptions } from "../entities.ts";
 import type { EditorHost } from "../host.ts";
@@ -26,10 +26,12 @@ export function renderOutdoorForm(host: EditorHost, area: OutdoorArea, actions: 
   const box = bounds(area.points);
   const types = OUTDOOR_TYPES.map((type): [OutdoorType, string] => [type, t(`out_${type}` as I18nKey)]);
   const slopeDirs = SLOPE_DIRS.map((d): [SlopeDir, string] => [d, t(`slope_${d.replace("-", "n")}` as I18nKey)]);
+  // a fence line (#268) stays a fence: two points make no lawn, and it is always open
+  const line = isFenceLine(area);
   return html`<section>
-    <div class="nf-h3row"><h3>${t("outdoor")}</h3>${actions.lockButton}</div>
+    <div class="nf-h3row"><h3>${t(line ? "tool_fence" : "outdoor")}</h3>${actions.lockButton}</div>
     <div class="nf-form">
-      ${selectField(host, t("outdoor_type"), area.type, types, (type) => set({ type }), { wide: true })}
+      ${line ? nothing : selectField(host, t("outdoor_type"), area.type, types, (type) => set({ type }), { wide: true })}
       ${selectField(host, t("area"), area.area_id ?? "", [["", t("no_area")], ...Object.values(host.hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name)).map((a): [string, string] => [a.area_id, a.name])], (id) => set({ area_id: id || null }), { wide: true, title: t("outdoor_area_hint") })}
       ${area.type === "pool" || area.type === "wild" || area.type === "bed"
         ? html`${entityField(host, t("pool_temp"), area.temp_entity ?? null, undefined, entityOptions(host.hass, (id) => id.startsWith("sensor.") && host.hass?.states[id]?.attributes.device_class === "temperature"), (v) => set({ temp_entity: v && v !== "none" ? v : null }))}
@@ -48,9 +50,9 @@ export function renderOutdoorForm(host: EditorHost, area: OutdoorArea, actions: 
         : nothing}
       ${numberField(host, t("outdoor_opacity"), Math.round((area.opacity ?? 1) * 100), (v) => set({ opacity: v >= 100 || !(v > 0) ? null : Math.max(10, Math.min(95, v)) / 100 }), 5, 10)}
       ${checkField(host, t("outdoor_outline"), area.outline !== false, (on) => set({ outline: on ? undefined : false }), { title: t("outdoor_outline_hint") })}
-      ${area.type === "fence" || area.type === "pergola" ? checkField(host, t("outdoor_open"), !!area.open, (on) => set({ open: on || undefined }), { title: t("outdoor_open_hint") }) : nothing}
+      ${(area.type === "fence" && !line) || area.type === "pergola" ? checkField(host, t("outdoor_open"), !!area.open, (on) => set({ open: on || undefined }), { title: t("outdoor_open_hint") }) : nothing}
       ${area.type === "pergola" ? checkField(host, t("outdoor_bracing"), !!area.bracing, (on) => set({ bracing: on || undefined })) : nothing}
-      ${checkField(host, t("outdoor_cut"), cutsOut(area), (on) => set({ cut: on === (area.type === "pool") ? undefined : on }), { title: t("outdoor_cut_hint") })}
+      ${line ? nothing : checkField(host, t("outdoor_cut"), cutsOut(area), (on) => set({ cut: on === (area.type === "pool") ? undefined : on }), { title: t("outdoor_cut_hint") })}
     </div>
     ${area.type === "fence" ? fenceGates(host, area, set) : nothing}
     ${host.admin
@@ -65,9 +67,9 @@ export function renderOutdoorForm(host: EditorHost, area: OutdoorArea, actions: 
               </div>`,
             )}
           </details>
-          ${hint(t("outdoor_corners_hint"))}`
+          ${line ? nothing : hint(t("outdoor_corners_hint"))}`
       : nothing}
-    ${area.slope ? hint(t("outdoor_slope_hint")) : nothing} ${hint(t("outdoor_hint"))}
+    ${area.slope ? hint(t("outdoor_slope_hint")) : nothing} ${hint(t(line ? "hint_fence" : "outdoor_hint"))}
     ${host.admin
       ? html`<div class="nf-actions"><button class="nf-btn" @click=${() => actions.duplicate()}>${t("duplicate")}</button><button class="nf-btn nf-danger" @click=${() => actions.remove()}>${t("delete")}</button></div>`
       : nothing}
@@ -79,6 +81,7 @@ function fenceGates(host: EditorHost, area: OutdoorArea, set: (patch: Partial<Ou
   const t = host.t;
   const gates = area.gates ?? [];
   const store = (next: FenceGate[]) => set({ gates: next.length ? next : undefined });
+  const line = isFenceLine(area);
   const edges = area.points.map((_, i): [string, string] => [String(i), `${i + 1} → ${((i + 1) % area.points.length) + 1}`]);
   const edgeLength = (i: number) => {
     const [a, b] = [area.points[i], area.points[(i + 1) % area.points.length]];
@@ -96,7 +99,7 @@ function fenceGates(host: EditorHost, area: OutdoorArea, set: (patch: Partial<Ou
   return html`<h4 class="nf-lib-head">${t("fence_gates")}</h4>
     ${gates.map(
       (g, i) => html`<div class="nf-form">
-        ${selectField(host, t("gate_edge"), String(g.edge), edges, (v) => patch(i, { edge: Number(v) }))}
+        ${line ? nothing : selectField(host, t("gate_edge"), String(g.edge), edges, (v) => patch(i, { edge: Number(v) }))}
         ${selectField(host, t("gate_kind"), g.kind, kinds, (kind) => patch(i, { kind: kind as FenceGate["kind"], width: kind === "single" && g.width > 1.6 ? 1 : g.width }))}
         ${numberField(host, t("gate_offset"), g.offset, (v) => patch(i, { offset: Math.max(0, Math.min(edgeLength(g.edge), toThousandths(v))) }), 0.05, 0)}
         ${numberField(host, t("gate_width"), g.width, (v) => patch(i, { width: Math.max(0.3, Math.min(12, toThousandths(v))) }), 0.05, 0.3)}

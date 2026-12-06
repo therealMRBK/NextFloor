@@ -5,7 +5,7 @@
 // patches cut out of it.
 
 import { Color } from "three";
-import { bounds, cutsOut, groundLevel, isAxisRect, OUTDOOR_TOP, outdoorDrop, outdoorStanding, pointInPolygon, type Floor, type OutdoorArea, type Vec2 } from "../../model.ts";
+import { bounds, cutsOut, groundLevel, isAxisRect, isFenceLine, OUTDOOR_TOP, outdoorDrop, outdoorStanding, pointInPolygon, type Floor, type OutdoorArea, type Vec2 } from "../../model.ts";
 import { ALWAYS, pushPrism, shade, triangulate, type GeoBuffer, type LineBuffer } from "../geo.ts";
 import { counterClockwise, pushBeam, pushPost } from "./beams.ts";
 import { gateLayout, gatesOnEdge } from "./gates.ts";
@@ -194,7 +194,8 @@ export function pushOutdoor(buf: GeoBuffer, lines: LineBuffer, floor: Floor, gho
   const ground = groundLevel(floor);
   const areas = floor.outdoor ?? [];
   areas.forEach((area, index) => {
-    if (area.points.length < 3) return;
+    // a fence line (#268) has two points; every other area needs a surface
+    if (area.points.length < (area.type === "fence" ? 2 : 3)) return;
     // an area may sit above or below the ground (a driveway down to a lower garage) and fall along one direction
     const base = ground + (area.offset ?? 0);
     const look = LOOKS[area.type];
@@ -217,7 +218,8 @@ export function pushOutdoor(buf: GeoBuffer, lines: LineBuffer, floor: Floor, gho
       look,
       edge: shade(look.edge, look.edgeAlpha),
       // fences and pergolas may leave their closing edge out (leaning against the house)
-      openEdge: area.open && (area.type === "fence" || area.type === "pergola") ? poly.length - 1 : -1,
+      // (a fence line is always open: its second edge would run back along the first)
+      openEdge: (area.open && (area.type === "fence" || area.type === "pergola")) || isFenceLine(area) ? poly.length - 1 : -1,
     };
     if (area.type === "pool") buildPool(context);
     else if (area.type === "fence") buildFence(context);

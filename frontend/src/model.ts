@@ -169,6 +169,8 @@ export interface Opening {
   cover2?: string | null;
   /** The kind of blind: a roller shutter outside (null, default), a venetian blind (Raffstore) outside with slats, a roller blind inside, or a venetian blind inside the room (slats on the room side). */
   blind?: "roller" | "venetian" | "inside" | "venetian_inside" | null;
+  /** Where the box of an outside blind sits: outside on the facade, inside above the opening, or built into the wall (null = the house's choice, else outside) (#262). */
+  shutter_box?: "outside" | "inside" | "built_in" | null;
   /** The favourite position of the blind (%, open = 100) – Somfy's "My": a button in its menu moves it there. */
   my_position?: number | null;
   contact: EntityRef;
@@ -813,6 +815,8 @@ export interface BuildingSettings {
   wall_paint_inside?: string | null;
   /** Colour of the room doors and their frames in the realistic look ("#rrggbb"; null = the look's own) (#264). */
   door_color?: string | null;
+  /** Where the boxes of outside blinds sit when an opening does not say (null = outside) (#262). */
+  shutter_box?: Opening["shutter_box"];
   /** Material of the walls in realistic / natural looks: outside, and inside where a room has no material of its own. */
   wall_material_outside?: string | null;
   wall_material_inside?: string | null;
@@ -1119,6 +1123,9 @@ export interface FenceGate {
 
 /** Whether an area leaves a hole in the areas around it: set by hand, and on by default for a pool. */
 export const cutsOut = (a: OutdoorArea): boolean => a.cut ?? a.type === "pool";
+
+/** A fence drawn as one line like a free wall (#268): a fence of two points, always open (no edge back to the start). */
+export const isFenceLine = (a: Pick<OutdoorArea, "type" | "points">): boolean => a.type === "fence" && a.points.length === 2;
 
 /** Energy flow: meter position and power sensors (W). Grid positive = import, battery positive = discharging. */
 export interface EnergySettings {

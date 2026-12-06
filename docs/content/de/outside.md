@@ -22,6 +22,10 @@ Eine Fläche kann einem Home-Assistant-**Bereich** zugeordnet werden: Seine Ger�
 
 Ein Zaun kann **Tore** haben: Gartentor, Doppeltor oder Schiebetor. Jedes Tor sitzt an einer Position am Zaun und nimmt eine Entität oder einen Kontakt; in 3D öffnet es sich, wenn diese Entität offen oder an ist.
 
+### Zaunlinien
+
+Das Werkzeug **Zaun** zeichnet ein einzelnes gerades Zaunstück, so wie das Wand-Werkzeug eine Wand: vom einen Ende zum anderen ziehen (Umschalt hält es gerade, Alt setzt es ohne Fangen). Es braucht kein geschlossenes Grundstück, ein Zaun an nur einer Seite, zwischen zwei Toren oder in der Mitte einer U-förmigen Einfahrt sind also ein paar Linien. Eine Zaunlinie auswählen, um sie oder ihre beiden Enden zu ziehen, im Formular die Höhe setzen und Tore hinzufügen; in 3D sieht sie aus wie der Zaun einer Außenfläche.
+
 ### Deckkraft
 
 *Deckkraft (%)* im Formular einer Fläche macht sie durchsichtig, von 100 (undurchsichtig) bis 10. So verdeckt eine Einfahrt oder ein Rasen in der gestapelten Ansicht nicht mehr den Keller, und der Umriss lässt die Fläche erkennbar. Der Wert wird mit dem Plan gespeichert.
