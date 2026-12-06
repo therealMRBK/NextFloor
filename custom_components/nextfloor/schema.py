@@ -7,6 +7,7 @@ so saving keeps working after a frontend update until Home Assistant restarts wi
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import voluptuous as vol
 
@@ -210,6 +211,8 @@ OPENING_SCHEMA = vol.Schema(
         # a second blind (the right half of a wide window), the kind of blind and its favourite position (Somfy "My", %)
         vol.Optional("cover2"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Optional("blind"): vol.Any(None, vol.In(["roller", "venetian", "inside", "venetian_inside"])),
+        # where an outside blind's box sits (None = the building's choice, #262)
+        vol.Optional("shutter_box"): vol.Any(None, vol.In(["outside", "inside", "built_in"])),
         vol.Optional("my_position"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=100))),
         vol.Optional("contact", default=None): _ENTITY_REF,
         vol.Optional("tilt", default=None): _ENTITY_REF,
@@ -577,11 +580,12 @@ FENCE_GATE_SCHEMA = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
-OUTDOOR_SCHEMA = vol.Schema(
+_OUTDOOR_FIELDS = vol.Schema(
     {
         vol.Required("id"): _ID,
         vol.Required("type"): vol.In(OUTDOOR_TYPES),
-        vol.Required("points"): vol.All([_POINT], vol.Length(min=3, max=MAX_POINTS)),
+        # a fence line (#268) has two points; every other area at least three (checked below)
+        vol.Required("points"): vol.All([_POINT], vol.Length(min=2, max=MAX_POINTS)),
         # hedges and fences: their height (None = default); outline False hides the neon line
         vol.Optional("height", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=6))),
         vol.Optional("outline", default=True): bool,
@@ -607,6 +611,16 @@ OUTDOOR_SCHEMA = vol.Schema(
     },
     extra=vol.ALLOW_EXTRA,
 )
+
+
+def _surface_or_fence_line(area: dict[str, Any]) -> dict[str, Any]:
+    """Only a fence may be a line of two points (#268); every other area needs a surface."""
+    if len(area["points"]) < 3 and area["type"] != "fence":
+        raise vol.Invalid("an outdoor area needs at least three points", path=["points"])
+    return area
+
+
+OUTDOOR_SCHEMA = vol.All(_OUTDOOR_FIELDS, _surface_or_fence_line)
 
 _COORD = vol.All(vol.Coerce(float), vol.Range(min=-1000, max=1000))
 _HEIGHT = vol.All(vol.Coerce(float), vol.Range(min=-50, max=600))
@@ -886,6 +900,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("wall_material_inside", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         # colour of the room doors and their frames in the realistic look (None = the look's own, #264)
         vol.Optional("door_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        # where the boxes of outside blinds sit when an opening does not say (None = outside, #262)
+        vol.Optional("shutter_box"): vol.Any(None, vol.In(["outside", "inside", "built_in"])),
         vol.Optional("weather_animations", default=True): bool,
         vol.Optional("weather_preview", default=None): vol.Any(
             None, vol.In(["snowy", "rainy", "pouring", "lightning-rainy", "fog"])

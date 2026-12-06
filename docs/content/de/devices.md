@@ -36,7 +36,7 @@ Möbel wie Fernseher, Kühlschrank oder Waschmaschine finden ihre Entity im selb
 
 ## Rollläden
 
-*Art des Behangs* eines Fensters ist Rollladen außen, Raffstore (die Lamellen folgen der Neigung) oder Rollo innen.
+*Art des Behangs* eines Fensters ist Rollladen außen, Raffstore (die Lamellen folgen der Neigung) oder Rollo innen. *Rollladenkasten* legt fest, wo der Kasten eines außen laufenden Behangs sitzt: außen vor der Fassade, innen über der Öffnung oder in der Wand (kein Kasten sichtbar, der Panzer läuft trotzdem von der Oberkante der Öffnung herunter). *Einstellungen → Rollladenkästen im Haus* gilt für jede Öffnung ohne eigene Wahl.
 
 - *Zweiter Rollladen* deckt die rechte Hälfte eines breiten Fensters.
 - *Lieblingsposition „My“* setzt einen **My**-Knopf ins Schnellmenü des Rollladens (zum Beispiel Somfy).

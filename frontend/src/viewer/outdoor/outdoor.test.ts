@@ -137,6 +137,17 @@ test("a gate cuts a gap into a fence: no rail across it, gate posts at its ends,
   assert.ok(Math.max(...zs) > 1.0, "it swings into the plot");
 });
 
+test("a fence line (two points, #268) stands like an open fence: a post at each end, and a gate in its one edge", () => {
+  const line = build(area("fence", [[0, 0], [6, 0]]));
+  assert.ok(line.buf.count > 0, "posts along the line");
+  assert.equal(line.lines.p.length / 6, 2, "two rails along the one edge, none back to the start");
+  const xs = line.buf.p.filter((_, i) => i % 3 === 0);
+  assert.ok(Math.max(...xs) > 5.9 && Math.min(...xs) < 0.1, "a post at both ends");
+  const gated = build(area("fence", [[0, 0], [6, 0]], { gates: [{ id: "g", edge: 0, offset: 3, width: 1.2, kind: "double", open: false }] }));
+  assert.ok(gated.buf.count > line.buf.count, "gate posts and leaves");
+  assert.equal(gated.lines.p.length / 6, 6, "the two rails in two parts each, plus a brace on each leaf");
+});
+
 test("a see-through area goes into a buffer of its own per opacity, the outline stays in the lines", () => {
   const solid = new GeoBuffer();
   const lines = new LineBuffer();

@@ -278,6 +278,19 @@ def test_outdoor_area_opacity() -> None:
             OUTDOOR_SCHEMA({**base, "opacity": bad})
 
 
+def test_a_fence_line_has_two_points_other_areas_three() -> None:
+    """A linear fence (#268) is a fence of two points; any other area still needs a surface."""
+    from custom_components.nextfloor.schema import OUTDOOR_SCHEMA
+
+    gate = {"id": "g", "edge": 0, "offset": 2, "width": 1, "kind": "single"}
+    line = {"id": "f", "type": "fence", "points": [[0, 0], [4, 0]], "gates": [gate]}
+    assert len(OUTDOOR_SCHEMA(line)["points"]) == 2
+    with pytest.raises(vol.Invalid):
+        OUTDOOR_SCHEMA({**line, "type": "lawn"})
+    with pytest.raises(vol.Invalid):
+        OUTDOOR_SCHEMA({**line, "points": [[0, 0]]})
+
+
 def test_a_device_takes_up_to_six_named_temperatures() -> None:
     """A boiler's flow and return on its pin (#118)."""
     base = {"id": "k", "type": "inverter", "x": 1, "z": 1, "rotation": 0, "w": 0.5, "d": 0.2, "h": 0.8, "variant": None}

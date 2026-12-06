@@ -87,6 +87,9 @@ export function removeOutdoorCorner(area: OutdoorArea, index: number): boolean {
   return true;
 }
 
+/** A fence line from a to b (#268): an outdoor fence of two points, drawn with the fence tool like a free wall. */
+export const newFenceLine = (a: Vec2, b: Vec2): OutdoorArea => ({ ...newOutdoorArea([a, b]), type: "fence" });
+
 export const copyOfOutdoorArea = (area: OutdoorArea): OutdoorArea => ({ ...area, id: uid("outdoor"), points: area.points.map(([x, z]) => [thousandths(x + 0.5), thousandths(z + 0.5)]) });
 
 // furniture

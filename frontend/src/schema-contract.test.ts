@@ -4,7 +4,7 @@
 // After a change that is meant to alter what the editor writes: UPDATE_FIXTURES=1 npm test
 
 import assert from "node:assert/strict";
-import { newFreeWall, wallOnSide } from "./components/editor/ops/items.ts";
+import { newFenceLine, newFreeWall, wallOnSide } from "./components/editor/ops/items.ts";
 import { applyWallJoins, wallJoins } from "./geometry/wall-joins.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
@@ -32,6 +32,8 @@ function plans() {
   ground.furniture.push({ id: "desk-live", type: "desk", x: 1, z: 1, rotation: 0, w: 1.4, d: 0.7, h: 0.75, variant: null, height_entity: "sensor.desk_height" } as (typeof ground.furniture)[number]);
   ground.walls = [...(ground.walls ?? []), { ...newFreeWall(...wallOnSide([20, 1], [24, 1], 0.3, "left")), id: "wall_face_a", thickness: 0.3, axis: "left" }, { ...newFreeWall(...wallOnSide([20, 1], [20, 4], 0.12, "right")), id: "wall_face_b", axis: "right" }];
   applyWallJoins(ground, wallJoins(ground.walls, base.settings.wall_interior));
+  // a fence line with a gate that follows a contact (#268)
+  ground.outdoor.push({ ...newFenceLine([22, 6], [28, 6]), id: "fence_line", height: 1.4, gates: [{ id: "fence_line_gate", edge: 0, offset: 3, width: 1.2, kind: "single", contact: "binary_sensor.gartentor" }] });
   const gate = ground.openings.find((o) => o.type === "garage") ?? ground.openings[0];
   if (gate) gate.cover = "switch.garage_relay";
   // a floor tone (#263), the room doors' colour and one door's own (#264)
