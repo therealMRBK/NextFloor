@@ -138,6 +138,12 @@ export const controls = css`
     box-shadow: var(--nf-shadow);
     backdrop-filter: blur(10px);
   }
+  /* the 3D view runs at the low quality level (card, panel and room panel get the low attribute): no blur over the canvas, it is redone every frame */
+  :host([low]) .nf-seg,
+  :host([low]) .nf-chip {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 
   button:focus-visible,
   input:focus-visible,

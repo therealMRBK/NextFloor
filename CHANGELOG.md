@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.0.5]
+
+### Fixed
+
+- **Weak tablets: the 3D view stuttered because of blurred panels** (thanks @fossil4493, #249): in the low quality level the room buttons, the room panel and the other panels over the 3D view still blurred the picture behind them, which a weak graphics chip has to redo on every frame. Now no panel blurs in low quality. And with quality on *Auto*, a weak tablet now also lowers the pixel ratio by itself (down to half) when the close-up room view is too slow, as stronger devices already did.
+- **iPhone: coloured pixel noise over the weather** (thanks @akantifirst, #253): iOS adds random noise to pictures drawn on a canvas, which showed as red, green and blue dots over clouds, rain and snow. The pictures of clouds, snow, cloud shadows, sun and moon glow, sparks and the glow of lamps and screens are now computed directly instead, so there is nothing for iOS to disturb. They look the same as before. (I could not test this on an iPhone myself; please tell me if the dots are still there.)
+- **The robot vacuum drove over a floor opening** (thanks @Alex341977, #279): a floor opening (e.g. above the stairs) counted as a rug, so the lanes ran straight across it. The robot now drives around floor openings, whatever their height, including the opening made by stairs from the floor below.
+
 ## [0.36.0.4]
 
 ### Fixed

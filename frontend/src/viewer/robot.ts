@@ -2,7 +2,9 @@
 // So while it cleans it drives lanes through the room its dock stands in, returns to the dock when it goes home, and waits in
 // front of the dock otherwise.
 
-import { pointInPolygon, type Vec2 } from "../model.ts";
+import { furnitureFootprint, pointInPolygon, type Floor, type Vec2 } from "../model.ts";
+import { mountBase, packItem } from "../packs.ts";
+import { stairHoles } from "./build.ts";
 
 export type RobotMode = "cleaning" | "returning" | "docked" | "idle" | "error";
 
@@ -150,4 +152,25 @@ export function stepRobot(m: RobotMotion, info: RobotInfo, dt: number): boolean 
     m.pos = [m.pos[0] + (dx / distance) * step, m.pos[1] + (dz / distance) * step];
   }
   return true;
+}
+
+const OPEN_BELOW = new Set(["rug", "worktop", "table", "table_round", "coffee_table", "chair", "office_chair", "stool", "bar_stool", "bench", "desk", "robot_vacuum", "parking", "radiator", "tv_wall", "kitchen_wall", "led_strip"]);
+
+/**
+ * What a robot vacuum drives around in a room: what stands on the floor (cabinets, sofas, beds, appliances) and the openings in the
+ * floor (stairwells, stairs from below that reach up, rooms rising through it: no floor to drive on there, whatever their height).
+ * It drives under tables, desks, chairs and stools, over rugs and under anything hung on the wall.
+ */
+export function robotObstacles(floors: readonly Floor[], floor: Floor, room: Vec2[]): Vec2[][] {
+  const inRoom = (ring: readonly Vec2[]) => ring.some((p) => pointInPolygon(p, room)) || room.some((p) => pointInPolygon(p, ring));
+  const standing = floor.furniture
+    .filter((m) => {
+      if (m.type === "stairwell" || OPEN_BELOW.has(m.type) || (m.type.startsWith("lamp_") && m.type !== "lamp_floor" && m.type !== "lamp_uplight")) return false;
+      if (m.h < 0.04 || mountBase(floor, m) > 0.12) return false;
+      const item = packItem(m.type);
+      if (item && (item.hole || /table|desk|chair|stool|bench|rug|carpet|mat$/.test(m.type))) return false;
+      return pointInPolygon([m.x, m.z], room) || furnitureFootprint(m).some((p) => pointInPolygon(p, room));
+    })
+    .map((m) => furnitureFootprint(m));
+  return [...standing, ...stairHoles(floors, floor).filter(inRoom)];
 }

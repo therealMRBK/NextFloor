@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BufferGeometry, Group, Scene } from "three";
-import { WeatherLayer, type SkyView } from "./live-weather.ts";
+import { cloudTexture, softTexture, WeatherLayer, type SkyView } from "./live-weather.ts";
 
 const view = (rain = 0, snow = 0, hail = 0, low = false): SkyView => ({
   weather: { rain, snow, hail, fog: 0, cloud: 0.4, wind: 0, windFrom: null, lightning: false },
@@ -59,4 +59,15 @@ test("tablet quality changes the particle count and unchanged weather stays stab
   const seeds = l.seeds();
   l.weather.set(view(1, 1, 1, true));
   assert.equal(l.seeds(), seeds);
+});
+
+test("weather textures are raw pixel data, not canvas drawings (iOS noise, #253)", () => {
+  const glow = softTexture([[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]], 32);
+  const data = glow.image.data as Uint8Array;
+  assert.equal(glow.isDataTexture, true);
+  assert.ok(data[(16 * 32 + 16) * 4 + 3] > 240, "opaque in the middle");
+  assert.equal(data[3], 0, "clear in the corner");
+  const cloud = cloudTexture(3);
+  assert.equal(cloud.isDataTexture, true);
+  assert.ok((cloud.image.data as Uint8Array).some((v, i) => i % 4 === 3 && v > 100));
 });

@@ -13,6 +13,7 @@ import { Builder } from "./furniture/builder.ts";
 import { advancePet, seededRandom, type PetMotion, type PetRoom } from "./pets.ts";
 import { isLowEnd } from "../hardware.ts";
 import { QualityGovernor } from "./quality-governor.ts";
+import { softTexture } from "./live-weather.ts";
 
 /** Auto quality turns the sun shadows off when the slower quarter of frames runs below this (fps). */
 const SHADOW_FPS = 40;
@@ -38,6 +39,7 @@ import {
   RingGeometry,
   Scene,
   SRGBColorSpace,
+  type Texture,
   Float32BufferAttribute,
   Uint32BufferAttribute,
   DynamicDrawUsage,
@@ -306,7 +308,7 @@ export class NextFloorViewer {
   private awakeUntil = 0;
   /** What the devices looked like at the last change (on/off and colour), to tell a real change from a new sensor value. */
   private deviceLook = "";
-  private readonly haloTexture: CanvasTexture;
+  private readonly haloTexture: Texture;
   /** Roof over the top floor (house view only), its opacity and the camera distance of the house view. */
   /** The roof: one group with a part per floor it sits on (each part follows its floor). */
   private roof: { group: Group; parts: { group: Group; floorId: string; rideId: string; base: number; lift: boolean }[]; solid: MeshBasicMaterial; lines: LineBasicMaterial; glass: MeshBasicMaterial } | null = null;
@@ -1562,7 +1564,8 @@ export class NextFloorViewer {
     const renderer = new WebGLRenderer({ antialias: !low, alpha: true, powerPreference: low ? "low-power" : "default" });
     const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : quality === "high" ? 2.5 : 2);
     renderer.setPixelRatio(ratio);
-    this.governor = quality === "auto" && !low ? new QualityGovernor(ratio, Math.min(1, ratio)) : null;
+    // in low mode too (a weak tablet is fill-rate bound in close-up room views), down to half the pixels
+    this.governor = quality === "auto" ? new QualityGovernor(ratio, low ? Math.min(0.5, ratio) : Math.min(1, ratio)) : null;
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.domElement.className = "nf-canvas";
@@ -3401,7 +3404,7 @@ export class NextFloorViewer {
     if (moving && this.governor) {
       // the real frame time, not the one clamped for the animations: slower than 10 fps must count too (#231)
       const step = this.governor.frame(frameMs, now);
-      const shadowsOn = !this.shadowsDropped && this.theme === "real" && this.sunShadowsWanted;
+      const shadowsOn = !this.lowQuality && !this.shadowsDropped && this.theme === "real" && this.sunShadowsWanted;
       // the shadows cost a lot for little: they go already when a quarter of the frames is slower than SHADOW_FPS (felt as stutter),
       // long before the pixels would; the governor measures afresh then
       const slowQuarter = this.governor.takeSlowQuarterFps();
@@ -3854,20 +3857,8 @@ function lightZonesOf(floor: Floor, open: [string, string][]): number[] {
 }
 
 /** Soft round glow for the halos around lamps. */
-function makeHaloTexture(): CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(255,255,255,0.9)");
-  g.addColorStop(0.2, "rgba(255,255,255,0.45)");
-  g.addColorStop(0.55, "rgba(255,255,255,0.1)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new CanvasTexture(canvas);
+function makeHaloTexture(): Texture {
+  const tex = softTexture([[0, "rgba(255,255,255,0.9)"], [0.2, "rgba(255,255,255,0.45)"], [0.55, "rgba(255,255,255,0.1)"], [1, "rgba(255,255,255,0)"]], 64);
   tex.colorSpace = SRGBColorSpace;
   return tex;
 }

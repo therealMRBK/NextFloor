@@ -1,7 +1,7 @@
 // The materials of one floor. Every floor gets its own set so that its opacity can change without touching the others. Surfaces and
 // lines pass through the look (neon, blueprint, day), and the ones that follow the cut view are made foldable.
 
-import { AddEquation, AdditiveBlending, CustomBlending, NormalBlending, OneFactor, SrcAlphaFactor, ZeroFactor, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MultiplyBlending, PointsMaterial, type CanvasTexture, type Material } from "three";
+import { AddEquation, AdditiveBlending, CustomBlending, NormalBlending, OneFactor, SrcAlphaFactor, ZeroFactor, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MultiplyBlending, PointsMaterial, type CanvasTexture, type Material, type Texture } from "three";
 import { makeFoldable, type FoldMasks } from "../fold.ts";
 import { deepenedShadow, lineBlending, ownGlass, themed, type Theme, type ThemeUniform } from "../theme.ts";
 import type { OwnLook } from "../../themes.ts";
@@ -31,7 +31,7 @@ export interface MaterialInputs {
   theme: Theme;
   /** the own look's colours (a light background turns the line glow off) */
   own?: OwnLook;
-  textures: { pattern: CanvasTexture; blinds: CanvasTexture; halo: CanvasTexture };
+  textures: { pattern: CanvasTexture; blinds: CanvasTexture; halo: Texture };
 }
 
 /** Shader patch for the floor pattern: picks the atlas tile per vertex and repeats it every metre. */

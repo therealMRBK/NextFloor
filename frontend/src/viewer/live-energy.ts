@@ -8,7 +8,8 @@
  * the arc itself. A connection with a cable route follows its points instead of the arc (a cable shown as such is drawn
  * stronger).
  */
-import { AdditiveBlending, NormalBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Line, LineBasicMaterial, Points, PointsMaterial, Vector3, type Scene } from "three";
+import { AdditiveBlending, NormalBlending, BufferGeometry, Color, DataTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial, Points, PointsMaterial, Vector3, type Scene } from "three";
+import { softTexture } from "./live-weather.ts";
 
 /** A point of the plan: floor (null = the ground / the roof above the top floor), plan x/z, height above that floor. */
 export interface PlanPoint {
@@ -52,18 +53,9 @@ const MAX_PER_ARC = 46;
 const LINE_POINTS = 33;
 const SPARKS = 900;
 
-/** A soft round dot for point sprites (sparks, droplets). */
-export function dotTexture(): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 32;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-  r.addColorStop(0, "rgba(255,255,255,1)");
-  r.addColorStop(0.35, "rgba(255,255,255,0.7)");
-  r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 32, 32);
-  return new CanvasTexture(c);
+/** A soft round dot for point sprites (sparks, droplets); raw pixels, not a canvas drawing (iOS adds noise to those, #253). */
+export function dotTexture(): DataTexture {
+  return softTexture([[0, "rgba(255,255,255,1)"], [0.35, "rgba(255,255,255,0.7)"], [1, "rgba(255,255,255,0)"]], 32);
 }
 
 interface ArcView {

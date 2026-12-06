@@ -49,6 +49,7 @@ export class NextFloorCard extends LitElement {
     _fullscreen: { state: true },
     _pseudoFull: { state: true },
     _clean: { state: true },
+    _low: { state: true },
     _night: { state: true },
     _orbit: { state: true },
   };
@@ -72,6 +73,8 @@ export class NextFloorCard extends LitElement {
   private declare _pseudoFull: boolean;
   /** The clean view: only the stage (option controls_hidden, the eye button, or the hide-after timer). */
   private declare _clean: boolean;
+  /** The 3D view runs at the low quality level: the panels over it drop their blur (reflected as `low`, see styles.ts). */
+  private declare _low: boolean;
   /** Kiosk: the night dimming is on, and the screensaver turn runs (after an idle return). */
   private declare _night: boolean;
   private declare _orbit: boolean;
@@ -98,6 +101,7 @@ export class NextFloorCard extends LitElement {
     this._fullscreen = false;
     this._pseudoFull = false;
     this._clean = false;
+    this._low = false;
     this._night = false;
     this._orbit = false;
   }
@@ -426,12 +430,19 @@ export class NextFloorCard extends LitElement {
         this._roomId = null;
       }}
       @back=${() => this.back()}
+      @low-change=${(e: CustomEvent<boolean>) => this.onLow(e.detail)}
     ></nf-view3d>`;
+  }
+
+  private onLow(low: boolean): void {
+    this._low = low;
+    this.toggleAttribute("low", low);
   }
 
   private renderRoomPanel(): TemplateResult {
     const b = this.plan()!;
     return html`<nf-room-panel
+            ?low=${this._low}
             .building=${this.plan() ?? null}
       class="nf-card-panel"
       .hass=${controlHass(this.hass, this._config?.view_only === true)}

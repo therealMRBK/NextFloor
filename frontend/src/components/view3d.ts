@@ -60,12 +60,13 @@ import { furnitureShown, hiddenFurniture, withoutHidden } from "../entities/visi
 import { deskHeightKey, withDeskHeights } from "../entities/desk-height.ts";
 import { pictureUrl } from "../entities/pictures.ts";
 import { fetchImage, markNoteDone } from "../api.ts";
-import { ceilingOf, centroid, furnitureFootprint, groundLevel, isLamp, isStatusDevice, LAMP_MODEL, outdoorGround, outdoorTopAt, pointInPolygon, polygonArea, surfaceHeight, type Building, type Furniture, type Placement, type StartView } from "../model.ts";
+import { ceilingOf, centroid, groundLevel, isLamp, isStatusDevice, LAMP_MODEL, outdoorGround, outdoorTopAt, pointInPolygon, polygonArea, surfaceHeight, type Building, type Furniture, type Placement, type StartView } from "../model.ts";
 import { floorCounts, floorInfoText, personsInRooms, powerText } from "../presence.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
 import { mapCamera, readVacuum } from "../live/vacuum-map.ts";
+import { robotObstacles } from "../viewer/robot.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
 /** Which HTML markers are shown: none, only what has no 3D object or shows a value, or all. */
@@ -805,6 +806,8 @@ export class NfView3d extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    // card and panel drop the blur of their own chips while the view is low (#249)
+    if (changed.has("_low")) this.dispatchEvent(new CustomEvent("low-change", { detail: this._low, bubbles: true, composed: true }));
     if (changed.has("announcements") || (changed.has("hass") && this.announcements && !this.stopAnnouncements)) this.listenToAnnouncements(this.announcements && !!this.hass && this.isConnected);
     if (changed.has("hass") && this.live?.el) this.live.el.hass = this.hass;
     // a plugin window's content (a Home Assistant card) gets every new hass
@@ -1587,24 +1590,6 @@ export class NfView3d extends LitElement {
     return { markers, consumers, screens, targets };
   }
 
-  /**
-   * Furniture a robot vacuum drives around: what stands on the floor of the room (cabinets, sofas,
-   * beds, appliances). It drives under tables, desks, chairs and stools, over rugs and under anything
-   * hung on the wall.
-   */
-  private robotObstacles(floor: Building["floors"][number], room: [number, number][]): [number, number][][] {
-    const OPEN_BELOW = new Set(["rug", "worktop", "table", "table_round", "coffee_table", "chair", "office_chair", "stool", "bar_stool", "bench", "desk", "robot_vacuum", "parking", "stairwell", "radiator", "tv_wall", "kitchen_wall", "led_strip"]);
-    return floor.furniture
-      .filter((m) => {
-        if (OPEN_BELOW.has(m.type) || (m.type.startsWith("lamp_") && m.type !== "lamp_floor" && m.type !== "lamp_uplight")) return false;
-        if (m.h < 0.04 || mountBase(floor, m) > 0.12) return false;
-        const item = packItem(m.type);
-        if (item && (item.hole || /table|desk|chair|stool|bench|rug|carpet|mat$/.test(m.type))) return false;
-        return pointInPolygon([m.x, m.z], room) || furnitureFootprint(m).some((p) => pointInPolygon(p, room));
-      })
-      .map((m) => furnitureFootprint(m));
-  }
-
   /** Robot vacuums (docks with a vacuum entity): where they rest and what they do. */
   private robotInfos(hass: HomeAssistant, b: Building): RobotInfo[] {
     const out: RobotInfo[] = [];
@@ -1627,7 +1612,7 @@ export class NfView3d extends LitElement {
         const rooms = floor.rooms.filter((r) => r.points.length >= 3);
         const reported = mode === "cleaning" ? robotRoom(hass, rooms, entity, robotRoomSensor(hass, entity, f.room_sensor)) : null;
         const room = reported ?? rooms.find((r) => pointInPolygon(rest, r.points));
-        const obstacles = mode === "cleaning" && room ? this.robotObstacles(floor, room.points) : [];
+        const obstacles = mode === "cleaning" && room ? robotObstacles(b.floors, floor, room.points) : [];
         // the first robot vacuum takes the map the camera describes: it shows where that robot really is
         // and where it has been, instead of the lanes this view invents for the room
         // a robot map is only as current as the last frame something asked of the camera: while it cleans, a
@@ -3479,6 +3464,11 @@ export class NfView3d extends LitElement {
         backdrop-filter: none;
         box-shadow: none;
         transition: none;
+      }
+      /* every blur over the canvas, not only those above: the GPU re-blurs the canvas behind it on each 3D frame (#249) */
+      .nf-low * {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
       .nf-thumbs {
         position: absolute;
