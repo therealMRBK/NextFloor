@@ -4,6 +4,21 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.5]
+
+### Added
+
+- **Exact angles for walls** (thanks @FasteryXD, #251): *By measure* has an angle field next to the length. The first wall's angle is its direction (0° right, 90° up), after that it is the turn from the last wall, so eight walls turning 45° each close an octagonal tower. Shift while placing a corner or drawing a free wall turns it in whole 15° steps, and the label at the line shows its length and angle. A free wall's form has its angle, and a selected room corner shows its angle inside the room: typing one turns the next corner about it, the wall keeps its length.
+- **Guide lines for slanting walls** (thanks @FasteryXD, #252): while you draw or drag a corner, the line of a nearby slanting wall runs on as a dashed guide and the corner snaps onto it, or onto where it crosses another such line or the line through another corner. Alt switches it off like all snapping.
+
+### Changed
+
+- Shift while drawing a free wall now turns it in 15° steps instead of only holding it horizontal or vertical (0° and 90° are still among the steps).
+
+### Fixed
+
+- Trees, bushes, potted plants, balls, parasols and trampolines throw a round soft shadow on the ground instead of a square one ([Plugins #38](https://github.com/therealMRBK/NextFloor-Plugins/issues/38)).
+
 ## [0.36.4]
 
 ### Added

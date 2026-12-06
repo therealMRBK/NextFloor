@@ -1,7 +1,7 @@
 // The arithmetic behind dragging in the plan: given where the drag started and where the pointer is now, what the thing dragged
 // becomes. All of these are pure, so the gesture code only has to pick the right one.
 
-import { isAxisRect, type Vec2 } from "../../../model.ts";
+import { isAxisRect, signedArea, type Vec2 } from "../../../model.ts";
 
 const thousandths = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -16,10 +16,46 @@ export const dragStep = (grid: number, fine: boolean): number => (fine ? 0.01 : 
 /** A drag counts as a drag once the pointer has left a small circle around where it went down. */
 export const hasLeftStart = (a: readonly [number, number], b: readonly [number, number], pixels = 5): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) >= pixels;
 
-/** The end of a wall being drawn. With Shift it is held straight: horizontal or vertical, whichever the pointer is nearer to. */
-export function straightEnd(start: Vec2, end: Vec2, straight: boolean): Vec2 {
-  if (!straight) return end;
-  return Math.abs(end[0] - start[0]) > Math.abs(end[1] - start[1]) ? [end[0], start[1]] : [start[0], end[1]];
+/** The direction from a to b in degrees (0 to 360): 0° points right, 90° up, counter-clockwise as seen on screen (z runs down). */
+export function headingOf(a: Vec2, b: Vec2): number {
+  const deg = (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI;
+  return Math.round((((deg % 360) + 360) % 360) * 100) / 100;
+}
+
+/** The point a length away from `from` in a heading (as `headingOf` counts it), to the millimetre. */
+export function alongHeading(from: Vec2, length: number, deg: number): Vec2 {
+  const r = (deg * Math.PI) / 180;
+  // + 0 turns -0 into 0
+  return [thousandths(from[0] + length * Math.cos(r)) + 0, thousandths(from[1] - length * Math.sin(r)) + 0];
+}
+
+/** The end of a wall being drawn with Shift: its heading in whole steps of degrees, its length on the grid (#251). */
+export function angleSnapped(start: Vec2, end: Vec2, step: number, grid: number): Vec2 {
+  const length = Math.round(Math.hypot(end[0] - start[0], end[1] - start[1]) / grid) * grid;
+  return alongHeading(start, length, Math.round(headingOf(start, end) / step) * step);
+}
+
+/** The next corner of an outline typed by length and angle: the first wall heads at the angle, later ones turn by it from the last (#251). */
+export function stepAt(draft: readonly Vec2[], length: number, deg: number): Vec2 {
+  const last = draft[draft.length - 1];
+  return alongHeading(last, length, draft.length > 1 ? headingOf(draft[draft.length - 2], last) + deg : deg);
+}
+
+/** The angle inside the outline at corner i, in degrees, whichever way round the outline runs. */
+export function interiorAngle(points: readonly Vec2[], i: number): number {
+  const n = points.length;
+  const [prev, c, next] = [points[(i + n - 1) % n], points[i], points[(i + 1) % n]];
+  const turn = signedArea(points) < 0 ? headingOf(c, prev) - headingOf(c, next) : headingOf(c, next) - headingOf(c, prev);
+  return Math.round((((turn % 360) + 360) % 360) * 10) / 10;
+}
+
+/** The outline with the angle at corner i typed: the next corner turns about it and the wall between keeps its length (#251). */
+export function cornerWithAngle(points: readonly Vec2[], i: number, deg: number): Vec2[] {
+  const n = points.length;
+  const [prev, c, next] = [points[(i + n - 1) % n], points[i], points[(i + 1) % n]];
+  const heading = headingOf(c, prev) + (signedArea(points) < 0 ? -deg : deg);
+  const moved = alongHeading(c, Math.hypot(next[0] - c[0], next[1] - c[1]), heading);
+  return points.map((p, j): Vec2 => (j === (i + 1) % n ? moved : [p[0], p[1]]));
 }
 
 /** A point moved by a distance, rounded to a millimetre. */

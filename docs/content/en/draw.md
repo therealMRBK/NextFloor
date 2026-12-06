@@ -20,9 +20,12 @@ Open the **Editor** tab (administrators only). The toolbar holds the tools, the 
 
 - **Rectangle:** drag.
 - **Free shape:** place the corners, close the shape by tapping the first corner or pressing Enter. Esc cancels.
+- **By measure:** tap the start, then type each wall's length and press an arrow, or type an **angle** and press *Add wall at angle*. The first wall's angle is its direction (0° right, 90° up); after that the angle is the turn from the last wall (+ to the left, − to the right). Eight walls of the same length turning 45° each make an octagonal tower.
 - Corners snap to the grid and to existing walls. Hold **Alt** to switch snapping off for one move.
+- Hold **Shift** while placing a corner or drawing a free wall to turn it in whole 15° steps. The label at the line shows its length and angle.
+- **Guide lines:** while you draw or drag a corner, a slanting wall's line runs on as a dashed guide when the pointer comes near it, and the corner snaps onto it, or onto where it crosses another such line or the line through another corner.
 
-Describe each room in the side panel: name, **Area** (the link to your Home Assistant devices) and **Floor** material. Position and size can be typed. Drag a corner handle to reshape the room; the **+** on an edge adds a corner. A rectangular room shows its inside size from wall to wall.
+Describe each room in the side panel: name, **Area** (the link to your Home Assistant devices) and **Floor** material. Position and size can be typed. Drag a corner handle to reshape the room; the **+** on an edge adds a corner. A selected corner shows its *Angle inside the room*: type a value and the next corner turns about it, the wall between keeps its length. A rectangular room shows its inside size from wall to wall.
 
 > [!TIP]
 > **＋ Area within the room** adds Home Assistant areas that are part of the room but have no walls of their own, such as a reading corner or a kitchenette. Their devices then belong to the room.
@@ -35,7 +38,7 @@ Walls come from the room edges. Each edge has a height, a thickness, a scissors 
 
 - A lower height makes a parapet or a counter.
 - A split edge can have its own thickness on every part.
-- **Free-standing walls** use the *Wall* tool. Hold Shift to keep them straight.
+- **Free-standing walls** use the *Wall* tool. Hold Shift to turn them in 15° steps; the form has their length and their angle (0° right, 90° up).
 - **◠ Arc** on an edge, or on a free wall, opens the *Bulge* field: enter how far the middle bulges (negative bulges into the room), then press *Bend*. A neighbouring room along the whole wall bends with it, and doors and windows move along. A room that touches only part of the wall, or a free wall on it, stays straight. If a door or window is too wide for a deep arc, the wall does not bend and a note says why.
 - **Sloping free walls** have a height at each end for gables, ramps and sloping parapets.
 

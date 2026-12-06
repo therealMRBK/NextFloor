@@ -6,7 +6,8 @@ import { bounds, cutsOut, isAxisRect, isFenceLine, uid, type FenceGate, type Fre
 import { checkField, entityField, hint, numberField, selectField, toThousandths } from "../fields.ts";
 import { entityOptions } from "../entities.ts";
 import type { EditorHost } from "../host.ts";
-import { wallEndForLength, wallHeightPatch } from "../ops/items.ts";
+import { wallEndForAngle, wallEndForLength, wallHeightPatch } from "../ops/items.ts";
+import { headingOf } from "../ops/drags.ts";
 import { arcButton, arcRow, type ArcActions } from "./arc.ts";
 
 export interface OutdoorActions {
@@ -115,12 +116,17 @@ function fenceGates(host: EditorHost, area: OutdoorArea, set: (patch: Partial<Ou
 export interface MeasureState {
   draft: readonly Vec2[];
   length: number;
+  /** The angle for the next wall: its heading for the first, the turn from the last after that (#251). */
+  turn: number;
   rectSize: readonly [number, number];
 }
 
 export interface MeasureActions {
   setLength(metres: number): void;
   step(direction: Direction): void;
+  setTurn(deg: number): void;
+  /** Adds a wall of the typed length at the typed angle. */
+  stepTurn(): void;
   close(): void;
   undo(): void;
   setRectSize(size: [number, number]): void;
@@ -152,6 +158,16 @@ export function renderMeasureForm(host: EditorHost, state: MeasureState, actions
             <input class="nf-measure-input" type="number" inputmode="decimal" step="0.01" min="0.05" .value=${String(state.length)} @input=${(e: Event) => actions.setLength(Number.parseFloat((e.target as HTMLInputElement).value.replace(",", ".")) || 0)} @keydown=${onKey} />
           </label>
           <div class="nf-arrows nf-wide">${ARROWS.map(([d, label]) => html`<button class="nf-btn nf-arrow-${d}" title=${t(`dir_${d}`)} @click=${() => actions.step(d)}>${label}</button>`)}</div>
+          <label class="nf-field"
+            >${t(draft.length > 1 ? "measure_turn" : "measure_heading")}
+            <input class="nf-measure-turn" type="number" inputmode="decimal" step="1" .value=${String(state.turn)} @input=${(e: Event) => {
+                // a lone "-" reads as empty: keep the last angle so the minus is not overwritten
+                const v = Number.parseFloat((e.target as HTMLInputElement).value.replace(",", "."));
+                if (Number.isFinite(v)) actions.setTurn(v);
+              }} @keydown=${(e: KeyboardEvent) => e.key === "Enter" && actions.stepTurn()} />
+          </label>
+          <button class="nf-btn nf-measure-add" @click=${() => actions.stepTurn()}>${t("measure_turn_add")}</button>
+          ${hint(t("measure_turn_hint"), "nf-wide")}
         </div>
         ${draft.length > 1 ? html`<ol class="nf-measure-list">${draft.slice(1).map((p, i) => html`<li>${metres(Math.hypot(p[0] - draft[i][0], p[1] - draft[i][1]))} m</li>`)}</ol>` : nothing}
         <div class="nf-actions">
@@ -194,6 +210,7 @@ export function renderFreeWallForm(host: EditorHost, wall: FreeWall, actions: Fr
     <div class="nf-h3row"><h3>${t("free_wall")}</h3>${actions.lockButton}</div>
     <div class="nf-form">
       ${numberField(host, t("wall_length"), length, (v) => actions.update({ b: wallEndForLength(wall, v) }), 0.01, 0.1)}
+      ${numberField(host, t("wall_angle"), headingOf(wall.a, wall.b), (v) => actions.update({ b: wallEndForAngle(wall, v) }), 1)}
       ${numberField(host, t("wall_thickness"), wall.thickness ?? host.doc.settings.wall_interior, (v) => actions.update({ thickness: between(0.02, 1, v) }), 0.01, 0.02)}
       ${selectField(host, t("wall_side"), wall.axis ?? "center", (["center", "left", "right"] as const).map((v): [typeof v, string] => [v, t(`wall_side_${v}`)]), (v) => actions.update({ axis: v === "center" ? null : v }), { title: t("wall_axis_hint") })}
       ${numberField(host, t("wall_height"), wall.height ?? floorHeight, (v) => actions.update(wallHeightPatch(v, floorHeight)), 0.05, 0.05)}

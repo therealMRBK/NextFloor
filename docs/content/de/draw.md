@@ -20,9 +20,12 @@ description: Etagen, Räume, Wände, Türen, Fenster, Treppen und Vorlagen im Pl
 
 - **Rechteck:** ziehen.
 - **Freie Form:** Ecken setzen, mit Tippen auf die erste Ecke oder Enter schließen. Esc bricht ab.
+- **Nach Maß:** Startpunkt antippen, dann die Länge jeder Wand eintippen und einen Pfeil drücken, oder einen **Winkel** eintippen und *Wand im Winkel anfügen* drücken. Bei der ersten Wand ist der Winkel ihre Richtung (0° rechts, 90° oben), danach die Drehung gegenüber der letzten Wand (+ nach links, − nach rechts). Acht gleich lange Wände mit je 45° ergeben einen achteckigen Turm.
 - Ecken rasten am Raster und an vorhandenen Wänden ein. **Alt** schaltet das Einrasten für einen Zug aus.
+- Mit **Umschalt** drehen sich Ecke oder freie Wand beim Zeichnen in ganzen 15°-Schritten. Die Beschriftung an der Linie zeigt Länge und Winkel.
+- **Hilfslinien:** Beim Zeichnen und beim Ziehen einer Ecke läuft die Linie einer schrägen Wand gestrichelt weiter, sobald der Zeiger in ihre Nähe kommt, und die Ecke rastet darauf ein, oder dort, wo sie eine andere solche Linie oder die Linie durch eine andere Ecke kreuzt.
 
-Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu deinen Home-Assistant-Geräten) und **Boden**-Material. Position und Größe lassen sich eintippen. An den Eckgriffen formst du um, das **+** auf einer Kante fügt eine Ecke ein. Ein rechteckiger Raum zeigt sein Innenmaß von Wand zu Wand.
+Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu deinen Home-Assistant-Geräten) und **Boden**-Material. Position und Größe lassen sich eintippen. An den Eckgriffen formst du um, das **+** auf einer Kante fügt eine Ecke ein. Eine gewählte Ecke zeigt ihren *Innenwinkel*: Tippst du einen Wert ein, dreht sich die nächste Ecke um sie, die Wand dazwischen behält ihre Länge. Ein rechteckiger Raum zeigt sein Innenmaß von Wand zu Wand.
 
 > [!TIP]
 > **＋ Bereich im Raum** nimmt Home-Assistant-Bereiche dazu, die Teil des Raums sind, aber keine eigenen Wände haben, etwa eine Leseecke oder eine Küchenzeile. Ihre Geräte gehören dann zum Raum.
@@ -35,7 +38,7 @@ Wände entstehen aus den Raumkanten. Jede Kante hat Höhe, Dicke, eine Schere zu
 
 - Eine niedrigere Höhe macht eine Brüstung oder Theke.
 - Eine geteilte Kante kann auf jedem Teilstück eine eigene Dicke haben.
-- **Freistehende Wände** zeichnest du mit dem Werkzeug *Wand*. Umschalt hält gerade.
+- **Freistehende Wände** zeichnest du mit dem Werkzeug *Wand*. Umschalt dreht sie in 15°-Schritten; das Formular hat Länge und Winkel (0° rechts, 90° oben).
 - **◠ Bogen** an einer Kante oder einer freien Wand öffnet das Feld *Wölbung*: eintragen, wie weit sich die Mitte wölbt (negativ in den Raum), dann *Biegen*. Ein Nachbarraum an der ganzen Wand biegt sich mit, Türen und Fenster wandern mit. Ein Raum, der nur einen Teil der Wand berührt, oder eine freie Wand darauf bleibt gerade. Ist eine Tür oder ein Fenster zu breit für einen tiefen Bogen, biegt die Wand nicht, und ein Hinweis sagt warum.
 - **Schräge freie Wände** haben an jedem Ende eine eigene Höhe, für Giebel, Rampen und schräge Brüstungen.
 

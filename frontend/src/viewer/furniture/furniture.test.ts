@@ -5,7 +5,7 @@ import { Color } from "three";
 import { FURNITURE_SIZE, FURNITURE_TYPES, newFloor, type Furniture } from "../../model.ts";
 import { setPacks } from "../../packs.ts";
 import { GeoBuffer, LineBuffer } from "../geo.ts";
-import { Builder, contactShadow, flipWinding, mirrors, type Plan } from "./builder.ts";
+import { Builder, contactShadow, flipWinding, mirrors, roundShadow, type Plan } from "./builder.ts";
 import { pushFurniture } from "./furniture.ts";
 import { FRIDGE_DOOR, pushFridgeDoors, RADIATOR_Y } from "./kitchen.ts";
 import { M } from "./palette.ts";
@@ -180,6 +180,18 @@ test("a ring draws its segments, and a contact shadow fades out beyond the footp
   contactShadow(shadow, identity, 1, 1, 0.5);
   assert.equal(shadow.count, 2 + 8);
   assert.ok(shadow.c.some((v) => v === 0.5) && shadow.c.some((v) => v === 1));
+});
+
+test("trees, bushes and pots get a round contact shadow, boxy furniture a square one (Plugins #38)", () => {
+  for (const type of ["plant", "pack:hugo.shapes:tree_round", "pack:nextfloor.a_garten:tree_oak", "pack:nextfloor.a_garten:shrub", "pack:hugo.shapes:ball_2", "pack:nextfloor.a_garten:flower_pots", "pack:nextfloor.a_garten:parasol"]) assert.ok(roundShadow(type), type);
+  for (const type of ["sofa", "table", "bed", "pack:nextfloor.a_garten:garden_shed", "pack:nextfloor.a_garten:greenhouse", "pack:nextfloor.a_garten:raised_bed", "pack:nextfloor.a_garten:grill_gas"]) assert.ok(!roundShadow(type), type);
+  const round = new GeoBuffer();
+  contactShadow(round, identity, 2, 1, 0.5, true);
+  const xs = round.p.filter((_, i) => i % 3 === 0);
+  const zs = round.p.filter((_, i) => i % 3 === 2);
+  // an ellipse: no point lies in the footprint's corner region
+  for (let i = 0; i < xs.length; i++) assert.ok((xs[i] / 1.14) ** 2 + (zs[i] / 0.64) ** 2 <= 1 + 1e-6);
+  assert.ok(round.c.some((v) => v === 0.5) && round.c.some((v) => v === 1));
 });
 
 test("legs stand in the corners of the footprint", () => {

@@ -25,6 +25,7 @@ import {
   type Vec2,
 } from "../../../model.ts";
 import { furnitureSize } from "../../../packs.ts";
+import { alongHeading } from "./drags.ts";
 
 const thousandths = (v: number) => Math.round(v * 1000) / 1000;
 const quarterTurns = (degrees: number, by: number) => (((degrees + by) % 360) + 360) % 360;
@@ -64,6 +65,9 @@ export function wallEndForLength(wall: FreeWall, length: number): Vec2 {
   const k = Math.max(0.1, length) / current;
   return [thousandths(wall.a[0] + (wall.b[0] - wall.a[0]) * k), thousandths(wall.a[1] + (wall.b[1] - wall.a[1]) * k)];
 }
+
+/** The far end of a free wall after its angle was typed (as `headingOf` counts it): the wall keeps its start and its length (#251). */
+export const wallEndForAngle = (wall: FreeWall, deg: number): Vec2 => alongHeading(wall.a, Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]), deg);
 
 /** A wall as high as the floor is stored as "no height of its own". */
 export const wallHeightPatch = (height: number, floorHeight: number): { height: number | null } => ({ height: height >= floorHeight - 0.005 ? null : Math.max(0.05, height) });

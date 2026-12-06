@@ -8,7 +8,7 @@ import { builtinBase, type Furniture } from "../../model.ts";
 import { packItem } from "../../packs.ts";
 import { FURNITURE_MATERIAL_INDEX } from "../build/look.ts";
 import { GeoBuffer, LineBuffer } from "../geo.ts";
-import { Builder, contactShadow } from "./builder.ts";
+import { Builder, contactShadow, roundShadow } from "./builder.ts";
 import { bunkBed, barStool, bed, bench, chair, officeChair, shapedSofa, sofa, stool } from "./seating.ts";
 import { bathtub, dishwasher, fridge, fridgeSmart, island, kitchenTall, kitchenUnit, kitchenWall, laundry, radiator, shower, sink, stove, washbasin, wc, worktopOnly } from "./kitchen.ts";
 import { coatRack, coffeeTable, desk, dresser, nightstand, plant, roundTable, rug, shelf, sideboard, stairs, table, tvBoard, tvWall } from "./living.ts";
@@ -210,7 +210,7 @@ function buildFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f:
   const b = new Builder(buf, lines, plan);
   const glassB = glassBuf ? new Builder(glassBuf, lines, plan) : null;
   const [w, d, h] = [Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h)];
-  if (drawBuiltIn(b, f, w, d, h, base, glassB) === "yes") contactShadow(shadow, plan, w, d, f.type === "plant" ? 0.35 : 0.5);
+  if (drawBuiltIn(b, f, w, d, h, base, glassB) === "yes") contactShadow(shadow, plan, w, d, f.type === "plant" ? 0.35 : 0.5, roundShadow(f.type));
 }
 
 /**
