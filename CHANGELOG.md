@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Weak tablets start the 3D view at a lower resolution** (thanks @fossil4493, #249): in the low quality level the picture is drawn at 0.75 pixels per point from the start, so the first seconds in a room are smooth too; the automatic drop to 0.5 stays.
+
 ## [0.36.6]
 
 ### Added
