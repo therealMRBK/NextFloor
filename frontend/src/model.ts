@@ -131,6 +131,12 @@ export interface Opening {
    * 0 = one single pane without a mullion, for the large glazing modern houses have).
    */
   panes?: number | null;
+  /** Doors (glass style) and windows: panes stacked in each leaf or sash, divided by glazing bars (null or 1 = one pane) (#271). */
+  rows?: number | null;
+  /** Doors (glass style) and windows: one horizontal bar at this fraction of the leaf or sash height from the bottom (0.7 = a small upper pane); replaces `rows` (#271). */
+  transom?: number | null;
+  /** Two leaves or sashes: where they meet, as a fraction of the width from the main leaf's hinge side (null = 0.5, the middle) (#271). */
+  split?: number | null;
   /**
    * Glass walls: the pieces of one pane that follows a curved wall share this id. Each piece is a normal opening on its own
    * edge with a legal offset and width, stored in order along the wall; the 3D view draws them as one pane without a jamb
@@ -1653,6 +1659,18 @@ export type OpeningStyle = (typeof DOOR_STYLES)[number] | (typeof WINDOW_STYLES)
 
 /** Looks a door gets by itself from its wall (a front door in an outer wall, a room door inside): new doors leave them unset. */
 export const AUTO_STYLES: ReadonlySet<string> = new Set(["interior", "front"]);
+
+/** Heights of the horizontal glazing bars in a leaf or sash, as fractions of its height from the bottom (empty = one pane). A transom wins over rows. */
+export function glazingBars(o: Pick<Opening, "rows" | "transom">): number[] {
+  if (o.transom != null && Number.isFinite(o.transom)) return [Math.min(0.9, Math.max(0.1, o.transom))];
+  const rows = Math.min(8, Math.max(1, Math.round(o.rows ?? 1)));
+  return Array.from({ length: rows - 1 }, (_, k) => (k + 1) / rows);
+}
+
+/** Where two leaves or sashes meet, as a fraction of the width from the main leaf's side (0.5 by default, kept between 0.2 and 0.8). */
+export function leafSplit(o: Pick<Opening, "split">): number {
+  return o.split != null && Number.isFinite(o.split) ? Math.min(0.8, Math.max(0.2, o.split)) : 0.5;
+}
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */
 export function openingStyle(o: Pick<Opening, "type" | "style">, exterior: boolean): OpeningStyle {

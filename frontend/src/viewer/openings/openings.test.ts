@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newFloor, type Opening } from "../../model.ts";
+import { glazingBars, leafSplit, newFloor, type Opening } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
 import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "../openings.ts";
 import { slidingPanes } from "./windows.ts";
@@ -407,4 +407,25 @@ test("the shutter box sits outside, inside above the opening, or built into the 
   for (const parts of [outside, inside, builtIn]) assert.deepEqual(positions(parts.blinds), positions(plain.blinds), "the curtain runs the same way");
   assert.deepEqual(positions(at(null, "built_in").frames), positions(bare.frames), "the house default applies");
   assert.deepEqual(positions(at("outside", "built_in").frames), positions(outside.frames), "the opening's own choice wins");
+});
+
+test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
+  assert.deepEqual(glazingBars({}), []);
+  assert.deepEqual(glazingBars({ rows: 3 }).map((v) => +v.toFixed(3)), [0.333, 0.667]);
+  assert.deepEqual(glazingBars({ rows: 3, transom: 0.7 }), [0.7], "a transom replaces the rows");
+  assert.equal(leafSplit({}), 0.5);
+  assert.equal(leafSplit({ split: 0.6 }), 0.6);
+  assert.equal(leafSplit({ split: 0.05 }), 0.2);
+  // windows: each bar adds a pane of glass per sash and frame pieces; the old look stays as it was
+  const win = { leaves: 2 as const };
+  assert.equal(triangles(build({ ...win, rows: 1, transom: null, split: null }).glass), triangles(build(win).glass));
+  const glass = (o: Partial<Opening>) => triangles(build({ ...win, ...o }).glass);
+  assert.equal(glass({ rows: 3 }) - glass({}), 2 * (glass({ rows: 2 }) - glass({})), "one more pane per sash and bar");
+  assert.equal(glass({ transom: 0.7 }), glass({ rows: 2 }), "a transom makes two panes");
+  assert.ok(triangles(build({ ...win, transom: 0.7 }).frames) > triangles(build(win).frames));
+  assert.notDeepEqual(positions(build({ ...win, split: 0.6 }).frames), positions(build(win).frames));
+  // a French door: two glass leaves of three panes each
+  const door = { type: "door" as const, sill: 0, height: 2.05, width: 1.6, leaves: 2 as const, style: "glass" as const };
+  assert.ok(triangles(build({ ...door, rows: 3 }).glass) > triangles(build(door).glass));
+  assert.notDeepEqual(positions(build({ ...door, split: 0.6 }).frames), positions(build(door).frames));
 });

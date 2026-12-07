@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Several panes per leaf, a transom bar and unequal sashes** (thanks @tigercraft4, #271): windows and glass doors have three new fields. *Panes per leaf* divides every sash or door leaf into stacked panes with glazing bars (three panes per leaf for French doors), *Transom bar* puts one bar at a height you choose (0.7 gives a small upper pane), and with two leaves *Where the leaves meet* makes one sash wider than the other (0.6 gives a 60/40 window). The bars tilt and swing with the sash; plans you already have look exactly as before.
+
 ## [0.36.6]
 
 ### Added

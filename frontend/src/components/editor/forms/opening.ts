@@ -135,6 +135,17 @@ function glassWallPanes(host: EditorHost, o: Opening, actions: OpeningActions): 
     ${hint(host.t("glass_panes_hint"), "nf-wide")}`;
 }
 
+/** Panes per leaf, a transom bar and where two leaves meet (#271): windows (not glass walls) and glass doors. */
+function leafLayout(host: EditorHost, o: Opening, actions: OpeningActions): TemplateResult | typeof nothing {
+  const style = openingStyle(o, actions.isExterior(o));
+  if (!(o.type === "window" && style !== "glass_wall") && !(o.type === "door" && style === "glass")) return nothing;
+  const t = host.t;
+  return html`${numberField(host, t("leaf_rows"), o.rows ?? 1, (v) => actions.update({ rows: v > 1 ? Math.min(8, Math.round(v)) : null }), 1, 1)}
+    ${numberField(host, t("leaf_transom"), o.transom ?? 0, (v) => actions.update({ transom: v > 0 ? Math.min(0.9, Math.max(0.1, v)) : null }), 0.05, 0)}
+    ${o.leaves === 2 ? numberField(host, t("leaf_split"), o.split ?? 0.5, (v) => actions.update({ split: Math.abs(v - 0.5) > 0.001 ? Math.min(0.8, Math.max(0.2, v)) : null }), 0.05, 0.2) : nothing}
+    ${hint(t("leaf_layout_hint"), "nf-wide")}`;
+}
+
 /** The sensors of one sash of a window: what kind they are, the entity, the tilt, and for the main sash the tilt angle. */
 function sashSensors(host: EditorHost, o: Opening, sash: 1 | 2, actions: OpeningActions, lists: ReturnType<typeof choices>): TemplateResult {
   const main = sash === 1;
@@ -226,7 +237,7 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
       ${numberField(host, t("opening_position"), o.offset, (v) => at({ offset: Math.max(0, v) }), 0.01, 0)}
       ${window || (door && !garage) ? numberField(host, t("sill"), o.sill, (v) => at({ sill: Math.max(0, v) }), 0.01, 0) : nothing}
       ${numberField(host, t("opening_height"), o.height, (v) => at({ height: Math.max(0.3, v) }), 0.01, 0.3)}
-      ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)}
+      ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)} ${leafLayout(host, o, actions)}
       ${door && o.style !== "passage" ? colorField(host, t("opening_color"), o.color, host.doc.settings.door_color ?? "#ffffff", (color) => at({ color })) : nothing}
       ${window && o.style !== "glass_wall"
         ? selectField(host, t("window_opens"), o.opens ?? "turn", WINDOW_OPENINGS.map((w) => [w, t(`window_opens_${w}` as I18nKey)] as const), (v) => at({ opens: v === "turn" ? null : v }), { wide: true, title: t("window_opens_hint") })
