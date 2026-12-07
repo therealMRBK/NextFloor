@@ -6,8 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Select the piece below** (thanks @tichris0, #288): where furniture lies on top of each other (a ceiling light above a couch, the LEDs behind a shelf), click again, without moving, on the piece that is already selected, or `Alt`-click, to select the next piece under the pointer. It goes from the top one down and starts over after the last. Dragging and a click on a single piece work as before.
-- **Temperature inside the pin** (thanks @tichris0, #289): a thermostat, a piece with its own thermometer and a temperature sensor now write the current temperature inside their pin, like the watts of an appliance, so you see it without hovering.
+- **Select the piece below** (thanks @tichris0, #288): where furniture lies on top of each other (a ceiling light above a couch, the LEDs behind a shelf), click again, without moving, on the piece that is already selected, or `Alt`-click (this also works on fixed pieces), to select the next piece under the pointer. It goes from the top one down and starts over after the last. Dragging and a click on a single piece work as before.
+- **Temperature inside the pin** (thanks @tichris0, #289): a piece of furniture linked to a thermostat or a temperature sensor shows its current temperature inside its pin, like the watts of an appliance (where the pin is shown).
 
 ## [0.36.6]
 

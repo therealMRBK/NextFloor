@@ -261,6 +261,16 @@ export function furnitureAt(floor: Floor, p: Vec2): Furniture[] {
     .reverse();
 }
 
+/**
+ * What a click that stayed put selects (#288): the piece below `before` when that was already selected and in the stack under the
+ * pointer, and the click was on it again, with Alt, or at the spot of the last step; else null (the pressed piece stays selected).
+ */
+export function stepTarget(stack: readonly string[], before: string | null, pressed: string, alt: boolean, lastStep: Vec2 | null, at: Vec2): string | null {
+  if (!before || stack.length < 2 || !stack.includes(before)) return null;
+  const again = before === pressed || alt || (lastStep !== null && Math.hypot(at[0] - lastStep[0], at[1] - lastStep[1]) < 0.1);
+  return again ? nextBelow(stack, before) : null;
+}
+
 /** The id after `current` in a stack of hits, wrapping round; the top one when `current` is not in it. */
 export function nextBelow(ids: readonly string[], current: string | null): string {
   const i = current ? ids.indexOf(current) : -1;
