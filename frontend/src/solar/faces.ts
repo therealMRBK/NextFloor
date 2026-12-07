@@ -157,7 +157,7 @@ function sectionFaces(s: RoofSection, overhang: Overhang): RoofFace[] {
  * (the one the 3D view draws the gable at). Nothing for other sections.
  */
 function dormerFrontFace(sections: readonly RoofSection[], s: RoofSection): RoofFace[] {
-  if (!s.dormer || s.shape !== "gable") return [];
+  if (!s.dormer || (s.shape !== "gable" && s.shape !== "flat")) return [];
   const parent = dormerParent(sections, s);
   if (!parent) return [];
   const drawn = effectiveDormer(parent, s);
@@ -188,7 +188,7 @@ function dormerFrontFace(sections: readonly RoofSection[], s: RoofSection): Roof
   const apex = Math.abs(profile.vr - left);
   const [ox, oz] = frame.at(uf, left);
   const span = (t: number): [number, number] => {
-    if (t <= eave) return [0, lu];
+    if (t <= eave || s.shape === "flat") return [0, lu];
     const k = Math.min(1, Math.max(0, (t - eave) / Math.max(0.01, ls - eave)));
     return [apex * k, lu - (lu - apex) * k];
   };

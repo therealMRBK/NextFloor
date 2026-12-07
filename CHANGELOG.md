@@ -4,6 +4,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.6.1]
+
+### Fixed
+
+- **Windows of a dormer on a flat roof sit in its front** (#291): they were drawn on top of the dormer, because a flat dormer had no front face to hold them. It now has one, in the 2D and 3D view.
+
 ## [0.36.6]
 
 ### Added
