@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { box, floorWith, opening } from "../../../entities/fixtures.ts";
 import type { Building, Furniture, Placement } from "../../../model.ts";
 import { isFenceLine } from "../../../model.ts";
-import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForAngle, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
+import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForAngle, wallEndForLength, wallHeightPatch, freeWallNear, furnitureAt, nextBelow } from "./items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type Nudge } from "./nudge.ts";
 
 const sofa = (extra: Partial<Furniture> = {}): Furniture => ({ id: "s", type: "sofa", x: 1, z: 1, rotation: 0, w: 2, d: 0.9, h: 0.8, variant: null, ...extra });
@@ -241,4 +241,20 @@ test("a press near a free wall finds it by position, the nearest one when two ar
   assert.equal(freeWallNear(walls, [50, 40], px, 9), null, "too far from both");
   assert.equal(freeWallNear(walls, [150, 0], px, 9), null, "beyond the end");
   assert.equal(freeWallNear([], [1, 1], px, 9), null);
+});
+
+test("furnitureAt lists every piece under a point, topmost first, and nextBelow cycles through them (#288)", () => {
+  const couch = sofa({ id: "couch", x: 2, z: 2, w: 2, d: 1 });
+  const light = sofa({ id: "light", type: "ceiling_lamp", x: 2, z: 2, w: 0.5, d: 0.5, rotation: 45 });
+  const far = sofa({ id: "far", x: 9, z: 9 });
+  const floor = floorWith([], { furniture: [couch, light, far] });
+  const stack = furnitureAt(floor, [2, 2]).map((f) => f.id);
+  assert.equal(stack.length, 2);
+  assert.deepEqual([...stack].sort(), ["couch", "light"]);
+  assert.deepEqual(furnitureAt(floor, [2.9, 2]).map((f) => f.id), ["couch"], "outside the small piece, only the couch");
+  assert.deepEqual(furnitureAt(floor, [0, 0]), []);
+  assert.equal(nextBelow(stack, stack[0]), stack[1]);
+  assert.equal(nextBelow(stack, stack[1]), stack[0], "wraps");
+  assert.equal(nextBelow(["a"], "a"), "a");
+  assert.equal(nextBelow(stack, "gone"), stack[0]);
 });

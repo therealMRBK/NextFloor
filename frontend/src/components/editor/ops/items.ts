@@ -250,6 +250,23 @@ export function drawOrder(floor: Floor): Furniture[] {
     .map((e) => e.item);
 }
 
+/** Every piece of furniture whose footprint (turned as it is) holds the point, the one drawn on top first (#288). */
+export function furnitureAt(floor: Floor, p: Vec2): Furniture[] {
+  return drawOrder(floor)
+    .filter((f) => {
+      const a = (f.rotation * Math.PI) / 180;
+      const [dx, dz] = [p[0] - f.x, p[1] - f.z];
+      return Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) <= f.w / 2 && Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)) <= f.d / 2;
+    })
+    .reverse();
+}
+
+/** The id after `current` in a stack of hits, wrapping round; the top one when `current` is not in it. */
+export function nextBelow(ids: readonly string[], current: string | null): string {
+  const i = current ? ids.indexOf(current) : -1;
+  return ids[(i + 1) % ids.length];
+}
+
 /**
  * The free wall nearest to a press, within `reach` (screen units) of its line: found by geometry, not by what the browser says
  * was under the pointer. A wall lying over an outdoor area or a room is drawn above it, but the thin invisible grab line lost the

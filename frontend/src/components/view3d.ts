@@ -53,7 +53,7 @@ import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import { coverPositionable, lightAbilities } from "./quick-menu.ts";
 import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
-import { scaleGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
+import { scaleGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
@@ -1585,6 +1585,8 @@ export class NfView3d extends LitElement {
           // its own colour and animation while on (from "colour / effect while on")
           accent: hexColor(f.on_color),
           accentEffect: pinEffect(f.on_effect),
+          // a thermostat or thermometer writes its temperature inside the pin, like the watts of an appliance (#289)
+          tempText: temps ? undefined : deviceTemp !== null ? tempFmt(deviceTemp) : temperatureBadge(hass, st) || undefined,
           // its pin grabs the item when furnishing
           furnitureId: f.id,
           // inverter, battery, wallbox: their own text (watts, charge, status) is always worth a pin

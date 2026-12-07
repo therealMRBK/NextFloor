@@ -881,7 +881,7 @@ export class NextFloorViewer {
         pin.caption = caption;
         el.querySelector(".nf-dev-name")!.textContent = caption;
       }
-      const watt = d.power !== null && d.power !== undefined && d.power >= 1 ? (d.powerText ?? `${Math.round(d.power)} W`) : "";
+      const watt = d.power !== null && d.power !== undefined && d.power >= 1 ? (d.powerText ?? `${Math.round(d.power)} W`) : (d.tempText ?? "");
       if (pin.watt !== watt) {
         pin.watt = watt;
         el.querySelector(".nf-dev-watt")!.textContent = watt;

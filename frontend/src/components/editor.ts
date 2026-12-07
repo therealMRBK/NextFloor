@@ -101,7 +101,7 @@ import { RoofController } from "./editor/roof-controller.ts";
 import { importEnergyPrefs } from "./editor/ops/energy-import.ts";
 import { newEnergyDevice } from "./editor/ops/energy-devices.ts";
 import { EditHistory } from "./editor/history.ts";
-import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, type WallSide, newFurniture, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
+import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, furnitureAt, nextBelow, type WallSide, newFurniture, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type NudgeTarget } from "./editor/ops/nudge.ts";
 import { areaChoice, copyOfRoom, cornerMoved, evenCeilingLights, newRoom, rectangleAfter, removeCorner, removeRoom, type RectField } from "./editor/ops/rooms.ts";
 import { translate as moveScope, turnQuarterClockwise, type Scope } from "./editor/ops/transform.ts";
@@ -150,7 +150,7 @@ type Drag =
   | { kind: "vertex"; roomId: string; index: number; base: Building; moved: boolean }
   | { kind: "device"; entityId: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "opening"; id: string; startScreen: [number, number]; base: Building; moved: boolean }
-  | { kind: "furniture"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
+  | { kind: "furniture"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean; /** what was selected before this press (a click that stays put steps down to the piece below, #288) */ before?: string | null }
   | { kind: "rotate"; id: string; base: Building; moved: boolean }
   | { kind: "aim"; entityId: string; base: Building; moved: boolean }
   | { kind: "resize"; id: string; corner: [1 | -1, 1 | -1]; base: Building; moved: boolean }
@@ -1286,6 +1286,9 @@ export class NfEditor extends LitElement {
 
   // ------------------------------------------------------------------ pointer input
 
+  /** Where the last click stepped down to the piece below. */
+  private stepAt: Vec2 | null = null;
+
   private onPointerDown(e: PointerEvent): void {
     // a form is waiting for one place on the plan: this tap is it
     if (this._pick) {
@@ -1325,6 +1328,19 @@ export class NfEditor extends LitElement {
         this.openContext(target, at);
       }, 550);
     }
+  }
+
+  /**
+   * A click that stays put on a piece that was already selected (or with Alt) selects the next piece under the pointer, topmost
+   * first, wrapping round (#288): a ceiling light above a couch, the LEDs behind a shelf.
+   */
+  private stepDown(before: string, pressed: string, at: Vec2, alt: boolean): void {
+    const stack = this.floor ? furnitureAt(this.floor, at).map((f) => f.id) : [];
+    if (stack.length < 2 || !stack.includes(before)) return;
+    const again = before === pressed || alt || (this.stepAt !== null && Math.hypot(at[0] - this.stepAt[0], at[1] - this.stepAt[1]) < 0.1);
+    if (!again) return;
+    this.stepAt = at;
+    this.selectItem("furniture", nextBelow(stack, before));
   }
 
   /** A drag that would move a fixed item pans the view instead (the item stays selected). */
@@ -1550,8 +1566,9 @@ export class NfEditor extends LitElement {
     if (aim && this.isAdmin) return { kind: "aim", entityId: aim, base, moved: false };
     const furniture = target.closest("[data-vertex], [data-mid]") ? null : find("[data-furniture]", "data-furniture");
     if (furniture) {
+      const before = this.sel.furniture;
       this.selectItem("furniture", furniture);
-      return this.moves(press, { kind: "furniture", id: furniture, start: world, startScreen: local, base, moved: false });
+      return this.moves(press, { kind: "furniture", id: furniture, start: world, startScreen: local, base, moved: false, before });
     }
     const corner = find("[data-vertex]", "data-vertex");
     const edge = find("[data-mid]", "data-mid");
@@ -2079,6 +2096,7 @@ export class NfEditor extends LitElement {
         break;
       case "furniture":
         if (drag.moved) this.pushHistory(drag.base);
+        else if (drag.before && this.floor) this.stepDown(drag.before, drag.id, this.toWorld(local[0], local[1]), e.altKey);
         this._guides = {};
         break;
       case "opening":

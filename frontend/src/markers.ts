@@ -54,6 +54,16 @@ function climateText(hass: Hass, st: HassEntity): string {
   return reading ? `${reading}${target}${action ? ` ${action}` : ""}` : stateWord(hass, st.state);
 }
 
+/** The current temperature of a thermostat or temperature sensor ("21.4 °C"), for the number inside its pin (#289); "" for anything else. */
+export function temperatureBadge(hass: Hass, st: HassEntity | undefined): string {
+  if (!st || isUnavailable(st)) return "";
+  if (st.entity_id.startsWith("climate.")) {
+    const current = st.attributes.current_temperature;
+    return typeof current === "number" ? `${formatNumber(hass, current, 1)} ${hass ? tempUnit(hass) : "°C"}` : "";
+  }
+  return st.entity_id.startsWith("sensor.") && st.attributes.device_class === "temperature" && Number.isFinite(parseFloat(st.state)) ? sensorText(hass, st) : "";
+}
+
 function mediaText(hass: Hass, st: HassEntity): string {
   // while something runs: the app (Netflix ...), else the title, else the input source
   const label = [st.attributes.app_name, st.attributes.media_title, st.attributes.source].find((v): v is string => typeof v === "string" && v !== "");
