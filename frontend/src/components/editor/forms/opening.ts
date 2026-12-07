@@ -138,11 +138,14 @@ function glassWallPanes(host: EditorHost, o: Opening, actions: OpeningActions): 
 /** Panes per leaf, a transom bar and where two leaves meet (#271): windows (not glass walls) and glass doors. */
 function leafLayout(host: EditorHost, o: Opening, actions: OpeningActions): TemplateResult | typeof nothing {
   const style = openingStyle(o, actions.isExterior(o));
-  if (!(o.type === "window" && style !== "glass_wall") && !(o.type === "door" && style === "glass")) return nothing;
+  const glazed = (o.type === "window" && style !== "glass_wall") || (o.type === "door" && style === "glass");
+  // two door leaves of any style can be unequal (not a passage: it has no leaves)
+  const doorSplit = o.type === "door" && style !== "passage";
+  if (!glazed && !doorSplit) return nothing;
   const t = host.t;
-  return html`${numberField(host, t("leaf_rows"), o.rows ?? 1, (v) => actions.update({ rows: v > 1 ? Math.min(8, Math.round(v)) : null }), 1, 1)}
-    ${numberField(host, t("leaf_transom"), o.transom ?? 0, (v) => actions.update({ transom: v > 0 ? Math.min(0.9, Math.max(0.1, v)) : null }), 0.05, 0)}
-    ${o.leaves === 2 ? numberField(host, t("leaf_split"), o.split ?? 0.5, (v) => actions.update({ split: Math.abs(v - 0.5) > 0.001 ? Math.min(0.8, Math.max(0.2, v)) : null }), 0.05, 0.2) : nothing}
+  return html`${glazed ? html`${numberField(host, t("leaf_rows"), o.rows ?? 1, (v) => actions.update({ rows: v > 1 ? Math.min(8, Math.round(v)) : null }), 1, 1)}
+    ${numberField(host, t("leaf_transom"), o.transom ?? 0, (v) => actions.update({ transom: v > 0 ? Math.min(0.9, Math.max(0.1, v)) : null }), 0.05, 0)}` : nothing}
+    ${o.leaves === 2 && o.opens !== "slide" ? numberField(host, t("leaf_split"), o.split ?? 0.5, (v) => actions.update({ split: Math.abs(v - 0.5) > 0.001 ? Math.min(0.8, Math.max(0.2, v)) : null }), 0.05, 0.2) : nothing}
     ${hint(t("leaf_layout_hint"), "nf-wide")}`;
 }
 

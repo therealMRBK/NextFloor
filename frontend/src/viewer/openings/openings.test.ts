@@ -424,6 +424,15 @@ test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
   assert.equal(glass({ transom: 0.7 }), glass({ rows: 2 }), "a transom makes two panes");
   assert.ok(triangles(build({ ...win, transom: 0.7 }).frames) > triangles(build(win).frames));
   assert.notDeepEqual(positions(build({ ...win, split: 0.6 }).frames), positions(build(win).frames));
+  // the main leaf, on the hinge side, takes `split` of the width: the seam lies 0.7 W from the hinge side for either hinge
+  for (const hinge of ["left", "right"] as const) {
+    const atStart = infosFor({ ...win, hinge })[0].hingeAtStart;
+    const xs = new Set(positions(build({ ...win, hinge, split: 0.7 }).frames).filter((_, i) => i % 3 === 0).map((v) => +v.toFixed(3)));
+    const seam = atStart ? 0.9 + 1.2 * 0.7 : 0.9 + 1.2 * 0.3;
+    assert.ok([...xs].some((v) => Math.abs(v - seam) < 0.06), `${hinge}: the main leaf is the wider one`);
+    const wrong = atStart ? 0.9 + 1.2 * 0.3 : 0.9 + 1.2 * 0.7;
+    assert.ok(![...xs].some((v) => Math.abs(v - wrong) < 0.02), `${hinge}: not the narrow one`);
+  }
   // a French door: two glass leaves of three panes each
   const door = { type: "door" as const, sill: 0, height: 2.05, width: 1.6, leaves: 2 as const, style: "glass" as const };
   assert.ok(triangles(build({ ...door, rows: 3 }).glass) > triangles(build(door).glass));

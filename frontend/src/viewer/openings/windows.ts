@@ -166,7 +166,7 @@ export function window(c: Ctx): void {
     const cuts = [ya - 0.012, ...bars.map((f) => ya + f * (yb - ya)), yb + 0.012];
     for (let k = 1; k < cuts.length - 1; k++) part(barWidth, sashWidth - barWidth, cuts[k] - 0.012, cuts[k] + 0.012, nm - 0.012, nm + 0.012);
     for (let k = 0; k < cuts.length - 1; k++) panel(c.glass, sashFrame, barWidth, sashWidth - barWidth, nm, cuts[k] + 0.012, cuts[k + 1] - 0.012, alert ? shade(OPEN_WARM, 0.16) : GLASS, sashFold);
-    if (style === "bars") {
+    if (style === "bars" && !bars.length) {
       // glazing bars: a cross over the pane
       const [ym, nm] = [(sy0 + sy1) / 2, (n0 + n1) / 2];
       part(barWidth, sashWidth - barWidth, ym - 0.012, ym + 0.012, nm - 0.012, nm + 0.012);
