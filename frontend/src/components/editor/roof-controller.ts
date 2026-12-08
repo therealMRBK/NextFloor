@@ -5,7 +5,7 @@ import { chimneyAsField, clampField, bestFace, fieldFace, proposeChimney, propos
 import { floorOutline, polygonBox, proposeDormer, roofSectionsFromRooms } from "../../roof-sections.ts";
 import { uid, type Building, type Floor, type RoofChimney, type RoofSection, type RoofWindow, type SolarField, type SolarString, type Vec2 } from "../../model.ts";
 import type { EditorHost } from "./host.ts";
-import { copyOfSection, removeRoofCorner, sectionFromRectangle } from "./ops/roof.ts";
+import { copyOfSection, removeRoofCorner, sectionFromRectangle, singleRoofAsSections } from "./ops/roof.ts";
 import { assignString, pruneStrings, toggledSkip } from "./ops/solar.ts";
 
 export interface RoofContext {
@@ -106,14 +106,15 @@ export class RoofController {
 
   // roof sections
 
-  /** Switches to a roof of sections. Without sections yet (or when asked to start over) they are proposed from the rooms. */
+  /** Switches to a roof of sections. A plain gable or flat roof becomes one section as it is; without any roof (or when asked to start over) they are proposed from the rooms. */
   useSections(regenerate = false): void {
     if (!this.admin) return;
     const had = (this.settings.sections ?? []).length > 0;
     if (regenerate && had && !this.ctx.confirm(this.ctx.host.t("roof_regen_confirm"))) return;
     this.ctx.host.change((doc) => {
+      if (!had && !regenerate) singleRoofAsSections(doc);
       doc.settings.roof.type = "custom";
-      if (regenerate || !had) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof"));
+      if (regenerate || (!had && !(doc.settings.roof.sections ?? []).length)) doc.settings.roof.sections = roofSectionsFromRooms(doc, () => uid("roof"));
     });
     this.sectionId = null;
   }
@@ -122,6 +123,8 @@ export class RoofController {
     if (!this.admin) return;
     const section = sectionFromRectangle(this.doc, lo, hi);
     this.ctx.host.change((doc) => {
+      // a plain gable or flat roof is not sections yet: it becomes one first, so the drawn one is added to it, not instead of it (D#133)
+      singleRoofAsSections(doc);
       doc.settings.roof.type = "custom";
       doc.settings.roof.sections = [...(doc.settings.roof.sections ?? []), section];
     });

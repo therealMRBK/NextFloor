@@ -4,9 +4,13 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.8]
+
 ### Fixed
 
 - **The sun moves during the time-lapse** (thanks @Brunoz75, #191): when you replay the history with the time travel button, the sun and the daylight now follow the date and time shown instead of staying where the sun is right now.
+- **Drawing a roof over an annex no longer deletes the house roof** (thanks @Robsonator, #133): with a plain gable or flat roof, dragging a roof rectangle (for example over a back entrance) replaced the whole roof by that one piece. The house roof now becomes one roof section of exactly the same shape, height, pitch and ridge direction, and the new rectangle is added to it. Solar fields, roof windows and chimneys stay where they are. The same goes for *Start sections* on a plain roof, which used to leave them without a roof face.
+- **Windows of a dormer on a flat roof sit in its front** (thanks @diedvdyk, #291, #292): they were drawn on top of the dormer, because a flat dormer had no front face to hold them. It now has one, in the 2D and 3D view.
 
 ## [0.36.7]
 
