@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { Color } from "three";
 import { test } from "node:test";
 import { emptyBuilding, newFloor, type Building, type RoofSection, type Room } from "../../model.ts";
 import { proposeChimney, proposeField } from "../../solar/placing.ts";
-import { chimneyPlace, roofFaces } from "../../solar.ts";
+import { chimneyPlace, roofFaces, windowCorners } from "../../solar.ts";
 import { buildRoof, pushModules, roofFloor, pushSection } from "../roof.ts";
 import { GeoBuffer, LineBuffer } from "../geo.ts";
+import { ROOF_TOP, WINDOW_GLASS } from "./palette.ts";
 
 const room = (id: string, x0: number, z0: number, x1: number, z1: number): Room => ({ id, name: id, area_id: null, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], floor_material: "wood" });
 
@@ -97,6 +99,42 @@ test("solar modules appear on the roof and a roof window draws its frame, glass 
   const shaded = buildRoof(b, new Map([["w", { open: 1, tilt: 0, cover: 1 }]]))[0].solid.count;
   assert.ok(closed > buildRoof(house({ type: "gable", pitch: 35, overhang: 0.4 }))[0].solid.count);
   assert.equal(shaded, closed + 2, "the blind adds one quad");
+});
+
+test("an open roof cut-out (#189) leaves a hole in the slope and draws no glass", () => {
+  const plain = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  const face = roofFaces(plain)[1];
+  const glass = (g: GeoBuffer) => g.c.some((_, i) => i % 3 === 0 && g.c[i] === WINDOW_GLASS.r && g.c[i + 1] === WINDOW_GLASS.g);
+  // the area of the slope's upper face
+  const topColor = new Color(ROOF_TOP);
+  const top = (g: GeoBuffer) => {
+    let sum = 0;
+    for (let i = 0; i < g.p.length; i += 9) {
+      if (Math.abs(g.c[i] - topColor.r) > 1e-6 || Math.abs(g.c[i + 1] - topColor.g) > 1e-6) continue;
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = [...g.p.slice(i, i + 9)];
+      const [ux, uy, uz, vx, vy, vz] = [bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az];
+      sum += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    }
+    return sum;
+  };
+  const win = (open: boolean) => {
+    const b = house({ type: "gable", pitch: 35, overhang: 0.4 });
+    b.settings.roof.windows = [{ id: "w", face: face.key, u: 2, v: 1, w: 2, h: 2, open }];
+    return buildRoof(b)[0];
+  };
+  const [closed, cut] = [win(false), win(true)];
+  assert.ok(glass(closed.solid) && !glass(cut.solid));
+  const w = windowCorners(face, { id: "w", face: face.key, u: 2, v: 1, w: 2, h: 2 })!;
+  const expected = Math.hypot(w[1][0] - w[0][0], w[1][2] - w[0][2]) * Math.hypot(w[3][0] - w[0][0], w[3][1] - w[0][1], w[3][2] - w[0][2]);
+  assert.ok(Math.abs(top(closed.solid) - top(cut.solid) - expected) < 0.05, "the slope lost the window's area");
+});
+
+test("an open cut-out on a face that does not exist (a stale key) or a dormer front draws as before and does not crash", () => {
+  for (const face of ["s2:a", "main:front"]) {
+    const b = house({ type: "gable", pitch: 35, overhang: 0.4 });
+    b.settings.roof.windows = [{ id: "w", face, u: 1, v: 1, w: 1, h: 1, open: true }];
+    assert.doesNotThrow(() => buildRoof(b));
+  }
 });
 
 test("the black and the blue module look differ, and modules use the part's level", () => {

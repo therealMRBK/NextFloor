@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Open roof cut-outs** (thanks @Shorty-13, #189): tick *Roof cut-out* in the form of a roof window on a sloped roof face and the roof is left open there, without glass, sash or blind, for a loggia or a roof terrace. The walls and the floor below stay, and a thin reveal shows the cut edge. Size and position work as for a roof window; existing plans are unchanged. It works on the slopes of a gable roof and of roof sections, not on flat roofs or the front of a dormer.
+
 ## [0.37.0]
 
 ### Added

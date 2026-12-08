@@ -58,7 +58,7 @@ function plans() {
     const sections: RoofSection[] = roofSectionsFromRooms(base).map((s, i) => ({ ...s, shape, flip: i % 2 === 0, rotation: i === 1 ? 30 : null, overhang_sides: i % 2 ? { a: 0.05, u0: 0.1 } : null }));
     if (sections[0]) sections.push(proposeDormer(sections[0] as never, "a", "dormer_1") as RoofSection);
     // a window in the dormer's front gable (#230)
-    roofs[shape] = { ...base.settings.roof, type: "custom", sections, windows: [...(base.settings.roof.windows ?? []), { id: "rwin_front", face: "dormer_1:front", u: 0.6, v: 0.2, w: 0.8, h: 0.8, cover: null, contact: "binary_sensor.gaube", tilt: null }] };
+    roofs[shape] = { ...base.settings.roof, type: "custom", sections, windows: [...(base.settings.roof.windows ?? []), { id: "rwin_front", face: "dormer_1:front", u: 0.6, v: 0.2, w: 0.8, h: 0.8, cover: null, contact: "binary_sensor.gaube", tilt: null }, ...(sections[0] ? [{ id: "rwin_cut", face: `${sections[0].id}:a`, u: 1, v: 0.5, w: 1.5, h: 1.5, open: true }] : [])] };
   }
   return { base, roofs };
 }

@@ -671,6 +671,8 @@ export interface RoofWindow {
   /** Size in metres (null = 0.78 × 1.18, a common size). */
   w?: number | null;
   h?: number | null;
+  /** An open cut-out in the roof (loggia, roof terrace): no glass, no sash, only the reveal (#189). */
+  open?: boolean;
   cover?: EntityRef;
   contact?: EntityRef;
   tilt?: EntityRef;

@@ -2432,6 +2432,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -2569,6 +2578,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -2706,6 +2724,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -2843,6 +2870,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -2980,6 +3016,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -3117,6 +3162,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -3254,6 +3308,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [
@@ -3391,6 +3454,15 @@
      "cover": null,
      "contact": "binary_sensor.gaube",
      "tilt": null
+    },
+    {
+     "id": "rwin_cut",
+     "face": "roof_1:a",
+     "u": 1,
+     "v": 0.5,
+     "w": 1.5,
+     "h": 1.5,
+     "open": true
     }
    ],
    "sections": [

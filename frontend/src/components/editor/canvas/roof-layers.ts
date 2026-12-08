@@ -124,7 +124,7 @@ export function roofWindowsLayer(ctx: CanvasContext, roof: RoofController): Laye
     const face = faces.get(w.face);
     const corners = face ? windowCorners(face, w) : null;
     if (!corners) return nothing;
-    return svg`<g data-roofwin=${w.id} class=${`nf-roofwin${w.id === roof.windowId ? " nf-roofwin-sel" : ""}`}><polygon points=${pointsAttribute(ctx, corners.map((p) => [p[0], p[2]] as Vec2))} /></g>`;
+    return svg`<g data-roofwin=${w.id} class=${`nf-roofwin${w.open ? " nf-roofwin-open" : ""}${w.id === roof.windowId ? " nf-roofwin-sel" : ""}`}><polygon points=${pointsAttribute(ctx, corners.map((p) => [p[0], p[2]] as Vec2))} /></g>`;
   };
   return svg`<g class="nf-roofwin-layer">${windows.map(one)}</g>`;
 }

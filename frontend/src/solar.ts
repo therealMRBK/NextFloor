@@ -2,7 +2,7 @@
 // so the editor (plan) and the viewer (3D) share it.
 
 export type { V3 } from "./solar/vec.ts";
-export { GROUND, fieldFace, groundFace, groundFloor, roofFaces, topFloor, wallFaces, type RoofFace } from "./solar/faces.ts";
+export { GROUND, canCutOut, fieldFace, groundFace, groundFloor, roofFaces, topFloor, wallFaces, type RoofFace } from "./solar/faces.ts";
 export {
   LIFT, MODULE_GAP, MODULE_H, MODULE_W, ROOF_WINDOW_H, ROOF_WINDOW_W,
   CHIMNEY_SIZE, chimneyAsField, chimneyPlace, chimneySize, clampField, fieldCenter, fieldModules, fieldPlan, fieldSize, moduleSize, rowCounts, rowPitch, windowAsField, windowCorners,

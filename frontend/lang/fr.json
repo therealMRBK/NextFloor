@@ -155,6 +155,8 @@
  "room": "Pièce",
  "rooms": "Pièces",
  "room_name": "Nom",
+ "roof_cutout": "Découpe de toit (ouverte, sans vitrage)",
+ "roof_cutout_hint": "Le toit est ouvert ici, par exemple pour une loggia ou un toit-terrasse ; les murs et le sol en dessous restent. Taille et position comme pour une fenêtre de toit.",
  "leaf_rows": "Carreaux par vantail",
  "leaf_transom": "Traverse (hauteur, 0 = aucune)",
  "leaf_split": "Jonction des vantaux",

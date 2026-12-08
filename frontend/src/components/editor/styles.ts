@@ -1231,6 +1231,11 @@ export const editorStyles = css`
     stroke-width: 2;
     cursor: move;
   }
+  /* an open roof cut-out: no glass, a dashed edge on a light veil */
+  .nf-roofwin-open polygon {
+    fill: color-mix(in srgb, #e3e9f5 12%, transparent);
+    stroke-dasharray: 6 4;
+  }
   .nf-chimney polygon {
     fill: color-mix(in srgb, #7a4a4a 75%, transparent);
     stroke: #e3e9f5;
