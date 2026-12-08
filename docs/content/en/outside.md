@@ -12,6 +12,7 @@ Drag out a lawn, terrace, path, driveway, pool, flower bed, wild patch, hedge, f
 | Setting | What it does |
 |---|---|
 | *Height offset* | lowers or raises the area |
+| *Solid plinth to the ground* | terrace with a positive offset: side walls down to the terrain instead of a slab floating above it |
 | *Slope* | tilts it |
 | *Show the outline* | toggles the glowing edge |
 | *Cut out of the areas beneath* | makes a hole, for a pond |

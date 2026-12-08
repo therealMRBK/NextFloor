@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Terrace with a solid plinth** (thanks @DonCanDo, #162): a raised terrace (*Height offset* above 0) has a new option *Solid plinth to the ground*. It draws side walls down to the terrain, so a podium at the height of the ground floor no longer floats above the lawn. Off by default: existing terraces look as before.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

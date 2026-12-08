@@ -169,3 +169,11 @@ test("opacity of 1 or none means solid; very low values stop at 10 %", () => {
   assert.equal(outdoorOpacity(area("lawn", square(0, 0, 1, 1), { opacity: 0.02 })), 0.1);
   assert.equal(outdoorOpacity(area("lawn", square(0, 0, 1, 1), { opacity: 0.43 })), 0.45);
 });
+
+test("a raised terrace with a plinth reaches down to the ground; without it the slab floats (#162)", () => {
+  const low = (a: OutdoorArea) => Math.min(...build(a).buf.p.filter((_, i) => i % 3 === 1));
+  const open = low(area("terrace", square(0, 0, 4, 3), { offset: 0.6 }));
+  const solid = low(area("terrace", square(0, 0, 4, 3), { offset: 0.6, plinth: true }));
+  assert.ok(solid < open - 0.5, "the plinth block goes down by the offset");
+  assert.equal(low(area("terrace", square(0, 0, 4, 3), { plinth: true })), low(area("terrace", square(0, 0, 4, 3))), "no offset: nothing to fill");
+});

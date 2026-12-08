@@ -1124,6 +1124,8 @@
   "outdoor_type": "Tipo",
   "outdoor_height": "Altezza (m)",
   "outdoor_offset": "Scostamento in altezza (m, − = più in basso)",
+  "outdoor_plinth": "Zoccolo pieno fino a terra",
+  "outdoor_plinth_hint": "Una terrazza rialzata ha pareti laterali fino al terreno invece di fluttuare sopra il suolo.",
   "outdoor_outline": "Mostra il contorno",
   "outdoor_outline_hint": "Deselezionato, l'area non disegna una linea luminosa lungo il bordo, per grandi lotti fatti di più prati.",
   "outdoor_corners_hint": "Angoli: un + su un bordo aggiunge un angolo, trascinando si modella l'area, × rimuove un angolo.",

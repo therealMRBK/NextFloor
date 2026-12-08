@@ -1124,6 +1124,8 @@
   "outdoor_type": "Typ",
   "outdoor_height": "Wysokość (m)",
   "outdoor_offset": "Przesunięcie wysokości (m, − = niżej)",
+  "outdoor_plinth": "Pełny cokół do ziemi",
+  "outdoor_plinth_hint": "Podwyższony taras dostaje ściany boczne do terenu zamiast unosić się nad ziemią.",
   "outdoor_outline": "Pokaż obrys",
   "outdoor_outline_hint": "Odznaczony teren nie rysuje świecącej linii wzdłuż krawędzi – dla dużych działek z kilku trawników.",
   "outdoor_corners_hint": "Narożniki: + na krawędzi dodaje narożnik, przeciąganie kształtuje teren, × usuwa narożnik.",

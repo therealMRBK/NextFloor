@@ -1262,6 +1262,8 @@
   "outdoor_type": "Typ",
   "outdoor_height": "Höjd (m)",
   "outdoor_offset": "Höjdförskjutning (m, − = lägre)",
+  "outdoor_plinth": "Massiv sockel ner till marken",
+  "outdoor_plinth_hint": "En upphöjd terrass får sidoväggar ner till marken i stället för att sväva ovanför den.",
   "outdoor_outline": "Visa konturen",
   "outdoor_outline_hint": "Avmarkerad ritar ytan ingen lysande linje längs kanten – för stora tomter av flera gräsmattor.",
   "outdoor_corners_hint": "Hörn: ett + på en kant lägger till ett hörn, dra för att forma ytan, × tar bort ett hörn.",

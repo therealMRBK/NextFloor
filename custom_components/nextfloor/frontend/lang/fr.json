@@ -1063,6 +1063,8 @@
  "outdoor_type": "Type",
  "outdoor_height": "Hauteur (m)",
  "outdoor_offset": "Décalage de hauteur (m, − = plus bas)",
+ "outdoor_plinth": "Socle plein jusqu'au sol",
+ "outdoor_plinth_hint": "Une terrasse surélevée reçoit des parois pleines jusqu'au terrain au lieu de flotter au-dessus du sol.",
  "outdoor_outline": "Afficher le contour",
  "outdoor_outline_hint": "Décoché, l'espace ne trace aucune ligne lumineuse le long de son bord – pour les grands terrains faits de plusieurs pelouses.",
  "outdoor_corners_hint": "Coins : un + sur un bord ajoute un coin, faire glisser modèle l'espace, × supprime un coin.",
