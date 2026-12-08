@@ -176,4 +176,7 @@ test("a raised terrace with a plinth reaches down to the ground; without it the 
   const solid = low(area("terrace", square(0, 0, 4, 3), { offset: 0.6, plinth: true }));
   assert.ok(solid < open - 0.5, "the plinth block goes down by the offset");
   assert.equal(low(area("terrace", square(0, 0, 4, 3), { plinth: true })), low(area("terrace", square(0, 0, 4, 3))), "no offset: nothing to fill");
+  const path = low(area("path", square(0, 0, 4, 3), { offset: 0.6 }));
+  assert.equal(low(area("path", square(0, 0, 4, 3), { offset: 0.6, plinth: true })), path, "only a terrace gets a plinth");
+  assert.equal(low(area("terrace", square(0, 0, 4, 3), { offset: -0.3, plinth: true })), low(area("terrace", square(0, 0, 4, 3), { offset: -0.3 })), "negative offset: nothing to fill");
 });

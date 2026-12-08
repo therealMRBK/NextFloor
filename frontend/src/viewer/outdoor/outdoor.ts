@@ -166,7 +166,7 @@ function buildPergola(c: Context): void {
 function buildBlock(c: Context, areas: OutdoorArea[], index: number): void {
   const { buf, lines, poly, area, top, look, groundAt, base, edge } = c;
   // a plinth (#162) fills the gap between the ground and a raised area
-  const lowest = Math.min(base - (area.slope ?? 0), area.plinth ? base - (area.offset ?? 0) : Infinity);
+  const lowest = Math.min(base - (area.slope ?? 0), area.type === "terrace" && area.plinth ? base - (area.offset ?? 0) : Infinity);
   const topAt = (x: number, z: number) => groundAt(x, z) + top;
   const holes = outdoorHoles(areas, index);
   pushPrism(buf, poly, lowest, area.slope ? topAt : base + top, look.side, look.color, { aoFrom: lowest, holes });
