@@ -771,7 +771,7 @@ export class NfView3d extends LitElement {
           floor.rooms.length === 1 ? translate(this.hass, "floor_rooms_one") : translate(this.hass, "floor_rooms", { n: floor.rooms.length }),
         onBack: () => this.fire("back", {}),
         onDeviceTap: (id, x, y) => this.onDeviceTap(id, x, y),
-        onDeviceHold: (id, x, y) => this.onDeviceHold(id, x, y),
+        onDeviceHold: (id, x, y, keyboard) => this.onDeviceHold(id, x, y, keyboard),
         onDeviceDoubleTap: (id) => this.onDeviceDoubleTap(id),
         onRoomDoubleTap: (floorId, roomId) => this.onRoomDoubleTap(floorId, roomId),
         onDeviceSwipe: (id, phase, dy, x, y) => this.onDeviceSwipe(id, phase, dy, x, y),
@@ -2018,11 +2018,11 @@ export class NfView3d extends LitElement {
   }
 
   /** Long press: the quick menu at the device, or the details for devices without one. */
-  private onDeviceHold(entityId: string, x: number, y: number): void {
-    const own = this.gesturesOf(entityId);
+  private onDeviceHold(entityId: string, x: number, y: number, keyboard = false): void {
+    const own = keyboard ? null : this.gesturesOf(entityId);
     if (own?.hold?.action && !this._travel) {
       this.tapGate.cancel();
-      return runGesture(this.hass, this, own.hold, own.entity);
+      return this.runOwn(own.hold, own, entityId, x, y);
     }
     // an alarm entity (alarm_control_panel.* or configured alarm_ring.entity) never toggles directly without PIN
     const arEnt = this.building?.settings.alarm_ring?.entity;
@@ -2587,10 +2587,10 @@ export class NfView3d extends LitElement {
     if (own) {
       // a double tap action makes a single tap wait ~250 ms; without one the tap runs at once
       const run = () => {
-        if (own.tap) runGesture(this.hass, this, own.tap, own.entity);
+        if (own.tap) this.runOwn(own.tap, own, entityId, x, y);
         else if (!entityId.startsWith("tap:")) this.tapDevice(entityId, x, y);
       };
-      this.tapGate.tap(entityId, !!own.double_tap?.action, run, () => runGesture(this.hass, this, own.double_tap!, own.entity));
+      this.tapGate.tap(entityId, !!own.double_tap?.action, run, () => this.runOwn(own.double_tap!, own, entityId, x, y));
       return;
     }
     this.tapDevice(entityId, x, y);
@@ -2607,8 +2607,21 @@ export class NfView3d extends LitElement {
     const f = this.gesturesOf(entityId);
     if (!f?.double_tap?.action || this._travel) return false;
     this.tapGate.cancel();
-    runGesture(this.hass, this, f.double_tap, f.entity);
+    this.runOwn(f.double_tap, f, entityId, 0, 0);
     return true;
+  }
+
+  /**
+   * Runs an own gesture of a piece. "Toggle" is the entity's usual tap (asks first, locks confirm, covers and speakers open their
+   * menu, scripts are pressed, alarms need their PIN), so it goes through tapDevice; a piece without an entity does nothing.
+   */
+  private runOwn(g: NonNullable<Furniture["tap"]>, f: Furniture, pinId: string, x: number, y: number): void {
+    const entity = this.furnitureLinks.get(f.id)?.entity ?? f.entity ?? (pinId.startsWith("tap:") ? null : pinId);
+    if (g.action === "toggle") {
+      if (entity) this.tapDevice(entity, x, y);
+      return;
+    }
+    runGesture(this.hass, this, g, entity);
   }
 
   private tapDevice(entityId: string, x: number, y: number): void {

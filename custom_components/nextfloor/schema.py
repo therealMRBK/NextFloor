@@ -463,7 +463,7 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("types", default=[]): vol.All([_VEHICLE_TYPE_SCHEMA], vol.Length(max=20)),
         # a tap on the item runs an own action (like the star menu's own buttons); None = its usual tap
         vol.Optional("tap", default=None): vol.Any(None, _TAP_SCHEMA),
-        # the same for a double tap (a single tap then waits ~250 ms) and for holding the item; None = as before
+        # the same for a double tap (a single tap then waits ~0.3 s) and for holding the item; None = as before
         vol.Optional("double_tap", default=None): vol.Any(None, _TAP_SCHEMA),
         vol.Optional("hold", default=None): vol.Any(None, _TAP_SCHEMA),
         # fixed against moving by accident

@@ -11,7 +11,7 @@ export interface PinHooks {
   /** The pin's centre relative to the viewer, in pixels. */
   centre(pin: HTMLElement): { x: number; y: number };
   tap(entityId: string, x: number, y: number): void;
-  hold(entityId: string, x: number, y: number): void;
+  hold(entityId: string, x: number, y: number, keyboard?: boolean): void;
 }
 
 /** The reading written inside a pin: the power when there is one (1 W or more), else the temperature (#289). */
@@ -60,7 +60,8 @@ export function createDevicePin(entityId: string, hooks: PinHooks): HTMLButtonEl
   pin.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" && e.shiftKey) || e.key === "ContextMenu") {
       e.preventDefault();
-      reportAt(hooks.hold);
+      const { x, y } = hooks.centre(pin);
+      hooks.hold(entityId, x, y, true);
     }
   });
   return pin;

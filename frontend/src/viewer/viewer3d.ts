@@ -403,7 +403,7 @@ export class NextFloorViewer {
       if (d && !this.deviceInReach(d.floorId, d.roomId)) return this.options.onRoomTap?.(d.floorId, d.roomId);
       this.options.onDeviceTap?.(id, x, y);
     },
-    hold: (id, x, y) => this.options.onDeviceHold?.(id, x, y),
+    hold: (id, x, y, keyboard) => this.options.onDeviceHold?.(id, x, y, keyboard),
   };
   /** A tap switches devices only in the opened room (outside any room: once their floor is open). */
   private tapInRoom = false;

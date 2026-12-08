@@ -10,5 +10,6 @@ export function ownTaps(b: Building, markers: readonly { id: string; furnitureId
   const tapped = new Set(items.map(({ item }) => item.id));
   const pins = new Map(markers.filter((m) => m.furnitureId && tapped.has(m.furnitureId)).map((m) => [m.id, m.furnitureId!]));
   const pinned = new Set(pins.values());
-  return { pins, bare: items.filter(({ item }) => !pinned.has(item.id)) };
+  // only a tap action needs a pin of its own: a plain pin with nothing to tap would be dead
+  return { pins, bare: items.filter(({ item }) => item.tap?.action && !pinned.has(item.id)) };
 }

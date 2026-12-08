@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runGesture, tapGate } from "./gestures.ts";
@@ -51,4 +52,16 @@ test("a tap on another piece does not turn into a double, and cancel drops the w
   gate.cancel();
   await wait();
   assert.deepEqual(log, ["tap a"]);
+});
+
+test("the gate and the 3D controls share one double tap window; a double just before it ends drops the waiting single", async () => {
+  const { DOUBLE_TAP_MS } = await import("./double-tap.ts");
+  assert.match(readFileSync(new URL("../viewer/controls/controls.ts", import.meta.url), "utf8"), /import \{ DOUBLE_TAP_MS \} from "..\/..\/entities\/double-tap.ts"/);
+  const log: string[] = [];
+  const gate = tapGate();
+  gate.tap("a", true, () => log.push("tap"), () => log.push("double"));
+  await new Promise((r) => setTimeout(r, DOUBLE_TAP_MS - 40));
+  gate.cancel(); // what a double click from the 3D controls does
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(log, []);
 });

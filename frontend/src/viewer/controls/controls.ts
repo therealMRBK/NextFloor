@@ -3,6 +3,7 @@
 
 import type { PerspectiveCamera } from "three";
 import { Vector3 } from "three";
+import { DOUBLE_TAP_MS } from "../../entities/double-tap.ts";
 import { blendViews, cameraPosition, clamp, coast, copyView, flightGoal, orbitView, panView, type OrbitView } from "./view.ts";
 
 export interface ControlEvents {
@@ -38,7 +39,7 @@ export function walkKey(e: { code?: string; key: string }): string | null {
 
 const HOLD_MS = 500;
 const TAP_MAX_MS = 400;
-const DOUBLE_TAP_MS = 320;
+
 const DRAG_THRESHOLD = 6;
 
 interface PointerInfo {

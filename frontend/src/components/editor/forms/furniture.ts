@@ -182,7 +182,7 @@ function buttons(host: EditorHost, item: Furniture, actions: FurnitureActions): 
 function gestureFields(host: EditorHost, item: Furniture, actions: FurnitureActions, key: "tap" | "double_tap" | "hold"): unknown[] {
   const tap = item[key] ?? null;
   const def = key === "tap" ? "furn_tap_default" : key === "hold" ? "furn_hold_default" : "furn_double_default";
-  const choices: [string, string][] = [["", host.t(def as I18nKey)], ...GESTURE_ACTIONS.map((a): [string, string] => [a, host.t(`own_action_${a}` as I18nKey)])];
+  const choices: [string, string][] = [["", host.t(def as I18nKey)], ...GESTURE_ACTIONS.filter((a) => a !== "toggle" || item.entity || tap?.action === "toggle").map((a): [string, string] => [a, host.t(`own_action_${a}` as I18nKey)])];
   const set = (patch: Partial<NonNullable<Furniture["tap"]>>) => actions.update({ [key]: { action: tap?.action ?? "navigate", target: tap?.target ?? null, data: tap?.data ?? null, ...patch } });
   const targetInput = () => {
     if (!tap || tap.action === "fire_dom_event" || tap.action === "toggle" || tap.action === "none") return nothing;
