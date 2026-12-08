@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, stateText, toggleEntity } from "./markers.ts";
+import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, stateText, temperatureBadge, toggleEntity } from "./markers.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -155,4 +155,14 @@ test("light markers: standard, compact and minimal look per state (#261)", () =>
   // a marker set to "always" keeps its dot; a lamp without a light entity is a light as well
   assert.equal(lightPinLook("minimal", { ...off, show: "always" }), "dot");
   assert.equal(lightPinLook("compact", { id: "lamp:f1", active: false }), "dot");
+});
+
+test("a thermostat or temperature sensor gives its temperature for the pin; other entities none (#289)", () => {
+  const hass = hassOf([]);
+  assert.equal(temperatureBadge(hass, state("climate.hall", "heat", { current_temperature: 21.44, temperature: 22 })), "21.4 °C");
+  assert.equal(temperatureBadge(hass, state("climate.hall", "heat")), "");
+  assert.equal(temperatureBadge(hass, state("sensor.t", "19.2", { device_class: "temperature", unit_of_measurement: "°C" })), "19.2 °C");
+  assert.equal(temperatureBadge(hass, state("sensor.t", "unavailable", { device_class: "temperature" })), "");
+  assert.equal(temperatureBadge(hass, state("sensor.p", "85", { device_class: "power", unit_of_measurement: "W" })), "");
+  assert.equal(temperatureBadge(hass, undefined), "");
 });

@@ -19,6 +19,7 @@ Choose the *Furniture* tool, tap a room, and pick from the library on the right.
 
 - Drag to move, drag the corners to resize, use the turn handle, or type position, size and rotation.
 - **Snapping:** dragged, a piece sits flush against a wall or a piece beside it, lines up with pieces nearby and with where a wall ends, and otherwise puts its edges on the grid. Guide lines show what it found. Hold `Alt` to move it freely.
+- **Pieces on top of each other:** click again, without moving, on the piece that is selected (or `Alt`-click) to select the next one under the pointer, topmost first; after the last it starts over. Dragging still moves the piece you pressed.
 - **Mirror** flips left and right. **Duplicate** copies. **Fix** locks a piece. **Move to floor** takes it to the same spot on another floor.
 - **Resizing** keeps legs, arms, plates and handles at their real size; only the middle grows.
 - **Tilt:** *Tilt front/back* and *Tilt sideways* (degrees) lean a ladder, tilt a picture or follow a sloped shelf. Owned 3D models are not tilted.

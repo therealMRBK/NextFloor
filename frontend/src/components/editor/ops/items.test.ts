@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { box, floorWith, opening } from "../../../entities/fixtures.ts";
 import type { Building, Furniture, Placement } from "../../../model.ts";
 import { isFenceLine } from "../../../model.ts";
-import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForAngle, wallEndForLength, wallHeightPatch, freeWallNear } from "./items.ts";
+import { drawOrder, copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, insertOutdoorCorner, removeOutdoorCorner, edgeOf, furnitureForDevice, newFloorOpening, newFreeWall, newFurniture, newOpening, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, wallEndForAngle, wallEndForLength, wallHeightPatch, freeWallNear, furnitureAt, nextBelow, stepTarget } from "./items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type Nudge } from "./nudge.ts";
 
 const sofa = (extra: Partial<Furniture> = {}): Furniture => ({ id: "s", type: "sofa", x: 1, z: 1, rotation: 0, w: 2, d: 0.9, h: 0.8, variant: null, ...extra });
@@ -241,4 +241,35 @@ test("a press near a free wall finds it by position, the nearest one when two ar
   assert.equal(freeWallNear(walls, [50, 40], px, 9), null, "too far from both");
   assert.equal(freeWallNear(walls, [150, 0], px, 9), null, "beyond the end");
   assert.equal(freeWallNear([], [1, 1], px, 9), null);
+});
+
+test("furnitureAt lists every piece under a point, topmost first, and nextBelow cycles through them (#288)", () => {
+  const couch = sofa({ id: "couch", x: 2, z: 2, w: 2, d: 1 });
+  const light = sofa({ id: "light", type: "ceiling_lamp", x: 2, z: 2, w: 0.5, d: 0.5, rotation: 45 });
+  const far = sofa({ id: "far", x: 9, z: 9 });
+  const floor = floorWith([], { furniture: [couch, light, far] });
+  const stack = furnitureAt(floor, [2, 2]).map((f) => f.id);
+  assert.equal(stack.length, 2);
+  // the lamp is a ceiling piece: drawn later, so on top
+  assert.deepEqual(stack, drawOrder(floor).map((f) => f.id).reverse().filter((id) => id !== "far"));
+  const high = sofa({ id: "shelf", x: 2, z: 2, w: 2, d: 1, h: 2 });
+  assert.deepEqual(furnitureAt(floorWith([], { furniture: [couch, high] }), [2, 2]).map((f) => f.id), ["shelf", "couch"], "same height: the later one is on top");
+  assert.deepEqual(furnitureAt(floor, [2.9, 2]).map((f) => f.id), ["couch"], "outside the small piece, only the couch");
+  assert.deepEqual(furnitureAt(floor, [0, 0]), []);
+  assert.equal(nextBelow(stack, stack[0]), stack[1]);
+  assert.equal(nextBelow(stack, stack[1]), stack[0], "wraps");
+  assert.equal(nextBelow(["a"], "a"), "a");
+  assert.equal(nextBelow(stack, "gone"), stack[0]);
+});
+
+test("stepTarget: the piece below on a repeated click, Alt-click or a click at the last step; fixed pieces step the same (#288)", () => {
+  const stack = ["top", "mid", "low"];
+  const at: [number, number] = [2, 2];
+  assert.equal(stepTarget(stack, "top", "top", false, null, at), "mid", "click again on the selected top piece");
+  assert.equal(stepTarget(stack, "low", "top", false, at, [2.05, 2]), "top", "after a step the top piece is pressed but the lower one selected: wraps");
+  assert.equal(stepTarget(stack, "mid", "top", false, null, at), null, "another piece was selected: just select the pressed one");
+  assert.equal(stepTarget(stack, "mid", "top", true, null, at), "low", "Alt-click");
+  assert.equal(stepTarget(stack, "mid", "top", false, [5, 5], at), null, "last step elsewhere");
+  assert.equal(stepTarget(["top"], "top", "top", true, null, at), null, "a single piece");
+  assert.equal(stepTarget(stack, null, "top", true, null, at), null, "nothing selected yet");
 });

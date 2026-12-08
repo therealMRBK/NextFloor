@@ -101,7 +101,7 @@ import { RoofController } from "./editor/roof-controller.ts";
 import { importEnergyPrefs } from "./editor/ops/energy-import.ts";
 import { newEnergyDevice } from "./editor/ops/energy-devices.ts";
 import { EditHistory } from "./editor/history.ts";
-import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, type WallSide, newFurniture, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
+import { copyOfFurniture, copyOfOutdoorArea, deviceForFurniture, furnitureForDevice, newFloorOpening, newFreeWall, wallOnSide, wallAxisLine, wallFromAxis, freeWallNear, furnitureAt, stepTarget, type WallSide, newFurniture, newOutdoorArea, newFenceLine, offsetOnEdge, openingKindPatch, parkingSpotFor, placeInRoom, removeDevice, roomCentre, turnedBy } from "./editor/ops/items.ts";
 import { NO_CHANGE, NOTHING_TO_MOVE, nudge, type NudgeTarget } from "./editor/ops/nudge.ts";
 import { areaChoice, copyOfRoom, cornerMoved, evenCeilingLights, newRoom, rectangleAfter, removeCorner, removeRoom, type RectField } from "./editor/ops/rooms.ts";
 import { translate as moveScope, turnQuarterClockwise, type Scope } from "./editor/ops/transform.ts";
@@ -1286,6 +1286,10 @@ export class NfEditor extends LitElement {
 
   // ------------------------------------------------------------------ pointer input
 
+  /** Where the last click stepped down to the piece below; any other selection forgets it. */
+  private stepAt: Vec2 | null = null;
+  private stepPress: { before: string | null; id: string; local: [number, number]; lastStep: Vec2 | null } | null = null;
+
   private onPointerDown(e: PointerEvent): void {
     // a form is waiting for one place on the plan: this tap is it
     if (this._pick) {
@@ -1296,6 +1300,7 @@ export class NfEditor extends LitElement {
       return;
     }
     this._ctx = null;
+    this.stepPress = null;
     // a note is picked, not dragged: its form has the text, the day and the spot
     const note = (e.target as Element | null)?.closest?.("[data-note]")?.getAttribute("data-note");
     if (note && this._tool === "select") {
@@ -1325,6 +1330,20 @@ export class NfEditor extends LitElement {
         this.openContext(target, at);
       }, 550);
     }
+  }
+
+  /** Remembers a press on a piece of furniture: what was selected before it and where the last step down was (#288). */
+  private notePress(id: string, local: [number, number]): void {
+    this.stepPress = { before: this.sel.furniture, id, local, lastStep: this.stepAt };
+  }
+
+  /** A click that stays put on the selected piece (or with Alt) selects the next piece under the pointer, topmost first, wrapping round. */
+  private stepDown(press: { before: string | null; id: string; lastStep: Vec2 | null }, at: Vec2, alt: boolean): void {
+    const stack = this.floor ? furnitureAt(this.floor, at).map((f) => f.id) : [];
+    const next = stepTarget(stack, press.before, press.id, alt, press.lastStep, at);
+    if (!next) return;
+    this.selectItem("furniture", next);
+    this.stepAt = at;
   }
 
   /** A drag that would move a fixed item pans the view instead (the item stays selected). */
@@ -1472,6 +1491,7 @@ export class NfEditor extends LitElement {
   /** An energy device, by its marker or its furniture symbol: selected and moved like furniture. */
   private pressEnergyDevice(press: Press, id: string): Drag {
     this.roof.solarId = null;
+    this.notePress(id, press.local);
     this.selectItem("furniture", id);
     return this.moves(press, { kind: "furniture", id, start: press.world, startScreen: press.local, base: this._doc, moved: false });
   }
@@ -1550,6 +1570,7 @@ export class NfEditor extends LitElement {
     if (aim && this.isAdmin) return { kind: "aim", entityId: aim, base, moved: false };
     const furniture = target.closest("[data-vertex], [data-mid]") ? null : find("[data-furniture]", "data-furniture");
     if (furniture) {
+      this.notePress(furniture, local);
       this.selectItem("furniture", furniture);
       return this.moves(press, { kind: "furniture", id: furniture, start: world, startScreen: local, base, moved: false });
     }
@@ -2034,6 +2055,10 @@ export class NfEditor extends LitElement {
       return;
     }
     const local = this.localPoint(e);
+    // a click that stayed put on a piece (also a fixed one, whose drag became a pan) steps down to the piece below (#288)
+    const press = this.stepPress;
+    this.stepPress = null;
+    if (press && (drag.kind === "furniture" || drag.kind === "pan") && Math.hypot(local[0] - press.local[0], local[1] - press.local[1]) < 6) this.stepDown(press, this.toWorld(local[0], local[1]), e.altKey);
     switch (drag.kind) {
       case "freewall": {
         if (Math.hypot(drag.end[0] - drag.start[0], drag.end[1] - drag.start[1]) >= 0.2) {
@@ -3150,6 +3175,7 @@ export class NfEditor extends LitElement {
 
   /** Selects one item (or none of that kind) of the plan. */
   private selectItem(kind: ItemKind, id: string | null): void {
+    this.stepAt = null;
     this.side.notice = null;
     // a selection made in the plan, or by a tool, opens the folded sidebar
     if (id) this._sideOpen = true;

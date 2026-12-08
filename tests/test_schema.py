@@ -219,6 +219,27 @@ def test_a_glass_pane_over_several_edges_and_its_pane_count() -> None:
             OPENING_SCHEMA({**base, **bad})
 
 
+def test_leaf_layout_of_doors_and_windows() -> None:
+    """Panes per leaf, a transom bar and unequal leaves are optional and default to the old look (#271)."""
+    base = {
+        "id": "o1",
+        "room_id": "r1",
+        "edge": 0,
+        "offset": 0.5,
+        "width": 1.2,
+        "type": "window",
+        "sill": 0.9,
+        "height": 1.3,
+    }
+    plain = OPENING_SCHEMA(base)
+    assert plain["rows"] is None and plain["transom"] is None and plain["split"] is None
+    got = OPENING_SCHEMA({**base, "leaves": 2, "rows": 3, "transom": 0.7, "split": 0.6})
+    assert (got["rows"], got["transom"], got["split"]) == (3, 0.7, 0.6)
+    for bad in ({"rows": 0}, {"rows": 9}, {"transom": 0.05}, {"transom": 1}, {"split": 0.1}, {"split": 0.9}):
+        with pytest.raises(vol.Invalid):
+            OPENING_SCHEMA({**base, **bad})
+
+
 def test_pin_offsets() -> None:
     placed = PLACEMENT_SCHEMA({"entity_id": "light.a", "x": 1, "z": 1, "y": None, "pin_offset": {"x": 0.4, "y": -0.2}})
     assert placed["pin_offset"] == {"x": 0.4, "y": -0.2}

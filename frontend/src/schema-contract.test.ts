@@ -38,6 +38,11 @@ function plans() {
   if (gate) gate.cover = "switch.garage_relay";
   // a floor tone (#263), the room doors' colour and one door's own (#264)
   if (rooms[0]) rooms[0].floor_color = "#3b2a1e";
+  // panes per leaf, a transom bar and unequal sashes (#271)
+  const win = ground.openings.find((o) => o.type === "window");
+  if (win) Object.assign(win, { leaves: 2, rows: 3, transom: 0.7, split: 0.6 });
+  const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
+  if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";
   const door = ground.openings.find((o) => o.type === "door");
   if (door) door.color = "#7a5c3e";

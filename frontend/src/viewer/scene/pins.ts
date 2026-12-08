@@ -14,6 +14,13 @@ export interface PinHooks {
   hold(entityId: string, x: number, y: number): void;
 }
 
+/** The reading written inside a pin: the power when there is one (1 W or more), else the temperature (#289). */
+export function pinReadout(d: { power?: number | null; powerText?: string; tempText?: string; text?: string }): string {
+  if (d.power !== null && d.power !== undefined && d.power >= 1) return d.powerText ?? `${Math.round(d.power)} W`;
+  // a pin whose own text already is the temperature does not repeat it
+  return d.tempText && d.tempText !== d.text ? d.tempText : "";
+}
+
 /** How long a press must last to count as a hold. */
 export const HOLD_MS = 500;
 

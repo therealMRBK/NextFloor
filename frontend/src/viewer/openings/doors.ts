@@ -1,7 +1,7 @@
 // Doors and garage doors: the door frame, leaves that turn on their hinges or slide, sidelights, handles, sectional garage doors.
 
 import { Color } from "three";
-import { isFrontDoor, openingStyle, sidelightLayout } from "../../model.ts";
+import { glazingBars, isFrontDoor, leafSplit, openingStyle, sidelightLayout } from "../../model.ts";
 import { ALWAYS, DEG, shade } from "../geo.ts";
 import type { Ctx } from "./context.ts";
 import { DOOR_ANGLE, FRAME, FRAME_TOP, GLASS, HANDLE, HANDLE_TOP, LEAF, LEAF_FRONT, LEAF_FRONT_TOP, LEAF_TOP, OPEN_WARM, SILL, UNLOCKED } from "./palette.ts";
@@ -56,7 +56,9 @@ export function doorLeaves(c: Ctx): void {
     x0 = lights.x0;
     x1 = lights.x1;
   }
-  const leafWidth = double ? (x1 - x0) / 2 - 0.004 : x1 - x0;
+  // two leaves meet at `split` (the middle unless set); the main leaf is the one on the hinge side
+  const leafWidthOf = (main: boolean) => (double ? (x1 - x0) * (main ? leafSplit(info.opening) : 1 - leafSplit(info.opening)) - 0.004 : x1 - x0);
+  const bars = glazingBars(info.opening);
   const thickness = front ? 0.06 : 0.04;
   if (front) {
     // a threshold across the wall, and a small light over the door outside
@@ -66,9 +68,9 @@ export function doorLeaves(c: Ctx): void {
 
   // the leaf's full swing: its own opening angle, else the usual one
   const swingAngle = info.opening.open_angle ? Math.min(180, Math.max(5, info.opening.open_angle)) * DEG : DOOR_ANGLE;
-  const leaves: [boolean, number][] = passage ? [] : [[info.hingeAtStart, state.open]];
-  if (double && !passage) leaves.push([!info.hingeAtStart, state.open2 ?? 0]);
-  for (const [atStart, openness] of leaves) {
+  const leaves: [boolean, number, number][] = passage ? [] : [[info.hingeAtStart, state.open, leafWidthOf(true)]];
+  if (double && !passage) leaves.push([!info.hingeAtStart, state.open2 ?? 0, leafWidthOf(false)]);
+  for (const [atStart, openness, leafWidth] of leaves) {
     const open = Math.min(1, Math.max(0, openness));
     const theta = style === "sliding" ? 0 : open * swingAngle;
     // a sliding leaf runs along the wall face past the hinge side instead of turning
@@ -91,7 +93,11 @@ export function doorLeaves(c: Ctx): void {
       part(leafWidth - 0.05, leafWidth, B + 0.01, T - 0.01);
       part(0.05, leafWidth - 0.05, B + 0.01, B + 0.12);
       part(0.05, leafWidth - 0.05, T - 0.08, T - 0.01);
-      panel(c.glass, leafFrame, 0.05, leafWidth - 0.05, -thickness / 2, B + 0.12, T - 0.08, GLASS, leafFold);
+      // glazing bars divide the pane into rows (#271)
+      const [ya, yb] = [B + 0.12, T - 0.08];
+      const cuts = [ya - 0.012, ...bars.map((f) => ya + f * (yb - ya)), yb + 0.012];
+      for (let k = 1; k < cuts.length - 1; k++) part(0.05, leafWidth - 0.05, cuts[k] - 0.012, cuts[k] + 0.012, -thickness / 2 - 0.012, -thickness / 2 + 0.012);
+      for (let k = 0; k < cuts.length - 1; k++) panel(c.glass, leafFrame, 0.05, leafWidth - 0.05, -thickness / 2, cuts[k] + 0.012, cuts[k + 1] - 0.012, GLASS, leafFold);
     } else part(0, leafWidth, B + 0.01, T - 0.01);
     // the glow of an open (or shut) door stays: it tells the state
     if (!warm) paintSince(c.frames, start, c.paint);

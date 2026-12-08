@@ -69,7 +69,7 @@ import type { Vec2 } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
-import { createDevicePin, type PinHooks } from "./scene/pins.ts";
+import { createDevicePin, pinReadout, type PinHooks } from "./scene/pins.ts";
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
@@ -881,7 +881,7 @@ export class NextFloorViewer {
         pin.caption = caption;
         el.querySelector(".nf-dev-name")!.textContent = caption;
       }
-      const watt = d.power !== null && d.power !== undefined && d.power >= 1 ? (d.powerText ?? `${Math.round(d.power)} W`) : "";
+      const watt = pinReadout(d);
       if (pin.watt !== watt) {
         pin.watt = watt;
         el.querySelector(".nf-dev-watt")!.textContent = watt;
@@ -1613,7 +1613,8 @@ export class NextFloorViewer {
     if (this.weatherLayer) this.buildHouseShadow();
     this.highQuality = quality === "high";
     const renderer = new WebGLRenderer({ antialias: !low, alpha: true, powerPreference: low ? "low-power" : "default" });
-    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : quality === "high" ? 2.5 : 2);
+    // a weak tablet starts at 0.75 (measured on a Mali-T628: the first seconds in a room are fill-rate bound), not at 1
+    const ratio = Math.min(window.devicePixelRatio || 1, low ? 0.75 : quality === "high" ? 2.5 : 2);
     renderer.setPixelRatio(ratio);
     // in low mode too (a weak tablet is fill-rate bound in close-up room views), down to half the pixels
     this.governor = quality === "auto" ? new QualityGovernor(ratio, low ? Math.min(0.5, ratio) : Math.min(1, ratio)) : null;
