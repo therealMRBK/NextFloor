@@ -2950,6 +2950,8 @@
   "glass_panes": "Paneles",
   "glass_panes_auto": "automático (unos 0,9 m)",
   "glass_panes_hint": "0 = un solo panel sin parteluces, vacío = aproximadamente cada 0,9 m",
+  "glass_to_roof": "El borde superior sigue el tejado",
+  "glass_to_roof_hint": "El cristal sube hasta la pendiente del tejado (o del muro inclinado) y la sigue, en lugar de terminar en rectángulo a la altura indicada. Sin pendiente llega hasta la parte superior del muro.",
   "outdoor_opacity": "Opacidad (%)",
   "outdoor_opacity_hint": "100 = sólido. Menos hace la zona transparente, como una entrada sobre un sótano; el contorno se mantiene.",
   "device_temp": "Temperatura del dispositivo",

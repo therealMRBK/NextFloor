@@ -472,3 +472,24 @@ test("a triangular window: glass in a triangle, tip where asked (#219)", () => {
   assert.ok(Math.abs(tipX({ apex: 0.5 }) - tipX({ apex: null })) < 1e-6, "null = the middle");
   assert.ok(Math.abs(tipX({ apex: 0 }) - tipX({ apex: 1 })) > 0.5, "the tip moves along the width");
 });
+
+test("a glass wall under a roof slope follows it with its top edge instead of stopping at its height (#183)", () => {
+  // the roof's underside rises along the wall: 1.9 m at the start of the glass wall, 2.5 m at its end
+  const roofUnder = (x: number) => 1.6 + 0.2 * x;
+  const glassTops = (extra: Partial<Opening>) => {
+    const full = { id: "o", room_id: "a", edge: 0, offset: 3, width: 3, type: "window", sill: 0, height: 2.4, style: "glass_wall", panes: 0, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null, ...extra } as Opening;
+    const geo = buildFloorGeometry({ ...newFloor("f", "F", 0), height: 3, rooms: [room], openings: [full] }, 0.3, 0.1, [], [], roofUnder);
+    const info = geo.openings[0];
+    const parts = buildOpeningParts(geo.openings, new Map([["o", CLOSED]]), 5);
+    const p = positions(parts.glass);
+    // the highest glass vertex at the low end and at the high end of the wall (x runs along the wall)
+    const topNear = (x: number) => Math.max(...p.filter((_, i) => i % 3 === 1 && Math.abs(p[i - 1] - x) < 0.3));
+    return { info, low: topNear(1.5 + 0.1), high: topNear(4.5 - 0.1) };
+  };
+  const plain = glassTops({});
+  assert.ok(Math.abs(plain.low - plain.high) < 1e-6, "without the option the glass is a rectangle");
+  const follow = glassTops({ to_roof: true });
+  assert.ok(follow.high - follow.low > 0.4, `the top rises with the roof: ${follow.low} to ${follow.high}`);
+  assert.ok(follow.high > 2.2 && follow.info.top > 2.3, "it is not capped to the lowest point of the roof or to the height of 2.4 m");
+  assert.ok(follow.info.topAt!(0) < follow.info.topAt!(3));
+});

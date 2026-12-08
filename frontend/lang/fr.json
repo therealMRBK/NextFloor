@@ -2950,6 +2950,8 @@
  "glass_panes": "Carreaux",
  "glass_panes_auto": "automatique (environ 0,9 m)",
  "glass_panes_hint": "0 = un seul vitrage sans meneaux, vide = environ tous les 0,9 m",
+ "glass_to_roof": "Le haut suit le toit",
+ "glass_to_roof_hint": "Le vitrage monte jusqu'à la pente du toit (ou du mur incliné) et la suit, au lieu de s'arrêter en rectangle à la hauteur réglée. Sans pente, il monte jusqu'en haut du mur.",
  "outdoor_opacity": "Opacité (%)",
  "outdoor_opacity_hint": "100 = plein. Moins rend la surface transparente, par ex. une allée au-dessus d'une cave ; le contour reste.",
  "device_temp": "Température de l'appareil",

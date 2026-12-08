@@ -141,6 +141,8 @@ export interface Opening {
   shape?: "triangle" | null;
   /** Triangle windows: where the tip is, as a fraction of the width from the start (null = 0.5, the middle; 0 or 1 = a right angle). */
   apex?: number | null;
+  /** Glass walls: the top of the glass follows the roof or the sloping wall above it instead of stopping at `height` (#183); null = a rectangle. */
+  to_roof?: boolean | null;
   /** Two leaves or sashes: where they meet, as a fraction of the width from the main leaf's hinge side (null = 0.5, the middle) (#271). */
   split?: number | null;
   /**

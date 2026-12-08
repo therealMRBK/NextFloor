@@ -46,6 +46,9 @@ function plans() {
   // a triangular window with its tip at one end (#219)
   const gableWin = ground.openings.find((o) => o.type === "window" && o !== win && o.leaves === 1 && o.sill >= 0.5);
   if (gableWin) Object.assign(gableWin, { shape: "triangle", apex: 0.25 });
+  // a glass wall whose top follows the roof (#183)
+  const glassWall = ground.openings.find((o) => o.type === "window" && o !== win && o !== gableWin);
+  if (glassWall) Object.assign(glassWall, { style: "glass_wall", to_roof: true });
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";

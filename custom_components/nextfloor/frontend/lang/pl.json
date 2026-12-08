@@ -2950,6 +2950,8 @@
   "glass_panes": "Szyby",
   "glass_panes_auto": "automatycznie (ok. 0,9 m)",
   "glass_panes_hint": "0 = jedna szyba bez szprosów, puste = mniej więcej co 0,9 m",
+  "glass_to_roof": "Górna krawędź podąża za dachem",
+  "glass_to_roof_hint": "Szkło sięga pod skos dachu (lub skośną ścianę) i podąża za nim, zamiast kończyć się prostokątnie na ustawionej wysokości. Bez skosu sięga górnej krawędzi ściany.",
   "outdoor_opacity": "Krycie (%)",
   "outdoor_opacity_hint": "100 = pełne. Mniej sprawia, że obszar jest przezroczysty, np. podjazd nad piwnicą; obrys zostaje.",
   "device_temp": "Temperatura urządzenia",

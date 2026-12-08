@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Glass walls that follow the roof** (thanks @Shorty-13, #183): a glass wall has a new setting *Top follows the roof*. With it on, the glass reaches up under the roof slope (or a sloping wall) and ends in a slanted top edge instead of a rectangle at its set height, so a glass wall under a pitched roof fills the gable. The jambs, the top rail and the mullions follow the slope, and without a slope the glass reaches the top of the wall. Glass walls without the setting look as before. Windows and doors keep their rectangular shape for now.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

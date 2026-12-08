@@ -2116,6 +2116,8 @@
  "glass_panes": "玻璃格",
  "glass_panes_auto": "自动（约 0.9 米）",
  "glass_panes_hint": "0 = 一整块玻璃，无窗棂；留空 = 约每 0.9 米一格",
+ "glass_to_roof": "上沿随屋顶倾斜",
+ "glass_to_roof_hint": "玻璃会一直升到屋顶斜面（或斜墙）下方并沿其倾斜，而不是在设定高度处以矩形结束。没有斜面时，玻璃升至墙顶。",
  "outdoor_opacity": "不透明度（%）",
  "outdoor_opacity_hint": "100 = 实心。数值越小区域越透明，例如地下室上方的车道；轮廓保留。",
  "device_temp": "设备温度",

@@ -2950,6 +2950,8 @@
   "glass_panes": "Vidros",
   "glass_panes_auto": "automático (cerca de 0,9 m)",
   "glass_panes_hint": "0 = um único vidro sem montantes, vazio = aproximadamente a cada 0,9 m",
+  "glass_to_roof": "A borda superior segue o telhado",
+  "glass_to_roof_hint": "O vidro sobe até à inclinação do telhado (ou da parede inclinada) e acompanha-a, em vez de terminar em retângulo na altura definida. Sem inclinação chega ao topo da parede.",
   "outdoor_opacity": "Opacidade (%)",
   "outdoor_opacity_hint": "100 = sólido. Menos torna a área transparente, como uma entrada sobre uma cave; o contorno mantém-se.",
   "device_temp": "Temperatura do dispositivo",

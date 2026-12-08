@@ -2950,6 +2950,8 @@
   "glass_panes": "Vetri",
   "glass_panes_auto": "automatico (circa 0,9 m)",
   "glass_panes_hint": "0 = un unico vetro senza montanti, vuoto = circa ogni 0,9 m",
+  "glass_to_roof": "Il bordo superiore segue il tetto",
+  "glass_to_roof_hint": "Il vetro sale fino alla falda del tetto (o al muro inclinato) e la segue, invece di finire a rettangolo all'altezza impostata. Senza pendenza arriva fino alla sommità del muro.",
   "outdoor_opacity": "Opacità (%)",
   "outdoor_opacity_hint": "100 = pieno. Meno rende l'area trasparente, come un vialetto sopra una cantina; il contorno resta.",
   "device_temp": "Temperatura del dispositivo",
