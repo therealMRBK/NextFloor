@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { box, floorWith } from "../../entities/fixtures.ts";
 import type { Building, Floor } from "../../model.ts";
 import type { EditorHost } from "./host.ts";
+import { chimneyPlace, fieldFace, fieldModules, roofFaces, windowCorners } from "../../solar.ts";
 import { RoofController } from "./roof-controller.ts";
 
 function setup(roof: Record<string, unknown> = { type: "gable", pitch: 35, overhang: 0.4 }, admin = true) {
@@ -51,16 +52,28 @@ test("a section can be drawn, selected, changed, copied and removed", () => {
   const s = setup();
   s.controller.addSection([0, 0], [8, 5]);
   const id = s.controller.sectionId!;
+  const before = s.doc().settings.roof.sections!.length - 1;
   assert.equal(s.doc().settings.roof.type, "custom");
   assert.equal(s.controller.section?.id, id);
   s.controller.patchSection({ pitch_a: 20 });
   assert.equal(s.controller.section?.pitch_a, 20);
   s.controller.duplicateSection();
-  assert.equal(s.doc().settings.roof.sections!.length, 2);
+  assert.equal(s.doc().settings.roof.sections!.length, before + 2);
   assert.notEqual(s.controller.sectionId, id, "the copy is selected");
   s.controller.removeSection();
   assert.equal(s.controller.sectionId, null);
-  assert.deepEqual(s.doc().settings.roof.sections!.map((x) => x.id), [id]);
+  assert.equal(s.doc().settings.roof.sections!.length, before + 1);
+  assert.ok(s.doc().settings.roof.sections!.some((x) => x.id === id));
+});
+
+test("drawing a section on a plain gable roof keeps that roof as sections (D#133)", () => {
+  const s = setup();
+  s.controller.addSection([8, 0], [10, 2]);
+  const sections = s.doc().settings.roof.sections!;
+  assert.equal(sections.length, 2, "the house roof proposed from the rooms plus the drawn one");
+  assert.ok(sections[0].x1 - sections[0].x0 >= 8, "the house roof covers the room");
+  s.controller.addSection([8, 3], [10, 5]);
+  assert.equal(s.doc().settings.roof.sections!.length, 3, "a roof of sections only grows");
 });
 
 test("a dormer is added to the selected section and then selected itself", () => {
@@ -148,7 +161,7 @@ test("chimneys are added near the ridge, kept on their face when changed, and re
 });
 
 test("removing the selection takes the roof window, else the chimney, else the section, as the panel shows them", () => {
-  const s = setup();
+  const s = setup({ type: "custom", sections: [] });
   s.controller.addSection([0, 0], [8, 5]);
   const section = s.controller.sectionId;
   s.controller.addWindow();
@@ -210,3 +223,65 @@ test("moving a field to another face keeps its modules; to the ground gives a fr
   assert.equal(ground?.rows, s.controller.field!.rows);
   assert.equal(fieldOnFace(s.doc(), s.controller.field!, "nowhere"), null);
 });
+
+test("drawing a section keeps a flat roof flat and a short-ridge gable roof's direction and pitch (D#133)", () => {
+  const flat = setup({ type: "flat", pitch: 35, overhang: 0.4 });
+  flat.controller.addSection([8, 0], [10, 2]);
+  const fs = flat.doc().settings.roof.sections!;
+  assert.equal(fs.length, 2);
+  assert.equal(fs[0].shape, "flat");
+
+  const short = setup({ type: "gable", pitch: 22, overhang: 0.4, ridge: "short" });
+  short.controller.addSection([8, 0], [10, 2]);
+  const ss = short.doc().settings.roof.sections!;
+  assert.equal(ss.length, 2);
+  assert.equal(ss[0].axis, "z", "the 8 x 5 house has its ridge across, as before");
+  assert.equal(ss[0].pitch_a, 22);
+
+  const none = setup({ type: "none", pitch: 35, overhang: 0.4 });
+  none.controller.addSection([8, 0], [10, 2]);
+  assert.equal(none.doc().settings.roof.sections!.length, 1, "no roof stays no roof beside the drawn one");
+});
+
+const key = (v: number[]) => v.map((x) => x.toFixed(1)).join();
+const byPlace = (p: number[], q: number[]) => (key(p) < key(q) ? -1 : 1);
+const byPlace2 = byPlace;
+
+/** Where the solar field, roof window and chimney of each given face stand in the world: module corners, window corners, chimney middle and heights. */
+function worldOf(b: Building): number[][] {
+  const faces = roofFaces(b);
+  const roof = b.settings.roof;
+  const find = (key: string) => {
+    const face = faces.find((f) => f.key === key);
+    assert.ok(face, `face ${key} exists`);
+    return face;
+  };
+  return [
+    // a mirrored field lists its modules and their corners the other way round: compare them as sets
+    ...(roof.solar ?? []).map((f) => fieldModules(fieldFace(b, f, faces)!, f).map((m) => m.corners.map((c) => [...c]).sort(byPlace).flat()).sort(byPlace2).flat()),
+    ...(roof.windows ?? []).map((w) => windowCorners(find(w.face), w)!.map((c) => [...c]).sort(byPlace).flat()),
+    ...(roof.chimneys ?? []).map((c) => {
+      const p = chimneyPlace(find(c.face), c);
+      return [...p.center, p.low, p.high];
+    }),
+  ];
+}
+
+for (const [name, roof, keys] of [
+  ["gable", { type: "gable", pitch: 35, overhang: 0.4 }, ["main:a", "main:b"]],
+  ["gable, ridge across", { type: "gable", pitch: 28, overhang: 0.5, ridge: "short" }, ["main:a", "main:b"]],
+  ["flat", { type: "flat", pitch: 35, overhang: 0.4 }, ["main:top"]],
+] as const) {
+  test(`drawing a section keeps solar fields, roof windows and chimneys of a ${name} roof where they are (D#133)`, () => {
+    const solar = keys.map((face, i) => ({ id: `f${i}`, face, u: 1.1, v: 0.7, rows: 2, cols: 3, portrait: true, layout: [3, 2], align: "left", skip: ["0:0", "1:1"] }));
+    const windows = keys.map((face, i) => ({ id: `w${i}`, face, u: 5.2, v: 0.4, w: 0.78, h: 1.18 }));
+    const chimneys = keys.map((face, i) => ({ id: `c${i}`, face, u: 6, v: 0.9, shape: "wide" }));
+    const s = setup({ ...roof, solar, windows, chimneys });
+    const before = worldOf(s.doc());
+    assert.equal(before.length, keys.length * 3);
+    s.controller.addSection([8, 0], [10, 2]);
+    const after = worldOf(s.doc());
+    assert.equal(after.length, before.length, "every field, window and chimney still finds its face");
+    before.forEach((corners, i) => corners.forEach((v, j) => assert.ok(Math.abs(v - after[i][j]) < 0.01, `${name} item ${i} value ${j}: ${v} vs ${after[i][j]}`)));
+  });
+}

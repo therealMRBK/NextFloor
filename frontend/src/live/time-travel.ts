@@ -2,6 +2,7 @@
 // is loaded once for the chosen span; at any moment the view is fed a copy of hass whose states are the ones of that moment, so
 // lamps, blinds, doors and robots replay with the same code that shows them live.
 
+import { sunPosition } from "../sun-position.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
 /** The kinds of entities worth replaying: what switches, moves or opens. Sensors with values change too often to be useful. */
@@ -83,6 +84,13 @@ export function hassAt(hass: HomeAssistant, history: History, t: number): HomeAs
     if (!c) continue;
     const now = hass.states[id];
     states[id] = { ...(now ?? { entity_id: id }), entity_id: id, state: c.state, attributes: { ...(now?.attributes ?? {}), ...c.attributes } } as HassEntity;
+  }
+  // the recorder does not keep sun.sun's elevation and azimuth, so the sun of that moment is computed from the home's position
+  const { latitude, longitude } = hass.config ?? {};
+  if (latitude !== undefined && longitude !== undefined) {
+    const sun = sunPosition(new Date(t), latitude, longitude);
+    const now = hass.states["sun.sun"];
+    states["sun.sun"] = { ...(now ?? { entity_id: "sun.sun" }), entity_id: "sun.sun", state: sun.elevation > 0 ? "above_horizon" : "below_horizon", attributes: { ...(now?.attributes ?? {}), ...sun } } as HassEntity;
   }
   return { ...hass, states };
 }
