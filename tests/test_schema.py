@@ -252,6 +252,27 @@ def test_leaf_layout_of_doors_and_windows() -> None:
             OPENING_SCHEMA({**base, **bad})
 
 
+def test_triangle_window_is_optional() -> None:
+    """A triangular window and the place of its tip default to the rectangle (#219)."""
+    base = {
+        "id": "o1",
+        "room_id": "r1",
+        "edge": 0,
+        "offset": 0.5,
+        "width": 1.2,
+        "type": "window",
+        "sill": 0.9,
+        "height": 1.3,
+    }
+    plain = OPENING_SCHEMA(base)
+    assert plain["shape"] is None and plain["apex"] is None
+    got = OPENING_SCHEMA({**base, "shape": "triangle", "apex": 0})
+    assert (got["shape"], got["apex"]) == ("triangle", 0)
+    for bad in ({"shape": "round"}, {"apex": -0.1}, {"apex": 1.1}):
+        with pytest.raises(vol.Invalid):
+            OPENING_SCHEMA({**base, **bad})
+
+
 def test_pin_offsets() -> None:
     placed = PLACEMENT_SCHEMA({"entity_id": "light.a", "x": 1, "z": 1, "y": None, "pin_offset": {"x": 0.4, "y": -0.2}})
     assert placed["pin_offset"] == {"x": 0.4, "y": -0.2}

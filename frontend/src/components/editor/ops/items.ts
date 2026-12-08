@@ -218,7 +218,9 @@ export function newOpening(preset: OpeningPreset, host: { roomId: string; edge: 
 export function openingKindPatch(opening: Opening, preset: OpeningPreset): Partial<Opening> {
   const kind = OPENING_PRESETS[preset] as { type: Opening["type"]; leaves: 1 | 2; sill: number; height: number; width: number; style?: Opening["style"]; opens?: Opening["opens"] };
   const widthChange = openingPreset(opening) === preset ? {} : { width: kind.width };
-  return { type: kind.type, leaves: kind.leaves, sill: kind.sill, height: kind.height, style: kind.style ?? null, opens: kind.opens ?? null, ...widthChange };
+  // a triangular window (#219) is a plain single window: any other kind drops it
+  const keep = preset === "window" && opening.shape === "triangle";
+  return { type: kind.type, leaves: kind.leaves, sill: kind.sill, height: kind.height, style: kind.style ?? null, opens: kind.opens ?? null, shape: keep ? "triangle" : null, apex: keep ? (opening.apex ?? null) : null, ...widthChange };
 }
 
 /** The wall edge an opening sits on, as its two end points. */

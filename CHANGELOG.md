@@ -4,9 +4,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.38.0]
+
 ### Added
 
 - **Open roof cut-outs** (thanks @Shorty-13, #189): tick *Roof cut-out* in the form of a roof window on a sloped roof face and the roof is left open there, without glass, sash or blind, for a loggia or a roof terrace. The walls and the floor below stay, and a thin reveal shows the cut edge. Size and position work as for a roof window; existing plans are unchanged. It works on the slopes of a gable roof and of roof sections, not on flat roofs or the front of a dormer.
+- **Triangular windows** (thanks @kwittwer, #219): a window can now be a *Triangular window (gable)*, a fixed triangular pane for a gable end, with its base on the sill and its tip under the lintel. *Tip position* moves the point from left (0) over the middle to right (1), for a right-angled gable window. The hole in the wall stays a rectangle and the two corners next to the triangle are filled in; the 2D plan still shows the usual window symbol and the wall view draws the triangle. The pane is fixed (no sash, tilt or sensor, so those fields are hidden), and when you cut the house open at the section height the slanted frame bars fold away with the wall while the glass is cut like the wall. Windows without the setting look as before. Older versions of NextFloor reject a plan that has these new keys.
 
 ## [0.37.0]
 

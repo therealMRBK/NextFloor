@@ -116,7 +116,7 @@ export class NfWallView extends LitElement {
     if (!room || !frame) return nothing;
     const n = room.points.length;
     const fmt = (v: number) => formatLength(this.host.hass, v);
-    const boxes = this.boxes().map((b) => (this._drag?.id === b.id ? { ...b, x1: this._drag.x0 + (b.x1 - b.x0), y1: this._drag.y0 + (b.y1 - b.y0), x0: this._drag.x0, y0: this._drag.y0 } : b));
+    const boxes = this.boxes().map((b) => (this._drag?.id === b.id ? { ...b, ...(b.apex != null ? { apex: b.apex + this._drag.x0 - b.x0 } : {}), x1: this._drag.x0 + (b.x1 - b.x0), y1: this._drag.y0 + (b.y1 - b.y0), x0: this._drag.x0, y0: this._drag.y0 } : b));
     const top = Math.max(frame.heightLeft, frame.heightRight, ...boxes.map((b) => b.y1));
     const pad = 0.35;
     const view = `${-pad} ${-(top + pad)} ${frame.length + 2 * pad} ${top + 2 * pad + 0.25}`;
@@ -153,7 +153,9 @@ export class NfWallView extends LitElement {
               @pointermove=${(e: PointerEvent) => this.move(e, b)}
               @pointerup=${() => this.up(b)}
               @pointercancel=${() => (this._drag = null)}>
-              <rect x=${b.x0} y=${-b.y1} width=${Math.max(0.01, b.x1 - b.x0)} height=${Math.max(0.01, b.y1 - b.y0)} rx="0.02" />
+              ${b.apex != null
+                ? svg`<polygon points=${`${b.x0},${-b.y0} ${b.x1},${-b.y0} ${b.apex},${-b.y1}`} />`
+                : svg`<rect x=${b.x0} y=${-b.y1} width=${Math.max(0.01, b.x1 - b.x0)} height=${Math.max(0.01, b.y1 - b.y0)} rx="0.02" />`}
               ${label(b)}
             </g>`,
           )}
@@ -244,19 +246,23 @@ export class NfWallView extends LitElement {
       stroke: var(--nf-muted, #9aa5bd);
       stroke-width: 0.02;
     }
-    .box rect {
+    .box rect,
+    .box polygon {
       fill: rgba(91, 124, 255, 0.28);
       stroke: #8aa2ff;
       stroke-width: 0.012;
     }
-    .box.opening rect {
+    .box.opening rect,
+    .box.opening polygon {
       fill: rgba(10, 14, 24, 0.85);
       stroke: var(--nf-muted, #9aa5bd);
     }
-    .box.window rect {
+    .box.window rect,
+    .box.window polygon {
       fill: rgba(55, 224, 255, 0.16);
     }
-    .box.sel rect {
+    .box.sel rect,
+    .box.sel polygon {
       stroke: var(--nf-accent, #37e0ff);
       stroke-width: 0.025;
     }

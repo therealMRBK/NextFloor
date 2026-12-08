@@ -11,7 +11,7 @@ import type { Ctx } from "./context.ts";
 import { doorFrame, doorLeaves, garageDoor } from "./doors.ts";
 import { lightWell, needsLightWell } from "./light-well.ts";
 import { CLOSED, type OpeningParts, type OpeningState, type TriRange } from "./types.ts";
-import { glassWall, window } from "./windows.ts";
+import { glassWall, triangleWindow, window } from "./windows.ts";
 
 /** The id that groups the pieces of one glass pane; a normal opening is a group of its own. */
 const paneOf = (info: OpeningInfo): string => info.opening.front ?? info.opening.id;
@@ -115,6 +115,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     if (type === "door") doorLeaves(ctx);
     else if (type === "garage") garageDoor(ctx);
     else if (style === "glass_wall") glassWall(ctx);
+    else if (info.opening.shape === "triangle") triangleWindow(ctx);
     else window(ctx);
     // a cellar window below the ground gets its light well
     if (needsLightWell(ctx, ground)) lightWell(ctx, ground);

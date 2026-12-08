@@ -135,6 +135,10 @@ export interface Opening {
   rows?: number | null;
   /** Doors (glass style) and windows: one horizontal bar at this fraction of the leaf or sash height from the bottom (0.7 = a small upper pane); replaces `rows` (#271). */
   transom?: number | null;
+  /** Windows: "triangle" = a fixed triangular pane (gable end) with its base on the sill and its tip under the lintel (#219); null = a rectangle. */
+  shape?: "triangle" | null;
+  /** Triangle windows: where the tip is, as a fraction of the width from the start (null = 0.5, the middle; 0 or 1 = a right angle). */
+  apex?: number | null;
   /** Two leaves or sashes: where they meet, as a fraction of the width from the main leaf's hinge side (null = 0.5, the middle) (#271). */
   split?: number | null;
   /**
@@ -1674,6 +1678,11 @@ export type OpeningStyle = (typeof DOOR_STYLES)[number] | (typeof WINDOW_STYLES)
 
 /** Looks a door gets by itself from its wall (a front door in an outer wall, a room door inside): new doors leave them unset. */
 export const AUTO_STYLES: ReadonlySet<string> = new Set(["interior", "front"]);
+
+/** Where the tip of a triangular window is, as a fraction of its width from the start. */
+export function triangleApex(o: Pick<Opening, "apex">): number {
+  return o.apex != null && Number.isFinite(o.apex) ? Math.min(1, Math.max(0, o.apex)) : 0.5;
+}
 
 /** Heights of the horizontal glazing bars in a leaf or sash, as fractions of its height from the bottom (empty = one pane). A transom wins over rows. */
 export function glazingBars(o: Pick<Opening, "rows" | "transom">): number[] {

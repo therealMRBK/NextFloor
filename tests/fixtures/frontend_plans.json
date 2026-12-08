@@ -320,7 +320,9 @@
       "leaves": 1,
       "swing": "in",
       "style": null,
-      "contact2": null
+      "contact2": null,
+      "shape": "triangle",
+      "apex": 0.25
      },
      {
       "id": "o4",
