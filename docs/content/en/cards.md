@@ -90,6 +90,7 @@ The card's own options win. A change in the editor reaches every card that uses 
 | `room_panel_facts` | all | only these facts in the room header, a list of `temperature`, `humidity`, `power`, `windows`, `presence`, `battery`, `circuits`, `sun`, `air`, `comfort`, `energy`, `sun_year`, `curve` (`air` is the airing and mould hint). Facts the plan switches off under *Settings* stay off. Hints with a button (shade, window open while heating, light in an empty room) always show |
 | `room_buttons` | `false` | a row of buttons, one per room; `current` shows one button with the open room (otherwise the floor), and a tap on it lists the rooms |
 | `floor_thumbs` | on without a start floor | small pictures of the floors to switch between them |
+| `floor_thumbs_folded` | off | start with the pictures folded to small floor buttons (the arrow still opens them) |
 | `central` | `true` | the star with the central menu |
 | `central_open` | `false` | the star menu stands open from the start, a size larger |
 | `buttons` | | own buttons in the central menu: `label`, `icon`, `action` (`navigate`, `more_info`, `service`, `fire_dom_event`), `target`, `data` |

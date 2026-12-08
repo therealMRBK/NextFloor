@@ -203,6 +203,7 @@ export class NfView3d extends LitElement {
     _narrowStage: { state: true },
     _shortStage: { state: true },
     _stackH: { state: true },
+    _tlLow: { state: true },
     _stacked: { state: true },
     _tinyStage: { state: true },
     _phoneStage: { state: true },
@@ -368,6 +369,8 @@ export class NfView3d extends LitElement {
   /** The stage is low (a small card): the floor pictures leave room for the buttons below them. */
   private declare _shortStage: boolean;
   private declare _stackH: number;
+  /** Wide stage: the bottom edge (px from the stage top) of the top-left cards when they reach into the centred floor pictures, else 0 (#84). */
+  private declare _tlLow: number;
   /** The top stack is in use (a narrow stage): the house and car cards become items of it (#255). */
   private declare _stacked: boolean;
   /** A very small stage (a dashboard card under about 340 px): the floor pictures and the live cards would only cover the picture (#203). */
@@ -571,6 +574,7 @@ export class NfView3d extends LitElement {
     this._narrowStage = false;
     this._shortStage = false;
     this._stackH = 0;
+    this._tlLow = 0;
     this._stacked = false;
     this._tinyStage = false;
     this._phoneStage = false;
@@ -741,10 +745,26 @@ export class NfView3d extends LitElement {
         if (stacked !== this._stacked) this._stacked = stacked;
         const h = stacked ? stack.offsetHeight : 0;
         if (h !== this._stackH) this._stackH = h;
+        this.measureTopLeft();
       });
       this.stackObs.observe(stack);
       this.stackObs.observe(stage);
     }
+  }
+
+  /** Wide stage: the floor pictures are centred at the left edge, so a tall top-left column (clock, energy, forecast) can run into them; then they start below it (#84). */
+  private measureTopLeft(): void {
+    const root = this.renderRoot;
+    const stage = root.querySelector<HTMLElement>(".nf-stage");
+    const tl = root.querySelector<HTMLElement>(".nf-topleft");
+    const th = root.querySelector<HTMLElement>(".nf-thumbs");
+    let low = 0;
+    if (stage && tl && th && !this._stacked) {
+      const sh = stage.clientHeight;
+      const bottom = tl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 8;
+      if (bottom > (sh - th.scrollHeight) / 2) low = Math.round(bottom);
+    }
+    if (low !== this._tlLow) this._tlLow = low;
   }
 
   private async start(): Promise<void> {
@@ -838,6 +858,7 @@ export class NfView3d extends LitElement {
   protected updated(changed: PropertyValues): void {
     // card and panel drop the blur of their own chips while the view is low (#249)
     if (changed.has("_low")) this.dispatchEvent(new CustomEvent("low-change", { detail: this._low, bubbles: true, composed: true }));
+    if (changed.has("building") || changed.has("_forecast") || changed.has("_thumbs") || changed.has("_thumbsCompact") || changed.has("clock") || changed.has("_stacked")) this.measureTopLeft();
     if (changed.has("announcements") || (changed.has("hass") && this.announcements && !this.stopAnnouncements)) this.listenToAnnouncements(this.announcements && !!this.hass && this.isConnected);
     if (changed.has("hass") && this.live?.el) this.live.el.hass = this.hass;
     // a plugin window's content (a Home Assistant card) gets every new hass
@@ -3142,8 +3163,8 @@ export class NfView3d extends LitElement {
     const showCamBm = !this.furnish && !this.roomId && !this.panelOpen && ui?.show_cam_bookmarks !== false;
     const sidebar = showSide ? renderTabletSidebar(this.hass, this.building, ui, !this.clean && this.building?.settings.forecast?.corner === "top_right") : nothing;
     return html`<div
-      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""} ${this._stackH ? "nf-stacked" : ""} ${this.clock?.startsWith("bottom") ? "nf-bclock" : ""} ${sidebar === nothing ? "" : `nf-side-${ui?.sidebar}`}"
-      style=${style + (this._stackH ? `;--nf-stack-h:${this._stackH}px` : "")}
+      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""} ${this._stackH ? "nf-stacked" : ""} ${this._tlLow ? "nf-tl-low" : ""} ${this.clock?.startsWith("bottom") ? "nf-bclock" : ""} ${sidebar === nothing ? "" : `nf-side-${ui?.sidebar}`}"
+      style=${style + (this._stackH ? `;--nf-stack-h:${this._stackH}px` : "") + (this._tlLow ? `;--nf-tl-bottom:${this._tlLow}px` : "")}
       @pointerdown=${() => (this.lastActivity = Date.now())}
     >
       ${this._error ? html`<p class="nf-error">${this._error}</p>` : nothing} <div class="nf-top-stack">${this.renderTopLeft()} ${this.clock === "top_right" ? this.renderClock() : nothing} ${this.renderToday()} ${this._stacked ? this.renderLive("stack") : nothing}</div> ${this.renderLive(this._stacked ? "float" : "all")} ${showLegend ? this.renderLegend() : nothing} ${this.renderMapCredit()}
@@ -3665,6 +3686,12 @@ export class NfView3d extends LitElement {
         scrollbar-width: none;
         /* level with the top-left stack and after it in the page, so on a small screen the floors lie over a weather card or clock there (#84) */
         z-index: 3;
+      }
+      /* wide stage, the top-left cards reach down to the pictures: they start below the cards instead of lying over a forecast (#84) */
+      .nf-stage.nf-tl-low .nf-thumbs {
+        top: var(--nf-tl-bottom);
+        transform: none;
+        max-height: max(96px, calc(100% - var(--nf-tl-bottom) - 140px));
       }
       .nf-thumb {
         position: relative;
