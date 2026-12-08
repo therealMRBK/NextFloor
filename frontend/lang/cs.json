@@ -2103,6 +2103,7 @@
   "pack:nextfloor.a_haustechnik:heating_manifold": "Rozdělovač podlahového topení",
   "pack:nextfloor.a_haustechnik:ventilation_unit": "Rekuperační jednotka",
   "pack:nextfloor.a_haustechnik:split_indoor": "Klimatizace split (vnitřní nástěnná jednotka)",
+  "pack:nextfloor.a_haustechnik:exhaust_fan": "Odtahový ventilátor (strop)",
   "pack:nextfloor.a_haustechnik:split_outdoor": "Klimatizace split (venkovní jednotka)",
   "pack:nextfloor.a_haustechnik:radiator_tall": "Vysoký designový radiátor",
   "pack:nextfloor.a_haustechnik:meter_cabinet": "Elektroměrový rozvaděč",

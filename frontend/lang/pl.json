@@ -2103,6 +2103,7 @@
   "pack:nextfloor.a_haustechnik:heating_manifold": "Rozdzielacz ogrzewania podłogowego",
   "pack:nextfloor.a_haustechnik:ventilation_unit": "Rekuperator",
   "pack:nextfloor.a_haustechnik:split_indoor": "Klimatyzator split (jednostka wewnętrzna, ścienna)",
+  "pack:nextfloor.a_haustechnik:exhaust_fan": "Wentylator wyciągowy (sufit)",
   "pack:nextfloor.a_haustechnik:split_outdoor": "Klimatyzator split (jednostka zewnętrzna)",
   "pack:nextfloor.a_haustechnik:radiator_tall": "Wysoki grzejnik dekoracyjny",
   "pack:nextfloor.a_haustechnik:meter_cabinet": "Szafka licznikowa",

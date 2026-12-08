@@ -55,11 +55,13 @@ export class AirLayer {
   }
 
   step(now: number): boolean {
-    if (!this.spots.size) return false;
     const t = now / 1000;
+    let moving = false;
     for (const { spot: s, lines } of this.spots.values()) {
       const l = this.lift(s.floorId);
       lines.visible = l.visible;
+      if (!l.visible) continue;
+      moving = true;
       const pos = lines.geometry.getAttribute("position") as BufferAttribute;
       const col = lines.geometry.getAttribute("color") as BufferAttribute;
       const len = REACH * (0.5 + 0.5 * s.level);
@@ -85,7 +87,7 @@ export class AirLayer {
       pos.needsUpdate = true;
       col.needsUpdate = true;
     }
-    return true;
+    return moving;
   }
 
   dispose(): void {

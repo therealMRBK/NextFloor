@@ -49,6 +49,12 @@ test("centimetres and fractions turn into each other", () => {
   assert.equal(fromCm("d", 10, size), 0.2);
 });
 
+test("an item's air field survives export and import", () => {
+  const pack = newPack("me");
+  pack.items = [{ ...TEMPLATES.table(), air: "up" }];
+  assert.equal(importPack(exportPack(pack))!.items[0].air, "up");
+});
+
 test("the exported file imports back unchanged, without defaults and empty fields", () => {
   const pack = newPack("me");
   pack.items = [TEMPLATES.floor_lamp(), TEMPLATES.table()];

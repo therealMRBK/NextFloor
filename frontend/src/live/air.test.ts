@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { box, entity, floorWith, hassOf } from "../entities/fixtures.ts";
 import type { Building, Furniture } from "../model.ts";
 import { packType, setPacks, type FurniturePack } from "../packs.ts";
-import { airFlow, airInPlan } from "./air.ts";
+import { airFlow, airInPlan, climateGlow } from "./air.ts";
 
 // the shipped pack, as it is, with the real type ids
 const pack = JSON.parse(readFileSync(new URL("../../../custom_components/nextfloor/packs/nextfloor.a_haustechnik.json", import.meta.url), "utf8")) as FurniturePack;
@@ -36,4 +36,11 @@ test("a split indoor unit blows cold, warm or neutral air by hvac_action, and no
 
 test("items without an air field stay still", () => {
   assert.deepEqual(airInPlan(hassOf([entity("switch.p", "on")]), house([piece("gas_boiler", { entity: "switch.p" })]), null), []);
+});
+
+test("a thermostat without a screen part glows as a whole while it cools, as while it heats", () => {
+  assert.deepEqual(climateGlow({ hvac_action: "cooling" }, true), { color: [0.3, 0.6, 1], level: 0.7, heat: true });
+  assert.equal(climateGlow({ hvac_action: "cooling" }, false)?.heat, undefined);
+  assert.equal(climateGlow({ hvac_action: "heating" }, true)?.heat, true);
+  assert.equal(climateGlow({ hvac_action: "idle" }, true), null);
 });

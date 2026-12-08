@@ -2241,6 +2241,7 @@
   "pack:nextfloor.a_haustechnik:heating_manifold": "Golvvärmefördelare",
   "pack:nextfloor.a_haustechnik:ventilation_unit": "Ventilation med värmeåtervinning",
   "pack:nextfloor.a_haustechnik:split_indoor": "Split-luftkonditionering (inomhusenhet, vägg)",
+  "pack:nextfloor.a_haustechnik:exhaust_fan": "Frånluftsfläkt (tak)",
   "pack:nextfloor.a_haustechnik:split_outdoor": "Split-luftkonditionering (utomhusenhet)",
   "pack:nextfloor.a_haustechnik:radiator_tall": "Hög designradiator",
   "pack:nextfloor.a_haustechnik:meter_cabinet": "Mätarskåp",

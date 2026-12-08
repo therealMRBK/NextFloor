@@ -70,3 +70,12 @@ export function airInPlan(hass: HomeAssistant, building: Building, links: Readon
   }
   return out;
 }
+
+/** The glow of a thermostat or radiator linked to a climate entity: orange while it heats (more the further below its target), blue while it cools. `heat`: no screen part, so the whole item glows. */
+export function climateGlow(a: Record<string, unknown>, heat: boolean): { color: [number, number, number]; level: number; heat?: true } | null {
+  if (a.hvac_action === "heating") {
+    const gap = typeof a.temperature === "number" && typeof a.current_temperature === "number" ? a.temperature - a.current_temperature : 1;
+    return { color: [1, 0.42, 0.1], level: Math.min(1, 0.45 + 0.25 * Math.max(0, gap)), heat: heat || undefined };
+  }
+  return a.hvac_action === "cooling" ? { color: [0.3, 0.6, 1], level: 0.7, heat: heat || undefined } : null;
+}

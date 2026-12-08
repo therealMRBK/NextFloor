@@ -55,7 +55,7 @@ import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
 import { scaleGlow, tintGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
-import { airInPlan } from "../live/air.ts";
+import { airInPlan, climateGlow } from "../live/air.ts";
 import { runGesture, tapGate } from "../entities/gestures.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
@@ -1504,14 +1504,8 @@ export class NfView3d extends LitElement {
           // glows while it heats; brighter the further the room is below its target. A pack item glows on its screen
           // part (a thermostat's display), or as a whole when it has none (a towel radiator)
           const a = st.attributes;
-          if (a.hvac_action === "heating") {
-            const gap = typeof a.temperature === "number" && typeof a.current_temperature === "number" ? a.temperature - a.current_temperature : 1;
-            const heat = !!plate && !plate.parts.some((p) => p.screen);
-            screens.set(f.id, { color: [1, 0.42, 0.1], level: Math.min(1, 0.45 + 0.25 * Math.max(0, gap)), heat: heat || undefined });
-          } else if (a.hvac_action === "cooling") {
-            // cooling: the same glow in cold blue (#267)
-            screens.set(f.id, { color: [0.3, 0.6, 1], level: 0.7 });
-          }
+          const glow = climateGlow(a, !!plate && !plate.parts.some((p) => p.screen));
+          if (glow) screens.set(f.id, glow);
         } else if ((f.type === "washer" || f.type === "dryer" || f.type === "dishwasher") && running) {
           screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8 });
         } else if (plate && running && !plate.light && plate.parts.some((p) => p.glow || p.screen)) {
