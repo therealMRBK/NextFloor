@@ -123,6 +123,15 @@ test("changing the kind of an opening keeps its width only when its shape stays 
   assert.equal(openingKindPatch({ ...door, ...slide } as typeof door, "terrace").opens, null);
 });
 
+test("a triangular window stays one only as a plain window (#219)", () => {
+  const tri = { ...newOpening("window", { roomId: "r", edge: 0, length: 5, offset: () => 1 }), shape: "triangle" as const, apex: 0.2 };
+  assert.deepEqual([openingKindPatch(tri, "window").shape, openingKindPatch(tri, "window").apex], ["triangle", 0.2]);
+  for (const kind of ["glass_wall", "door", "garage", "window_double", "terrace"] as const) {
+    const patch = openingKindPatch(tri, kind);
+    assert.deepEqual([patch.shape, patch.apex], [null, null], kind);
+  }
+});
+
 test("a new glass wall or lift-and-slide door keeps its preset's look and way of opening; doors stay automatic", () => {
   const host = { roomId: "r", edge: 0, length: 5, offset: () => 1 };
   assert.equal(newOpening("glass_wall", host).style, "glass_wall");

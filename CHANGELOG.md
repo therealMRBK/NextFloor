@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Triangular windows** (thanks @kwittwer, #219): a window can now be a *Triangular window (gable)*, a fixed triangular pane for a gable end, with its base on the sill and its tip under the lintel. *Tip position* moves the point from left (0) over the middle to right (1), for a right-angled gable window. The hole in the wall stays a rectangle and the two corners next to the triangle are filled in; the 2D plan still shows the usual window symbol. Windows without the setting look as before. Older versions of NextFloor reject a plan that has these new keys.
+- **Triangular windows** (thanks @kwittwer, #219): a window can now be a *Triangular window (gable)*, a fixed triangular pane for a gable end, with its base on the sill and its tip under the lintel. *Tip position* moves the point from left (0) over the middle to right (1), for a right-angled gable window. The hole in the wall stays a rectangle and the two corners next to the triangle are filled in; the 2D plan still shows the usual window symbol and the wall view draws the triangle. The pane is fixed (no sash, tilt or sensor, so those fields are hidden), and when you cut the house open at the section height the slanted frame bars fold away with the wall while the glass is cut like the wall. Windows without the setting look as before. Older versions of NextFloor reject a plan that has these new keys.
 
 ## [0.37.0]
 

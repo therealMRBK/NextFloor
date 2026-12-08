@@ -302,9 +302,7 @@
       "leaves": 2,
       "contact2": "binary_sensor.wohnzimmer_terrasse_2",
       "swing": "in",
-      "style": null,
-      "shape": "triangle",
-      "apex": 0.25
+      "style": null
      },
      {
       "id": "o3",
@@ -322,7 +320,9 @@
       "leaves": 1,
       "swing": "in",
       "style": null,
-      "contact2": null
+      "contact2": null,
+      "shape": "triangle",
+      "apex": 0.25
      },
      {
       "id": "o4",

@@ -462,6 +462,13 @@ test("a triangular window: glass in a triangle, tip where asked (#219)", () => {
     const top = Math.max(...gy);
     return g.filter((_, i) => i % 3 === 0 && Math.abs(gy[i / 3] - top) < 0.01)[0];
   };
+  // a triangle across the section cut (sill 0.9, height 1.3, cut 1.15) keeps its lower part, which always shows, and the upper one folds with the wall
+  const fold = (g: { getAttribute(n: string): { array: ArrayLike<number> } | undefined }) => Array.from(g.getAttribute("fold")?.array ?? []);
+  const cutGlass = build({ ...tri, height: 1.3, sill: 0.9 }, {}, 1.15).glass;
+  const [always, folding] = [fold(cutGlass).filter((f) => f < 0).length, fold(cutGlass).filter((f) => f >= 0).length];
+  assert.ok(always > 0 && folding > 0, "glass is split at the cut");
+  const ph = positions(cutGlass);
+  assert.ok(ph.filter((_, i) => i % 3 === 1 && fold(cutGlass)[(i - 1) / 3] < 0).every((y) => y <= 1.15 + 1e-6), "the always-shown part lies below the cut");
   assert.ok(Math.abs(tipX({ apex: 0.5 }) - tipX({ apex: null })) < 1e-6, "null = the middle");
   assert.ok(Math.abs(tipX({ apex: 0 }) - tipX({ apex: 1 })) > 0.5, "the tip moves along the width");
 });

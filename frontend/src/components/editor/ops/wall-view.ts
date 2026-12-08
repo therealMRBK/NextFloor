@@ -3,7 +3,7 @@
 // turns back into plan positions here.
 
 import { dot, norm, sub } from "../../../geometry/vec2.ts";
-import { pointInPolygon, signedArea, type Floor, type Furniture, type Opening, type Room, type Vec2 } from "../../../model.ts";
+import { pointInPolygon, signedArea, triangleApex, type Floor, type Furniture, type Opening, type Room, type Vec2 } from "../../../model.ts";
 import { mountBase, packItem } from "../../../packs.ts";
 
 /** One wall as the view sees it. */
@@ -32,6 +32,8 @@ export interface ElevationBox {
   y1: number;
   /** It can be moved up and down (wall-mounted items, windows), not only along. */
   lifts: boolean;
+  /** A triangular window: where its tip is along the wall, in the same coordinates as x0 and x1 (#219). */
+  apex?: number;
 }
 
 /** Furniture counts as standing against the wall when its back is at most this far from the wall face (metres). */
@@ -102,7 +104,13 @@ export function wallElevation(floor: Floor, room: Room, frame: WallFrame): Eleva
     const { u, depth } = onWall(frame, centre);
     // the doors of this wall, also when the room on the other side owns them
     if (Math.abs(depth + frame.face) > 0.3 || u < -0.01 || u > frame.length + 0.01) continue;
-    boxes.push({ id: o.id, kind: "opening", type: o.type, x0: u - o.width / 2, x1: u + o.width / 2, y0: o.sill, y1: o.sill + o.height, lifts: o.type === "window" });
+    const [x0, x1] = [u - o.width / 2, u + o.width / 2];
+    // the tip is measured from the edge's start; the wall is seen from the room, so its left end is the edge start only when `along` runs the same way
+    const room = floor.rooms.find((r) => r.id === o.room_id)!;
+    const [a, b] = [room.points[o.edge], room.points[(o.edge + 1) % room.points.length]];
+    const forward = dot(frame.along, sub(b, a)) > 0;
+    const apex = o.shape === "triangle" ? (forward ? x0 + triangleApex(o) * o.width : x1 - triangleApex(o) * o.width) : undefined;
+    boxes.push({ id: o.id, kind: "opening", type: o.type, x0, x1, y0: o.sill, y1: o.sill + o.height, lifts: o.type === "window", ...(apex != null ? { apex } : {}) });
   }
   const back = (Math.atan2(-frame.normal[0], frame.normal[1]) * 180) / Math.PI;
   for (const f of floor.furniture) {

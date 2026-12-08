@@ -44,7 +44,7 @@ function plans() {
   const win = ground.openings.find((o) => o.type === "window");
   if (win) Object.assign(win, { leaves: 2, rows: 3, transom: 0.7, split: 0.6 });
   // a triangular window with its tip at one end (#219)
-  const gableWin = ground.openings.filter((o) => o.type === "window")[1];
+  const gableWin = ground.openings.find((o) => o.type === "window" && o !== win && o.leaves === 1 && o.sill >= 0.5);
   if (gableWin) Object.assign(gableWin, { shape: "triangle", apex: 0.25 });
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });

@@ -230,6 +230,8 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
   const lists = choices(host);
   const preset = openingPreset(o);
   const [window, garage, door] = [o.type === "window", o.type === "garage", o.type === "door"];
+  // a triangular window is fixed glazing (#219): nothing that opens, tilts or reports applies
+  const fixed = window && o.shape === "triangle";
   const at = (patch: Partial<Opening>) => actions.update(patch);
   const presets = (Object.keys(OPENING_PRESETS) as OpeningPreset[]).map((p) => html`<button class="nf-chip" aria-pressed=${p === preset} @click=${() => actions.setPreset(o, p)}>${t(`preset_${p}` as I18nKey)}</button>`);
   const hingeChoices: [Opening["hinge"], string][] = [["left", t("hinge_left")], ["right", t("hinge_right")]];
@@ -237,7 +239,7 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
   return html`<section>
     <div class="nf-h3row"><h3>${t(`preset_${preset}` as I18nKey)}</h3>${actions.lockButton}</div>
     ${host.admin ? html`<div class="nf-presets" role="group" aria-label=${t("opening_type")}>${presets}</div>` : nothing}
-    ${host.admin && !garage
+    ${host.admin && !garage && !fixed
       ? html`<div class="nf-actions">
           <button class="nf-btn" title=${t("flip_hinge_hint")} @click=${() => at({ hinge: o.hinge === "left" ? "right" : "left" })}>⇆ ${t(o.leaves === 2 ? "flip_main_leaf" : "flip_hinge")}</button>
           ${door ? html`<button class="nf-btn" title=${t("flip_swing_hint")} @click=${() => at({ swing: o.swing === "out" ? "in" : "out" })}>⇅ ${t("flip_swing")}</button>` : nothing}
@@ -249,20 +251,22 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
       ${numberField(host, t("opening_position"), o.offset, (v) => at({ offset: Math.max(0, v) }), 0.01, 0)}
       ${window || (door && !garage) ? numberField(host, t("sill"), o.sill, (v) => at({ sill: Math.max(0, v) }), 0.01, 0) : nothing}
       ${numberField(host, t("opening_height"), o.height, (v) => at({ height: Math.max(0.3, v) }), 0.01, 0.3)}
-      ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)} ${leafLayout(host, o, actions)} ${triangleFields(host, o, actions)}
+      ${garage || fixed ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)} ${leafLayout(host, o, actions)} ${triangleFields(host, o, actions)}
       ${door && o.style !== "passage" ? colorField(host, t("opening_color"), o.color, host.doc.settings.door_color ?? "#ffffff", (color) => at({ color })) : nothing}
-      ${window && o.style !== "glass_wall"
+      ${window && o.style !== "glass_wall" && !fixed
         ? selectField(host, t("window_opens"), o.opens ?? "turn", WINDOW_OPENINGS.map((w) => [w, t(`window_opens_${w}` as I18nKey)] as const), (v) => at({ opens: v === "turn" ? null : v }), { wide: true, title: t("window_opens_hint") })
         : nothing}
       ${selectField(host, t("opening_mark"), o.mark === "closed" ? "closed" : "", markChoices, (v) => at({ mark: v === "closed" ? "closed" : null }), { wide: true, title: t("opening_mark_hint") })}
-      ${garage ? nothing : selectField(host, t(o.leaves === 2 ? "main_leaf" : "hinge"), o.hinge, hingeChoices, (hinge) => at({ hinge }), { wide: true })}
-      ${window
+      ${garage || fixed ? nothing : selectField(host, t(o.leaves === 2 ? "main_leaf" : "hinge"), o.hinge, hingeChoices, (hinge) => at({ hinge }), { wide: true })}
+      ${window && !fixed
         ? selectField(host, t("sill_boards"), o.sill_boards ?? "auto", [["auto", t("sill_boards_auto")], ["none", t("sill_boards_none")], ["inside", t("sill_boards_inside")], ["outside", t("sill_boards_outside")]] as const, (v) => at({ sill_boards: v === "auto" ? null : v }), { wide: true })
         : nothing}
       ${window ? checkField(host, t("opening_rain_warning"), o.rain_warning !== false, (on) => at({ rain_warning: on ? undefined : false }), { wide: true }) : nothing}
       ${window && actions.isBelowGround?.(o) ? checkField(host, t("opening_light_well"), o.light_well !== false, (on) => at({ light_well: on ? null : false }), { wide: true }) : nothing}
       ${blindFields(host, o, actions, lists)}
-      ${window
+      ${fixed
+        ? nothing
+        : window
         ? html`${o.leaves === 2 ? html`<h4 class="nf-lib-head nf-wide">${t("leaf_main")}</h4>` : nothing}${sashSensors(host, o, 1, actions, lists)}
           ${o.leaves === 2 ? html`<h4 class="nf-lib-head nf-wide">${t("leaf_second")}</h4>${sashSensors(host, o, 2, actions, lists)}` : nothing}`
         : doorContacts(host, o, actions, lists)}
