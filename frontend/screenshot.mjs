@@ -322,7 +322,7 @@ for (const shot of shots.filter((s) => (only ? only.includes(s.name) : !s.dev)))
     await page.evaluate((t) => {
       const find = (root) => {
         // exact text, or the first part of a row button ("Flur" in "Flur 12,8 m²")
-        for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t || el.firstElementChild?.textContent.trim() === t) return el;
+        for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t || el.firstElementChild?.textContent.trim() === t || el.getAttribute("aria-label") === t) return el;
         for (const el of root.querySelectorAll("*")) if (el.shadowRoot) {
           const hit = find(el.shadowRoot);
           if (hit) return hit;
@@ -336,7 +336,7 @@ for (const shot of shots.filter((s) => (only ? only.includes(s.name) : !s.dev)))
   const hoverText = async (text) => {
     const at = await page.evaluate((t) => {
       const find = (root) => {
-        for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t) return el;
+        for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t || el.getAttribute("aria-label") === t) return el;
         for (const el of root.querySelectorAll("*")) if (el.shadowRoot) {
           const hit = find(el.shadowRoot);
           if (hit) return hit;

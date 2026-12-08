@@ -108,16 +108,18 @@ export const editorStyles = css`
   .nf-tool-icon {
     margin-right: 5px;
   }
-  /* tool groups: one pill per group; when the plan is narrow only the active tool keeps its name, the others are icons with a tooltip */
-  @container (max-width: 1100px) {
-    .nf-tool-group > button {
-      padding: 6px 10px;
-    }
-    .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-name {
-      display: none;
-    }
-    .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-icon {
-      margin-right: 0;
+  /* tool groups: one pill per group; with a mouse and a narrow plan only the active tool keeps its name, the others are icons with a tooltip (touch keeps the names) */
+  @media (hover: hover) and (pointer: fine) {
+    @container (max-width: 1100px) {
+      .nf-tool-group > button {
+        padding: 6px 10px;
+      }
+      .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-name {
+        display: none;
+      }
+      .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-icon {
+        margin-right: 0;
+      }
     }
   }
   /* phones: the tools as one dropdown instead of a row of eleven buttons */

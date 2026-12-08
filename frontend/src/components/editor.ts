@@ -107,7 +107,7 @@ import { areaChoice, copyOfRoom, cornerMoved, evenCeilingLights, newRoom, rectan
 import { translate as moveScope, turnQuarterClockwise, type Scope } from "./editor/ops/transform.ts";
 import { Selection, type ItemKind } from "./editor/selection.ts";
 import { SideState } from "./editor/side-state.ts";
-import { browserStore, foldKey, loadFolds, rememberFold } from "./editor/fold-memory.ts";
+import { browserStore, foldId, loadFolds, rememberFold } from "./editor/fold-memory.ts";
 import { renderFloors, type FloorActions } from "./editor/forms/floor.ts";
 import { renderRoomForm, renderRoomList, type RoomActions } from "./editor/forms/room.ts";
 import { copyOfFloor, floorsSwapped, floorsWith, moveFurnitureToFloor, newFloorFor, unplacedAreas, type FloorCopyOptions } from "./editor/ops/floors.ts";
@@ -1156,23 +1156,32 @@ export class NfEditor extends LitElement {
   }
 
   private readonly foldsSeen = new WeakSet<HTMLDetailsElement>();
+  private foldClicked: HTMLDetailsElement | null = null;
 
-  /** Sections of the side panel come back open or closed as the user left them (once per section element, so a click is never undone). */
+  /** Sections of the side panel (those with a data-fold id) come back open or closed as the user left them; once per element, so a click is never undone. */
   private restoreFolds(): void {
     let folds: Record<string, boolean> | null = null;
-    for (const d of this.renderRoot.querySelectorAll<HTMLDetailsElement>(".nf-side details.nf-section")) {
+    for (const d of this.renderRoot.querySelectorAll<HTMLDetailsElement>(".nf-side details[data-fold]")) {
       if (this.foldsSeen.has(d)) continue;
       this.foldsSeen.add(d);
       folds ??= loadFolds(browserStore());
-      const key = foldKey(d.querySelector(":scope > summary")?.textContent ?? "");
-      if (key in folds) d.open = folds[key];
+      const id = foldId(d);
+      if (id && id in folds) d.open = folds[id];
     }
   }
 
+  /** A click on a section heading is the user's own choice: only that is written down (not the restore, not a default). */
+  private onSideClick = (e: Event): void => {
+    const summary = (e.target as HTMLElement).closest?.("summary");
+    this.foldClicked = summary?.parentElement instanceof HTMLDetailsElement ? summary.parentElement : null;
+  };
+
   private onSideToggle = (e: Event): void => {
     const d = e.target as HTMLElement;
-    if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("nf-section") || !this.foldsSeen.has(d)) return;
-    rememberFold(browserStore(), foldKey(d.querySelector(":scope > summary")?.textContent ?? ""), d.open);
+    if (!(d instanceof HTMLDetailsElement) || d !== this.foldClicked) return;
+    this.foldClicked = null;
+    const id = foldId(d);
+    if (id) rememberFold(browserStore(), id, d.open);
   };
 
   protected updated(): void {
@@ -3499,9 +3508,10 @@ export class NfEditor extends LitElement {
                   this._sideOpen = this._tool !== "select";
                 }}>
                   ${TOOL_GROUPS.filter((g) => this.isAdmin || g.id === "select").map(
-                    (g) => html`<optgroup label=${g.id === "select" ? this.t("tool_select") : this.t(`toolgroup_${g.id}` as I18nKey)}>
-                      ${g.tools.map((tool) => html`<option value=${tool} ?selected=${this._tool === tool}>${this.t(`tool_${tool}` as I18nKey)}</option>`)}
-                    </optgroup>`,
+                    (g) => {
+                      const options = g.tools.map((tool) => html`<option value=${tool} ?selected=${this._tool === tool}>${this.t(`tool_${tool}` as I18nKey)}</option>`);
+                      return g.id === "select" ? options : html`<optgroup label=${this.t(`toolgroup_${g.id}` as I18nKey)}>${options}</optgroup>`;
+                    },
                   )}
                 </select>`
               : nothing}
@@ -3602,7 +3612,7 @@ export class NfEditor extends LitElement {
   /** The sidebar: always beside the plan, or, next to the 3D pane, folded to a strip while idle. */
   private renderAside(floor: Floor | undefined) {
     const folding = this._split && !this._sidePinned && !this.narrow;
-    if (!folding) return html`<aside class="nf-side" @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>${this.renderPinRow()}${this.safeSide(floor)}</aside>`;
+    if (!folding) return html`<aside class="nf-side" @click=${{ handleEvent: this.onSideClick, capture: true }} @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>${this.renderPinRow()}${this.safeSide(floor)}</aside>`;
     const open = this._sideOpen;
     if (!open) {
       return html`<aside class="nf-side nf-side-strip">
@@ -3616,7 +3626,7 @@ export class NfEditor extends LitElement {
     }
     // open over the 3D pane, so the pane keeps its size
     return html`<aside class="nf-side nf-side-strip"></aside>
-      <aside class="nf-side nf-side-overlay" @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>
+      <aside class="nf-side nf-side-overlay" @click=${{ handleEvent: this.onSideClick, capture: true }} @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>
         ${this.renderPinRow(true)}
         ${this.safeSide(floor)}
       </aside>`;

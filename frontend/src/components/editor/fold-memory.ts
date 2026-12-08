@@ -4,8 +4,8 @@ const KEY = "nextfloor.sideFolds";
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
-/** A section is known by its heading text. */
-export const foldKey = (summary: string): string => summary.replace(/\s+/g, " ").trim();
+/** Only sections that carry a fixed data-fold id are remembered (not by heading text: that holds counts and names, and changes with the language). */
+export const foldId = (el: { getAttribute(name: string): string | null }): string | null => el.getAttribute("data-fold") || null;
 
 export function loadFolds(store: Store): Record<string, boolean> {
   try {
