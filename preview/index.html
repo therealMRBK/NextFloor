@@ -64,7 +64,7 @@ const params = new URLSearchParams(location.search);
         const roof = building.settings.roof;
         const side = params.get("chimney") === "b" ? "b" : "a";
         const face = roof.type === "custom" ? `${roof.sections[0].id}:${side}` : `main:${side}`;
-        roof.chimneys = ["brick", "round", "wide", "steel"].map((shape, i) => ({ id: `c${i}`, face, u: 1 + i * 2, v: 2.5, shape }));
+        roof.chimneys = ["brick", "round", "wide", "steel", "clad"].map((shape, i) => ({ id: `c${i}`, face, u: 1 + i * 2, v: 2.5, shape }));
       }
       if (params.has("map") || params.has("north")) {
         building = structuredClone(building);
