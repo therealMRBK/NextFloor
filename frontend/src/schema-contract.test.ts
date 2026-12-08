@@ -39,7 +39,7 @@ function plans() {
   const gate = ground.openings.find((o) => o.type === "garage") ?? ground.openings[0];
   if (gate) gate.cover = "switch.garage_relay";
   // a floor tone (#263), the room doors' colour and one door's own (#264)
-  if (rooms[0]) rooms[0].floor_color = "#3b2a1e";
+  if (rooms[0]) { rooms[0].floor_color = "#3b2a1e"; rooms[0].floor_gloss = "matte"; }
   // panes per leaf, a transom bar and unequal sashes (#271)
   const win = ground.openings.find((o) => o.type === "window");
   if (win) Object.assign(win, { leaves: 2, rows: 3, transom: 0.7, split: 0.6 });

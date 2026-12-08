@@ -36,6 +36,8 @@ export interface Room {
   floor_material: string;
   /** Tone of the floor material ("#rrggbb"; null = the material's own): the realistic look keeps the grain and takes this colour (#263). */
   floor_color?: string | null;
+  /** Gloss of the floor in the realistic look: "matte" has no highlight, "glossy" a strong one (null = the material's own, #298). */
+  floor_gloss?: "matte" | "glossy" | null;
   /** Paint of the room's walls on its inside in the solid wall view ("#rrggbb"; null = the building's inside colour). */
   wall_paint?: string | null;
   /** Material of the room's inside walls (null = the building's inside material / plaster). */

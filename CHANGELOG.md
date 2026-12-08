@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Floor gloss per room** (thanks @tichris0, #298): the room form has a new *Floor gloss (realistic look)* setting next to the floor tone: *Like the material* (as before), *Matte* (no sun highlight, for a wood floor that should not shine) or *Glossy* (a strong highlight, for polished tile or marble). It only changes the realistic look; rooms without the setting look as before. Older versions of NextFloor reject a plan that has this new key.
+
 ## [0.38.1] - 2026-12-08
 
 ### Added
