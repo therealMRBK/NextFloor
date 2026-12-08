@@ -44,7 +44,7 @@ Wände entstehen aus den Raumkanten. Jede Kante hat Höhe, Dicke, eine Schere zu
 
 ## Türen und Fenster
 
-*Tür & Fenster* wählen, eine Wand antippen und die Art aussuchen: Tür, Haustür, Doppeltür, Fenster, Doppelfenster, Terrassentür, Balkontür, Garagentor oder Glaswand. Breite, Mitte von der Ecke, Brüstung und Höhe einstellen, Anschlag oder Öffnungsrichtung wechseln. Der Stil *Automatisch* nimmt außen eine Haustür, innen eine Zimmertür. Fenster und Glastüren haben außerdem *Scheiben pro Flügel* (Sprossen), einen *Kämpfer* in frei gewählter Höhe und bei zwei Flügeln eine *Flügelteilung* für ungleiche Flügel.
+*Tür & Fenster* wählen, eine Wand antippen und die Art aussuchen: Tür, Haustür, Doppeltür, Fenster, Doppelfenster, Terrassentür, Balkontür, Garagentor oder Glaswand. Breite, Mitte von der Ecke, Brüstung und Höhe einstellen, Anschlag oder Öffnungsrichtung wechseln. Der Stil *Automatisch* nimmt außen eine Haustür, innen eine Zimmertür. Fenster und Glastüren haben außerdem *Scheiben pro Flügel* (Sprossen), einen *Kämpfer* in frei gewählter Höhe und bei zwei Flügeln eine *Flügelteilung* für ungleiche Flügel. Ein Fenster kann auch ein *Dreieckfenster (Giebel)* sein: eine feste dreieckige Scheibe mit der Basis auf der Brüstung; die *Spitze* legt fest, wo der Punkt liegt (0 = links, 1 = rechts, 0,5 = Mitte).
 
 Mehr zu Türen und Fenstern steht unter [Außen, Dach und Energie](outside.md#tueren-und-fenster-mehr) (Smart Lock, Lichtschacht) und unter [Geräte verbinden](devices.md#rolllaeden) (Rollläden).
 

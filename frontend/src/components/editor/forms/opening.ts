@@ -138,7 +138,7 @@ function glassWallPanes(host: EditorHost, o: Opening, actions: OpeningActions): 
 /** Panes per leaf, a transom bar and where two leaves meet (#271): windows (not glass walls) and glass doors. */
 function leafLayout(host: EditorHost, o: Opening, actions: OpeningActions): TemplateResult | typeof nothing {
   const style = openingStyle(o, actions.isExterior(o));
-  const glazed = (o.type === "window" && style !== "glass_wall") || (o.type === "door" && style === "glass");
+  const glazed = (o.type === "window" && style !== "glass_wall" && o.shape !== "triangle") || (o.type === "door" && style === "glass");
   // two door leaves of any style can be unequal (not a passage: it has no leaves)
   const doorSplit = o.type === "door" && style !== "passage";
   if (!glazed && !doorSplit) return nothing;
@@ -147,6 +147,15 @@ function leafLayout(host: EditorHost, o: Opening, actions: OpeningActions): Temp
     ${numberField(host, t("leaf_transom"), o.transom ?? 0, (v) => actions.update({ transom: v > 0 ? Math.min(0.9, Math.max(0.1, v)) : null }), 0.05, 0)}` : nothing}
     ${o.leaves === 2 && o.opens !== "slide" ? numberField(host, t("leaf_split"), o.split ?? 0.5, (v) => actions.update({ split: Math.abs(v - 0.5) > 0.001 ? Math.min(0.8, Math.max(0.2, v)) : null }), 0.05, 0.2) : nothing}
     ${hint(t("leaf_layout_hint"), "nf-wide")}`;
+}
+
+/** A triangular (gable-end) window and where its tip is (#219). */
+function triangleFields(host: EditorHost, o: Opening, actions: OpeningActions): TemplateResult | typeof nothing {
+  if (o.type !== "window" || openingStyle(o, actions.isExterior(o)) === "glass_wall") return nothing;
+  const t = host.t;
+  const on = o.shape === "triangle";
+  return html`${checkField(host, t("window_triangle"), on, (v) => actions.update({ shape: v ? "triangle" : null }), { title: t("window_triangle_hint") })}
+    ${on ? numberField(host, t("window_apex"), o.apex ?? 0.5, (v) => actions.update({ apex: Math.abs(v - 0.5) > 0.001 ? Math.min(1, Math.max(0, v)) : null }), 0.05, 0) : nothing}`;
 }
 
 /** The sensors of one sash of a window: what kind they are, the entity, the tilt, and for the main sash the tilt angle. */
@@ -240,7 +249,7 @@ export function renderOpeningForm(host: EditorHost, o: Opening, actions: Opening
       ${numberField(host, t("opening_position"), o.offset, (v) => at({ offset: Math.max(0, v) }), 0.01, 0)}
       ${window || (door && !garage) ? numberField(host, t("sill"), o.sill, (v) => at({ sill: Math.max(0, v) }), 0.01, 0) : nothing}
       ${numberField(host, t("opening_height"), o.height, (v) => at({ height: Math.max(0.3, v) }), 0.01, 0.3)}
-      ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)} ${leafLayout(host, o, actions)}
+      ${garage ? nothing : styleField(host, o, actions)} ${sidelightFields(host, o, actions)} ${glassWallPanes(host, o, actions)} ${leafLayout(host, o, actions)} ${triangleFields(host, o, actions)}
       ${door && o.style !== "passage" ? colorField(host, t("opening_color"), o.color, host.doc.settings.door_color ?? "#ffffff", (color) => at({ color })) : nothing}
       ${window && o.style !== "glass_wall"
         ? selectField(host, t("window_opens"), o.opens ?? "turn", WINDOW_OPENINGS.map((w) => [w, t(`window_opens_${w}` as I18nKey)] as const), (v) => at({ opens: v === "turn" ? null : v }), { wide: true, title: t("window_opens_hint") })

@@ -2,11 +2,11 @@
 // at the bottom (top-hung), glazing bars, and indoor glass walls.
 
 import { Color } from "three";
-import { glazingBars, leafSplit, openingStyle } from "../../model.ts";
+import { glazingBars, leafSplit, openingStyle, triangleApex } from "../../model.ts";
 import { ALWAYS, shade } from "../geo.ts";
 import type { Ctx } from "./context.ts";
 import { FRAME, FRAME_TOP, GLASS, OPEN_ANGLE, OPEN_WARM, SASH, SILL, TILT_ANGLE, TOP_HUNG_ANGLE } from "./palette.ts";
-import { panel, splitBox, type Frame } from "./primitives.ts";
+import { box, panel, splitBox, type Frame } from "./primitives.ts";
 
 /**
  * An indoor glass wall: a slim frame, glass from the floor up, no sashes. The mullions divide it into as many panes as the
@@ -81,6 +81,53 @@ export function slidingPanes(W: number, fw: number, hingeAtStart: boolean, leave
         { atStart: true, x0: fw, x1: fw + half + overlap / 2, open: 0, tilt: 0, slide: 0, track: 0 },
         { atStart: false, x0: fw + half - overlap / 2, x1: W - fw, open, tilt: 0, slide: -run, track: 1 },
       ];
+}
+
+/**
+ * A triangular window (#219), fixed glazing: base on the sill, tip under the lintel `apex` of the width along. The hole in the wall
+ * stays a rectangle; the two corners next to the triangle are filled in the frame's colour.
+ * shortcut: the slanted frame bars cannot be split at the section cut, so the window folds away with its wall as a whole (or never
+ * when it lies below the cut), and it has no sash, blind-free sill board or sensor drawing; upgrade when a sash is asked for.
+ */
+export function triangleWindow(c: Ctx): void {
+  const { info, frame, mid } = c;
+  const [W, S, T] = [info.width, info.sill, info.top];
+  const fd = 0.035;
+  const fw = 0.06;
+  const fold = T <= c.fold.cut + 1e-6 ? ALWAYS : c.fold.bucket;
+  const frameColor = new Color(FRAME);
+  const frameTop = new Color(FRAME_TOP);
+  const tip = W * triangleApex(info.opening);
+  const pts: [number, number][] = [[0, S], [W, S], [tip, T]];
+  // the corners beside the triangle: the wall's hole is still a rectangle
+  for (const corner of [[0, S], [W, S]] as const) {
+    const [x, y] = corner;
+    const pa = frame(x, mid, y), pb = frame(tip, mid, T), pc = frame(x, mid, T);
+    const pd = frame(x === 0 ? 0 : W, mid, T);
+    if (x === 0) c.frames.tri(pa, pb, pc, frameColor, frameColor, frameColor, undefined, fold);
+    else c.frames.tri(pa, pb, pd, frameColor, frameColor, frameColor, undefined, fold);
+  }
+  // one slanted bar along each side, on the inside of the outline (counter-clockwise: the inside is on the left)
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = [pts[k], pts[(k + 1) % 3]];
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const [co, si] = [dx / len, dy / len];
+    const edge: Frame = (u, n, v) => frame(a[0] + u * co - v * si, n, a[1] + u * si + v * co);
+    box(c.frames, edge, { x0: 0, x1: len, n0: mid - fd, n1: mid + fd, y0: 0, y1: fw }, frameColor, frameTop, fold);
+  }
+  // the glass: the outline pulled in by the bar width, about the incentre
+  const [la, lb, lc] = [Math.hypot(W - tip, T - S), Math.hypot(tip, T - S), W];
+  const per = la + lb + lc;
+  const area = (W * (T - S)) / 2;
+  if (area < 1e-6) return;
+  const r = (2 * area) / per;
+  const cx = (la * pts[0][0] + lb * pts[1][0] + lc * pts[2][0]) / per;
+  const cy = (la * pts[0][1] + lb * pts[1][1] + lc * pts[2][1]) / per;
+  const k = Math.max(0, (r - fw) / r);
+  const [ga, gb, gc] = pts.map(([x, y]) => frame(cx + (x - cx) * k, mid, cy + (y - cy) * k));
+  c.glass.tri(ga, gb, gc, GLASS, GLASS, GLASS, [0, 0, 1, 0, 0.5, 1], fold);
 }
 
 /** A normal window: the fixed frame in the middle of the wall, a board inside and a sill outside, and one or two sashes. */

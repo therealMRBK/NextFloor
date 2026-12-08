@@ -438,3 +438,30 @@ test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
   assert.ok(triangles(build({ ...door, rows: 3 }).glass) > triangles(build(door).glass));
   assert.notDeepEqual(positions(build({ ...door, split: 0.6 }).frames), positions(build(door).frames));
 });
+
+test("a triangular window: glass in a triangle, tip where asked (#219)", () => {
+  const tri = { shape: "triangle" as const, width: 1.2, height: 1, sill: 1.5 };
+  const rect = build({ width: 1.2, height: 1, sill: 1.5 });
+  const plain = build({ ...tri, shape: null });
+  assert.deepEqual(positions(plain.glass), positions(rect.glass), "no shape: the window as before");
+  const glass = positions(build(tri).glass);
+  assert.ok(glass.length > 0, "there is glass");
+  // the glass narrows to a point under the lintel: at the top only the tip is left; at the sill it spans the width
+  const ys = glass.filter((_, i) => i % 3 === 1);
+  const xs = glass.filter((_, i) => i % 3 === 0);
+  const span = (y: number) => {
+    const at = xs.filter((_, i) => Math.abs(ys[i] - y) < 0.01);
+    return at.length ? Math.max(...at) - Math.min(...at) : 0;
+  };
+  assert.ok(span(Math.min(...ys)) > 0.9, "wide at the bottom");
+  assert.ok(span(Math.max(...ys)) < 0.05, "a point at the top");
+  // the tip moves with `apex`: a right-angled gable window has it at one end
+  const tipX = (o: Partial<Opening>) => {
+    const g = positions(build({ ...tri, ...o }).glass);
+    const gy = g.filter((_, i) => i % 3 === 1);
+    const top = Math.max(...gy);
+    return g.filter((_, i) => i % 3 === 0 && Math.abs(gy[i / 3] - top) < 0.01)[0];
+  };
+  assert.ok(Math.abs(tipX({ apex: 0.5 }) - tipX({ apex: null })) < 1e-6, "null = the middle");
+  assert.ok(Math.abs(tipX({ apex: 0 }) - tipX({ apex: 1 })) > 0.5, "the tip moves along the width");
+});

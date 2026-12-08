@@ -44,7 +44,7 @@ Walls come from the room edges. Each edge has a height, a thickness, a scissors 
 
 ## Doors and windows
 
-Choose *Doors & windows*, tap a wall and pick the kind: door, front door, double door, window, double window, terrace door, French doors, garage door or glass wall. Set the width, the position from the corner, the sill and the height, and swap the hinge side or opening direction. The style *Automatic* picks a front door outside and a room door inside. Windows and glass doors can also have *Panes per leaf* (glazing bars), a *Transom bar* at a chosen height and, with two leaves, *Where the leaves meet* for unequal sashes.
+Choose *Doors & windows*, tap a wall and pick the kind: door, front door, double door, window, double window, terrace door, French doors, garage door or glass wall. Set the width, the position from the corner, the sill and the height, and swap the hinge side or opening direction. The style *Automatic* picks a front door outside and a room door inside. Windows and glass doors can also have *Panes per leaf* (glazing bars), a *Transom bar* at a chosen height and, with two leaves, *Where the leaves meet* for unequal sashes. A window can also be a *Triangular window (gable)*: a fixed triangular pane with its base on the sill, and *Tip position* sets where the point is (0 = left, 1 = right, 0.5 = middle).
 
 More on doors and windows lives in [Outside, roof and energy](outside.md#doors-and-windows-more) (smart locks, light wells) and in [Connect devices](devices.md#blinds) (blinds).
 
