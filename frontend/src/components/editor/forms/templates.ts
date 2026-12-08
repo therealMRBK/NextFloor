@@ -23,7 +23,7 @@ export function renderCardTemplates(host: EditorHost): TemplateResult {
     input.value = "";
     store({ ...templates, [key]: {} });
   };
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="card_templates">
     <summary>${t("card_templates")}${names.length ? html` <span class="nf-lib-count">${names.length}</span>` : nothing}</summary>
     ${hint(t("card_templates_hint"))}
     ${names.map(

@@ -190,7 +190,7 @@ function mediaPresets(host: EditorHost): TemplateResult {
 }
 
 /** The extra data of an own button, as JSON; a text that is not an object is flagged on the field instead of being stored. */
-export function dataField(host: EditorHost, button: Pick<CustomButton, "action" | "data">, onData: (data: Record<string, unknown> | null) => void): TemplateResult {
+export function dataField(host: EditorHost, button: { action: string; data?: Record<string, unknown> | null }, onData: (data: Record<string, unknown> | null) => void): TemplateResult {
   const example = button.action === "fire_dom_event" ? '{"browser_mod": {"service": "browser_mod.popup", "data": {"title": "Rollos", "content": {"type": "custom:my-cover-card"}}}}' : '{"entity_id": "script.party"}';
   const onChange = (e: Event) => {
     const area = e.target as HTMLTextAreaElement;
@@ -305,7 +305,7 @@ export function renderTabletUISection(host: EditorHost): TemplateResult {
       const next = { ...(d.settings.tablet_ui ?? {}), ...patch };
       d.settings.tablet_ui = next;
     });
-  return html`<details class="nf-section" open>
+  return html`<details class="nf-section" data-fold="tablet_ui" open>
     <summary>📱 ${t("tablet_ui_title")}</summary>
     ${hint(t("tablet_ui_hint"))}
     <div class="nf-form">
@@ -338,7 +338,7 @@ export function renderTabletUISection(host: EditorHost): TemplateResult {
 }
 
 export function renderQuickControlsSection(host: EditorHost): TemplateResult {
-  return html`<details class="nf-section"><summary>🎛️ ${host.t("quick_controls")}</summary>${quickControls(host)}</details>`;
+  return html`<details class="nf-section" data-fold="quick_controls"><summary>🎛️ ${host.t("quick_controls")}</summary>${quickControls(host)}</details>`;
 }
 
 /** The favourites section with the own buttons and station presets below it (they all belong to the star menu). */
@@ -348,7 +348,7 @@ export function renderFavorites(host: EditorHost): TemplateResult {
 
 /** Outside as a section of its own (#83): the camera it opens with first, then the devices its panel leaves out. */
 export function renderOutside(host: EditorHost, paneView: () => StartView | null): TemplateResult {
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="outside_area">
     <summary>🌳 ${host.t("outside_area")}</summary>
     ${outsideHidden(host, paneView)}
   </details>`;
@@ -361,7 +361,7 @@ export function renderStartView(host: EditorHost, paneView: () => StartView | nu
     const view = paneView();
     if (view) host.change((d) => (d.settings.start_view = view));
   };
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="start_view">
     <summary>${host.t("start_view")}</summary>
     ${hint(host.t("start_view_hint"))}
     ${actions(
@@ -393,7 +393,7 @@ export function renderPresence(host: EditorHost): TemplateResult {
       ${extra ? html`<button class="nf-btn" ?disabled=${!host.admin} @click=${() => host.replace({ ...structuredClone(host.doc), presence: host.doc.presence.filter((l) => l.person !== person) })}>${host.t("delete")}</button>` : nothing}`;
   };
   const more = entityOptions(host.hass, (id) => /^(input_boolean|binary_sensor|device_tracker)\./.test(id) && !persons.includes(id));
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="presence">
     <summary>${host.t("presence")}</summary>
     <div class="nf-form">${checkField(host, host.t("presence_overview"), !!host.doc.settings.presence_overview, (on) => host.change((d) => { d.settings.presence_overview = on; }))}</div>
     ${hint(host.t("presence_overview_hint"))}
@@ -405,7 +405,7 @@ export function renderPresence(host: EditorHost): TemplateResult {
 
 /** Locating Bluetooth tags by room: pick a tag, walk through the rooms, record them (the element does the work). */
 export function renderBleLocate(host: EditorHost, doc: unknown): TemplateResult {
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="ble">
     <summary>${host.t("ble")}</summary>
     ${hint(host.t("ble_hint"))}
     <nf-ble-locate .host=${host} .doc=${doc}></nf-ble-locate>

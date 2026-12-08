@@ -55,6 +55,7 @@ import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
 import { scaleGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
+import { runGesture, tapGate } from "../entities/gestures.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
 import { furnitureShown, hiddenFurniture, withoutHidden } from "../entities/visibility.ts";
@@ -473,6 +474,7 @@ export class NfView3d extends LitElement {
   private furnitureLinks = new Map<string, FurnitureLinks>();
   /** Pins of items with their own tap action (pin id → item id): a tap on them runs the action. */
   private tapPins = new Map<string, string>();
+  private tapGate = tapGate();
   /** Room values of the current heatmap (for the legend). */
   private heatValues = new Map<string, number>();
   /** Entities whose state changes redraw markers, cables, people and floor labels. */
@@ -769,7 +771,8 @@ export class NfView3d extends LitElement {
           floor.rooms.length === 1 ? translate(this.hass, "floor_rooms_one") : translate(this.hass, "floor_rooms", { n: floor.rooms.length }),
         onBack: () => this.fire("back", {}),
         onDeviceTap: (id, x, y) => this.onDeviceTap(id, x, y),
-        onDeviceHold: (id, x, y) => this.onDeviceHold(id, x, y),
+        onDeviceHold: (id, x, y, keyboard) => this.onDeviceHold(id, x, y, keyboard),
+        onDeviceDoubleTap: (id) => this.onDeviceDoubleTap(id),
         onRoomDoubleTap: (floorId, roomId) => this.onRoomDoubleTap(floorId, roomId),
         onDeviceSwipe: (id, phase, dy, x, y) => this.onDeviceSwipe(id, phase, dy, x, y),
         onFurnitureSelect: (id) => this.fire("furniture-select", { id }),
@@ -1614,7 +1617,8 @@ export class NfView3d extends LitElement {
     // an item with its own tap action shows what it shows as usual; a tap on it or on its pin runs the action
     const own = ownTaps(b, markers);
     this.tapPins = own.pins;
-    for (const f of b.floors.flatMap((fl) => fl.furniture)) if (f.tap?.action) targets.set(f.id, `tap:${f.id}`);
+    const bareIds = new Set(own.bare.map(({ item }) => item.id));
+    for (const f of b.floors.flatMap((fl) => fl.furniture)) if (f.tap?.action || bareIds.has(f.id)) targets.set(f.id, `tap:${f.id}`);
     // one without a pin of its own gets one above it, like a device's, that does the same
     for (const { floor, item: f } of own.bare) {
       const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
@@ -2014,7 +2018,12 @@ export class NfView3d extends LitElement {
   }
 
   /** Long press: the quick menu at the device, or the details for devices without one. */
-  private onDeviceHold(entityId: string, x: number, y: number): void {
+  private onDeviceHold(entityId: string, x: number, y: number, keyboard = false): void {
+    const own = keyboard ? null : this.gesturesOf(entityId);
+    if (own?.hold?.action && !this._travel) {
+      this.tapGate.cancel();
+      return this.runOwn(own.hold, own, entityId, x, y);
+    }
     // an alarm entity (alarm_control_panel.* or configured alarm_ring.entity) never toggles directly without PIN
     const arEnt = this.building?.settings.alarm_ring?.entity;
     if (entityId.startsWith("alarm_control_panel.") || (arEnt && entityId === arEnt)) {
@@ -2574,12 +2583,48 @@ export class NfView3d extends LitElement {
     if (entityId.startsWith("lamp:")) return;
     // in the past nothing is switched
     if (this._travel) return;
-    const ownTap = entityId.startsWith("tap:") ? entityId.slice(4) : this.tapPins.get(entityId);
-    if (ownTap) {
-      const f = this.building?.floors.flatMap((fl) => fl.furniture).find((it) => it.id === ownTap);
-      if (f?.tap) runButton(this.hass, this, f.tap, f.entity);
+    const own = this.gesturesOf(entityId);
+    if (own) {
+      // a double tap action makes a single tap wait ~250 ms; without one the tap runs at once
+      const run = () => {
+        if (own.tap) this.runOwn(own.tap, own, entityId, x, y);
+        else if (!entityId.startsWith("tap:")) this.tapDevice(entityId, x, y);
+      };
+      this.tapGate.tap(entityId, !!own.double_tap?.action, run, () => this.runOwn(own.double_tap!, own, entityId, x, y));
       return;
     }
+    this.tapDevice(entityId, x, y);
+  }
+
+  /** The own actions of the furniture piece behind a pin, or null. */
+  private gesturesOf(entityId: string): Furniture | null {
+    const id = entityId.startsWith("tap:") ? entityId.slice(4) : this.tapPins.get(entityId);
+    return (id && this.building?.floors.flatMap((fl) => fl.furniture).find((it) => it.id === id)) || null;
+  }
+
+  /** A double click on a piece in 3D (the viewer sends it instead of a second tap); true when the piece has a double tap action. */
+  private onDeviceDoubleTap(entityId: string): boolean {
+    const f = this.gesturesOf(entityId);
+    if (!f?.double_tap?.action || this._travel) return false;
+    this.tapGate.cancel();
+    this.runOwn(f.double_tap, f, entityId, 0, 0);
+    return true;
+  }
+
+  /**
+   * Runs an own gesture of a piece. "Toggle" is the entity's usual tap (asks first, locks confirm, covers and speakers open their
+   * menu, scripts are pressed, alarms need their PIN), so it goes through tapDevice; a piece without an entity does nothing.
+   */
+  private runOwn(g: NonNullable<Furniture["tap"]>, f: Furniture, pinId: string, x: number, y: number): void {
+    const entity = this.furnitureLinks.get(f.id)?.entity ?? f.entity ?? (pinId.startsWith("tap:") ? null : pinId);
+    if (g.action === "toggle") {
+      if (entity) this.tapDevice(entity, x, y);
+      return;
+    }
+    runGesture(this.hass, this, g, entity);
+  }
+
+  private tapDevice(entityId: string, x: number, y: number): void {
     if (this.pluginTapped(entityId)) return;
     if (entityId.startsWith("gang:")) return this.tapPlate(entityId.slice(5), x, y);
     const readings = this.tempLists.get(entityId);

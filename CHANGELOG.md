@@ -4,6 +4,16 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.37.0]
+
+### Added
+
+- **Double tap and hold on a piece of furniture** (#206): in a piece's settings, next to *Tapping the item*, there are now *Double tap on the item* and *Holding the item*. Each can switch the piece's entity on or off, do nothing, or run an own action (open a path, entity details, a service call, a browser_mod popup); *Tapping the item* got the same choices. Left as it is, everything works as before. Only a piece that has a double tap action makes its single tap wait a moment (0.3 s) to see whether a second one follows. Older versions of NextFloor reject a plan that has these new keys.
+
+### Changed
+
+- **A more compact editor** (#277): the toolbar groups its tools (draw, openings and furnishing, outdoors, house) into small pills, and when the plan area is narrow the inactive tools shrink to icons with the name as tooltip, so the row needs less width. On a phone the tool dropdown is grouped the same way. The side panel is tighter (less padding and spacing), and its folding sections remember whether you left them open or closed. All tools, fields and keyboard shortcuts are where they were.
+
 ## [0.36.8]
 
 ### Fixed

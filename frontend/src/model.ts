@@ -206,7 +206,11 @@ export interface ScreenPicture {
 
 export interface Furniture extends LightEffectConfig {
   /** A tap on the item runs this own action (open a path, an entity's details, a service, a browser_mod popup); null = the item's usual tap. */
-  tap?: Pick<CustomButton, "action" | "target" | "data"> | null;
+  tap?: OwnGesture | null;
+  /** A double tap on the item runs this; null = nothing of its own. Only when one is set, a single tap waits about 250 ms to see whether a second follows. */
+  double_tap?: OwnGesture | null;
+  /** Holding the item runs this; null = the usual hold (the quick menu or the details). */
+  hold?: OwnGesture | null;
   /** Fixed against moving by accident. */
   locked?: boolean | null;
   /** Shown only while an entity is in a state (seasonal decoration behind a helper); null = always. */
@@ -689,6 +693,15 @@ export interface SolarString {
 
 export const BUTTON_ACTIONS = ["navigate", "more_info", "service", "fire_dom_event"] as const;
 export type ButtonAction = (typeof BUTTON_ACTIONS)[number];
+
+/** What a tap, double tap or hold on a piece of furniture can do: the own button actions, switching its entity, or nothing. */
+export const GESTURE_ACTIONS = ["toggle", "none", ...BUTTON_ACTIONS] as const;
+export type GestureAction = (typeof GESTURE_ACTIONS)[number];
+export interface OwnGesture {
+  action: GestureAction;
+  target?: string | null;
+  data?: Record<string, unknown> | null;
+}
 
 /**
  * An own button in the central menu (D143): opens a dashboard path, the more-info dialog of an entity,

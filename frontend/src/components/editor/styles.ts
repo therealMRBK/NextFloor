@@ -97,9 +97,55 @@ export const editorStyles = css`
   .nf-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
-    padding: 10px 12px;
+    padding: 8px 10px;
+    container-type: inline-size;
+  }
+  .nf-tool-group[hidden] {
+    display: none;
+  }
+  .nf-tool-icon {
+    margin-right: 5px;
+  }
+  /* a narrow plan: smaller pills so the toolbar stays at two rows; names stay visible on touch, with a mouse only the active tool keeps its name (icons + tooltip) */
+  @container (max-width: 1100px) {
+    .nf-toolbar {
+      gap: 4px;
+      padding: 6px 8px;
+    }
+    .nf-toolbar .nf-seg {
+      padding: 2px;
+      gap: 1px;
+    }
+    .nf-toolbar .nf-seg > button {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    .nf-tool-icon {
+      margin-right: 3px;
+    }
+  }
+  /* very narrow and no mouse: the names carry the buttons, the icons go (two rows instead of four) */
+  @media not ((hover: hover) and (pointer: fine)) {
+    @container (max-width: 800px) {
+      .nf-toolbar .nf-seg > button {
+        padding: 4px 6px;
+      }
+      .nf-tool-icon {
+        display: none;
+      }
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    @container (max-width: 1100px) {
+      .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-name {
+        display: none;
+      }
+      .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-icon {
+        margin-right: 0;
+      }
+    }
   }
   /* phones: the tools as one dropdown instead of a row of eleven buttons */
   .nf-tool-select {
@@ -522,10 +568,10 @@ export const editorStyles = css`
     border-left: 1px solid var(--nf-line);
     background: var(--nf-chrome-solid);
     overflow-y: auto;
-    padding: 12px 14px 24px;
+    padding: 8px 10px 16px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     min-height: 0;
   }
   .nf-narrow .nf-side {

@@ -72,7 +72,7 @@ export function renderBackup(host: EditorHost, service: BackupService): Template
                 ${service.compare?.snapshot.id === p.id ? renderDiff(host, service.compare.entries) : nothing}`,
             )}
           </div>`;
-  return html`<details class="nf-section" @toggle=${(e: Event) => (e.target as HTMLDetailsElement).open && void service.loadHistory()}>
+  return html`<details class="nf-section" data-fold="backup" @toggle=${(e: Event) => (e.target as HTMLDetailsElement).open && void service.loadHistory()}>
     <summary>${t("backup")}</summary>
     <h4 class="nf-lib-head">${t("backup_history")}</h4>
     ${actions(html`<button class="nf-btn" title=${t("version_save_hint")} @click=${() => void service.saveVersion()}>📌 ${t("version_save")}</button>`)}

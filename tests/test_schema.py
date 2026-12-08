@@ -112,7 +112,19 @@ def test_furniture_tap_action() -> None:
     popup = {"action": "fire_dom_event", "data": {"browser_mod": {"service": "browser_mod.popup"}}}
     assert FURNITURE_SCHEMA({**item, "tap": popup})["tap"]["data"] == popup["data"]
     with pytest.raises(vol.Invalid):
-        FURNITURE_SCHEMA({**item, "tap": {"action": "toggle"}})
+        FURNITURE_SCHEMA({**item, "tap": {"action": "explode"}})
+
+
+def test_furniture_double_tap_and_hold_actions() -> None:
+    item = {"id": "f1", "type": "table", "x": 1, "z": 1, "rotation": 0, "w": 0.5, "d": 0.5, "h": 0.8, "variant": None}
+    out = FURNITURE_SCHEMA(item)
+    assert out["double_tap"] is None
+    assert out["hold"] is None
+    out = FURNITURE_SCHEMA({**item, "double_tap": {"action": "toggle"}, "hold": {"action": "none"}})
+    assert out["double_tap"] == {"action": "toggle", "target": None, "data": None}
+    assert out["hold"]["action"] == "none"
+    with pytest.raises(vol.Invalid):
+        FURNITURE_SCHEMA({**item, "hold": {"action": "explode"}})
 
 
 def test_placement_plugin_settings() -> None:

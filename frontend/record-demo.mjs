@@ -40,7 +40,7 @@ for (let i = 0; i < FRAMES; i++) {
 const click = async (text) => {
   await page.evaluate((t) => {
     const find = (root) => {
-      for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t || el.firstElementChild?.textContent.trim() === t) return el;
+      for (const el of root.querySelectorAll("button")) if (el.textContent.trim() === t || el.firstElementChild?.textContent.trim() === t || el.getAttribute("aria-label") === t) return el;
       for (const el of root.querySelectorAll("*")) if (el.shadowRoot) { const hit = find(el.shadowRoot); if (hit) return hit; }
       return null;
     };
