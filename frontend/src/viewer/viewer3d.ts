@@ -96,6 +96,8 @@ import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "./op
 import { WeatherLayer, type SkyView } from "./live-weather.ts";
 import { EnergyLayer, type EnergyArc, type PlanPoint, type SparkField } from "./live-energy.ts";
 import { SoundLayer, type SoundSpot } from "./live-sound.ts";
+import { AirLayer } from "./live-air.ts";
+import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
@@ -437,6 +439,8 @@ export class NextFloorViewer {
   private readonly energyLayer: EnergyLayer;
   /** Sound rings around playing speakers and multiroom threads (live-sound.ts). */
   private readonly soundLayer: SoundLayer;
+  /** Streaks of moving air at running extractors and air conditioners (live-air.ts). */
+  private readonly airLayer: AirLayer;
   private readonly waterLayer: WaterLayer;
   /** How opaque the glass walls are, shared by every floor's materials (0.2: faint glass). */
   private readonly glassAlpha = { value: 0.2 };
@@ -479,6 +483,7 @@ export class NextFloorViewer {
     this.mapLayer.onChange = () => this.invalidate();
     this.energyLayer = new EnergyLayer(this.scene, this.liftOf);
     this.soundLayer = new SoundLayer(this.scene, this.liftOf);
+    this.airLayer = new AirLayer(this.scene, this.liftOf);
     this.waterLayer = new WaterLayer(this.scene, this.liftOf);
     this.screenLayer = new ScreenLayer(this.scene, this.liftOf);
     this.screenLayer.onChange = () => this.invalidate();
@@ -1259,6 +1264,12 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
+  /** Vents that move air now: streaks (fewer in the tablet level). */
+  setLiveAir(spots: AirSpot[]): void {
+    this.airLayer.set(spots, this.lowQuality);
+    this.invalidate();
+  }
+
   /** How opaque the see-through walls are: 0 … 1 (0.2 is the usual faint glass). */
   setGlassWalls(alpha: number): void {
     const value = Math.min(1, Math.max(0, alpha));
@@ -1555,6 +1566,7 @@ export class NextFloorViewer {
     this.mapLayer.dispose();
     this.energyLayer.dispose();
     this.soundLayer.dispose();
+    this.airLayer.dispose();
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
@@ -3466,7 +3478,7 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
-    const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
+    const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean);
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
     const busy: string[] = [];

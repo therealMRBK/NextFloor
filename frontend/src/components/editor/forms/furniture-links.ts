@@ -6,7 +6,7 @@ import { furnitureEntities, hasScreen, isCooling, isMediaFurniture, isSpeakerFur
 import { isGameAccount } from "../../../live/screen-sources.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { ENERGY_DEVICES, MAX_DEVICE_TEMPS, isLamp, type Furniture, type VacuumCalibration } from "../../../model.ts";
-import { isClimateFurniture, isPackType, packDisplay } from "../../../packs.ts";
+import { isClimateFurniture, isPackType, packDisplay, packItem } from "../../../packs.ts";
 import { entityOptions, isBinary, isNumeric, isPowerSensor } from "../entities.ts";
 import { checkField, entityField, glowField, kelvinField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
@@ -56,7 +56,9 @@ function mainEntity(item: Furniture, hass: EditorHost["hass"]): { accept: (id: s
   if (/:(robot_mower|mower_dock)$/.test(item.type)) return { accept: (id) => id.startsWith("lawn_mower."), label: "furn_entity_mower" };
   // a lawn sprinkler or an irrigation valve box: the valve (or the switch of a pump or a smart plug) that lets the water run
   if (/:(sprinkler|valve_box)$/.test(item.type)) return { accept: (id) => /^(valve|switch|input_boolean)\./.test(id), label: "furn_entity_water" };
-  return { accept: (id) => /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || isStatusSensor(hass?.states[id]), label: "furn_entity" };
+  // an extractor is often a relay shown as a light (#267)
+  const air = !!packItem(item.type)?.air;
+  return { accept: (id) => (air && id.startsWith("light.")) || /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || isStatusSensor(hass?.states[id]), label: "furn_entity" };
 }
 
 /** What "automatic" would choose for a link: the item is looked at again with that link cleared. */

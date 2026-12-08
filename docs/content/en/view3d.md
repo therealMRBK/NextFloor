@@ -50,7 +50,7 @@ Open a room to get its panel:
 - **Solid** shows opaque walls in their colours instead of glass. In an open room the walls in front of the camera are lowered.
 - *Solid* and *Sloped* can be combined.
 - Set the colours in the editor: *Settings → Wall colour outside / inside*, per floor *Wall colour outside (this floor)* (a plinth, a garage) and per room *Wall colour inside (this room)*.
-- Realistic look: per room *Floor tone* gives the floor material a colour (it keeps its grain), *Settings → Room door colour* colours the doors and frames inside the house, and a door's own form can override it.
+- Realistic look: per room *Floor tone* gives the floor material a colour (it keeps its grain), *Floor gloss* makes it matte (no sun highlight) or glossy, *Settings → Room door colour* colours the doors and frames inside the house, and a door's own form can override it.
 - In the *Realistic* look a wall with a colour set shows it as painted plaster also without *Solid*; the front walls stay see-through. Walls with a material other than plaster keep their material.
 
 ## Maps

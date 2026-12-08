@@ -151,6 +151,8 @@ ITEM_SCHEMA = vol.Schema(
         vol.Optional("electric", default=False): bool,
         # a thermostat / heat pump / A/C item: links to a climate entity and may also have a power sensor
         vol.Optional("climate", default=False): bool,
+        # moves air while its entity runs: drawn into a vent ("up"), blown angled down or straight out
+        vol.Optional("air"): vol.In(["up", "down", "out"]),
         # where it stands: on the floor, on the furniture below it, on a wall (bottom at wall_y) or
         # hanging from the ceiling
         vol.Optional("mount", default="floor"): vol.In(["floor", "surface", "wall", "ceiling"]),

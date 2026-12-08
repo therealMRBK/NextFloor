@@ -79,6 +79,8 @@ export interface PackItem {
   electric?: boolean;
   /** A thermostat / heat pump / A/C item linked to a Home Assistant climate entity. */
   climate?: boolean;
+  /** Moves air while its linked entity runs: "up" draws it into a vent (an extractor), "down" blows it angled to the floor (a split unit), "out" straight ahead. */
+  air?: "up" | "down" | "out";
   /** Stands on the floor, on furniture below it, on a wall (from wall_y up) or hangs from the ceiling. */
   mount?: "floor" | "surface" | "wall" | "ceiling";
   wall_y?: number;
@@ -296,7 +298,7 @@ export function furnitureSize(type: string): [number, number, number] {
 /** Whether entities (power sensor, switch ...) can be linked. A pack item that only lights counts: it links a light like a lamp. */
 export function isElectric(type: string): boolean {
   const item = packItem(type);
-  return ELECTRIC_FURNITURE.has(type) || !!item?.electric || !!item?.light || !!item?.climate;
+  return ELECTRIC_FURNITURE.has(type) || !!item?.electric || !!item?.light || !!item?.climate || !!item?.air;
 }
 /** Whether a piece can show an own photo (a picture frame: a pack item with a picture part). */
 export const hasPicture = (type: string): boolean => !!packItem(type)?.parts.some((p) => p.picture);

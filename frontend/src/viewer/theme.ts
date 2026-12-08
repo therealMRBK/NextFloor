@@ -404,7 +404,8 @@ vec3 nfReal(vec3 c, int kind) {
   } else if (kind == 0) {
     // a floor tone (#263): tile.x = atlas column + 4 * the paint code
     float pt = floor((vNfTile.x + 0.5) / 4.0);
-    int fm = int(vNfTile.y * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
+    float gl = floor((vNfTile.y + 0.5) / 4.0);
+    int fm = int((vNfTile.y - gl * 4.0) * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
     if (c.g > c.r * 1.12 && c.g > c.b * 1.12) s = uTexB.y > 0.5 ? nfPhoto(uTexGrass, P.xz, 2.4, tint, 0.0, 0.5) * vec4(1.15, 1.15, 1.0, 1.0) : nfGrass(P.xz, tint);
     else if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(P.xz, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
     else if (fm == 2) { s = uTexA.y > 0.5 ? nfPhoto(uTexTile, P.xz, 2.4, tint, 0.1, 0.12) : nfTiles(P.xz, tint, 0.6); shiny = 0.12; }
@@ -422,6 +423,8 @@ vec3 nfReal(vec3 c, int kind) {
     else if (fm == 14) { float ln = nfFbm(P.xz * 14.0); s = vec4(mix(vec3(0.58, 0.60, 0.59), vec3(0.66, 0.68, 0.66), ln), (ln - 0.5) * 0.02); shiny = 0.08; }
     else if (fm == 15) { vec2 bq = floor(P.xz * 2.0); float dir = mod(bq.x + bq.y, 2.0); s = nfPlanks(dir > 0.5 ? P.xz : P.zx, vec3(0.72, 0.56, 0.38)); shiny = 0.2; }
     else { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, tint, 0.25, 0.16) * vec4(1.1, 1.1, 1.1, 1.0) : nfPlanks(P.xz, tint); shiny = 0.18; }
+    // the floor's gloss (#298): 1 matte (no highlight), 2 glossy (a strong one, also on materials that have none)
+    if (gl > 1.5) shiny = shiny * 2.5 + 0.12; else if (gl > 0.5) shiny = 0.0;
     // the tone is the colour, the material only its grain (2.4: about 1 / the mean brightness of the woods)
     if (pt < -0.5) s.rgb = nfPaint(pt) * dot(s.rgb, vec3(0.299, 0.587, 0.114)) * 2.4;
   } else {

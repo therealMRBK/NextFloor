@@ -31,6 +31,8 @@ Was läuft, in der Farbe der App, dazu ein Ambilight-Leuchten hinter dem Fernseh
 
 Über jedem spielenden Lautsprecher oder Fernseher schwebt eine Karte mit Cover und Bedienung. Schallringe in der Farbe der App wachsen mit der Lautstärke. *Schallringe (%)* an einem Lautsprecher skaliert sie von 0 (aus) bis 100 (volle Größe). Die Ringe bleiben im Raum, in dem der Lautsprecher steht. Multiroom-Gruppen verbindet ein Faden.
 
+Eine laufende Abluft und eine Klimaanlage zeigen bewegte Luft: feine Streifen in die Öffnung des *Abluftventilators (Decke)* (Haustechnik-Paket), solange seine Entität an ist (ein `fan` nach Drehzahl, oder ein `switch` oder `light`), und Streifen aus einem Split-Innengerät: blau beim Kühlen, orange beim Heizen, weiß nur mit Lüfter, nach Lüfterstufe. Paket-Autoren markieren solche Möbel mit `air` ([Pakete](packs.md)). In der Tablet-Stufe gibt es weniger Streifen, am Wandtablet nachts keine.
+
 ## Auto
 
 Eine Karte über dem Stellplatz zeigt Ladering, Reichweite, Ladeleistung, Stecker, Innentemperatur und Knöpfe für Schloss, Klima und Laden.
