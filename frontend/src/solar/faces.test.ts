@@ -148,3 +148,16 @@ test("a dormer has an upright front gable face that looks away from its parent's
   assert.deepEqual(front.span(0.5), [0, front.lu]);
   assert.ok(front.span(front.ls * 0.97)[1] - front.span(front.ls * 0.97)[0] < front.lu * 0.3);
 });
+
+test("a dormer on a flat roof has an upright front face for its windows (#291)", () => {
+  const parent = section({ id: "p" });
+  const dormer = { ...proposeDormer(parent, "a", "d"), shape: "flat" as const };
+  const b = cottage({ type: "custom", pitch: 35, overhang: 0, sections: [parent, dormer] });
+  const front = roofFaces(b).find((f) => f.key === "d:front");
+  assert.ok(front, "front face exists");
+  assert.equal(front.side, "front");
+  near(front.pitch, 90);
+  assert.ok(front.n[2] < -0.9, `looks outwards: ${front.n}`);
+  assert.ok(front.lu > 1 && front.ls > 0.3);
+  assert.deepEqual(front.span(front.ls * 0.97), [0, front.lu]);
+});
