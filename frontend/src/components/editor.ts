@@ -107,6 +107,7 @@ import { areaChoice, copyOfRoom, cornerMoved, evenCeilingLights, newRoom, rectan
 import { translate as moveScope, turnQuarterClockwise, type Scope } from "./editor/ops/transform.ts";
 import { Selection, type ItemKind } from "./editor/selection.ts";
 import { SideState } from "./editor/side-state.ts";
+import { browserStore, foldId, loadFolds, rememberFold } from "./editor/fold-memory.ts";
 import { renderFloors, type FloorActions } from "./editor/forms/floor.ts";
 import { renderRoomForm, renderRoomList, type RoomActions } from "./editor/forms/room.ts";
 import { copyOfFloor, floorsSwapped, floorsWith, moveFurnitureToFloor, newFloorFor, unplacedAreas, type FloorCopyOptions } from "./editor/ops/floors.ts";
@@ -142,8 +143,31 @@ const NO_GESTURE = "handled";
 
 type Tool = "select" | "rect" | "polygon" | "measure" | "opening" | "furniture" | "outdoor" | "fence" | "hole" | "stairs" | "wall" | "roof" | "energy";
 
-/** The tools of the toolbar, in order (a phone gets them as one dropdown). */
-const TOOLS: Tool[] = ["select", "rect", "polygon", "wall", "opening", "furniture", "stairs", "outdoor", "fence", "hole", "roof", "energy"];
+/** The tools of the toolbar in groups: a group is one pill (a phone gets them as one dropdown with these groups). */
+const TOOL_GROUPS: { id: string; tools: Tool[] }[] = [
+  { id: "select", tools: ["select"] },
+  { id: "draw", tools: ["rect", "polygon", "wall"] },
+  { id: "place", tools: ["opening", "furniture", "stairs"] },
+  { id: "outdoor", tools: ["outdoor", "fence", "hole"] },
+  { id: "house", tools: ["roof", "energy"] },
+];
+
+/** A small picture per tool, so the buttons can shrink to icons when the plan is narrow (the name stays as tooltip and label). */
+const TOOL_ICON: Record<Tool, string> = {
+  select: "↖",
+  rect: "▭",
+  polygon: "⬡",
+  measure: "📏",
+  wall: "▬",
+  opening: "🚪",
+  furniture: "🛋",
+  stairs: "🪜",
+  outdoor: "🌳",
+  fence: "🚧",
+  hole: "◯",
+  roof: "🏠",
+  energy: "⚡",
+};
 
 type Drag =
   | { kind: "pan"; last: [number, number] }
@@ -1131,12 +1155,42 @@ export class NfEditor extends LitElement {
     </div>`;
   }
 
+  private readonly foldsSeen = new WeakSet<HTMLDetailsElement>();
+  private foldClicked: HTMLDetailsElement | null = null;
+
+  /** Sections of the side panel (those with a data-fold id) come back open or closed as the user left them; once per element, so a click is never undone. */
+  private restoreFolds(): void {
+    let folds: Record<string, boolean> | null = null;
+    for (const d of this.renderRoot.querySelectorAll<HTMLDetailsElement>(".nf-side details[data-fold]")) {
+      if (this.foldsSeen.has(d)) continue;
+      this.foldsSeen.add(d);
+      folds ??= loadFolds(browserStore());
+      const id = foldId(d);
+      if (id && id in folds) d.open = folds[id];
+    }
+  }
+
+  /** A click on a section heading is the user's own choice: only that is written down (not the restore, not a default). */
+  private onSideClick = (e: Event): void => {
+    const summary = (e.target as HTMLElement).closest?.("summary");
+    this.foldClicked = summary?.parentElement instanceof HTMLDetailsElement ? summary.parentElement : null;
+  };
+
+  private onSideToggle = (e: Event): void => {
+    const d = e.target as HTMLElement;
+    if (!(d instanceof HTMLDetailsElement) || d !== this.foldClicked) return;
+    this.foldClicked = null;
+    const id = foldId(d);
+    if (id) rememberFold(browserStore(), id, d.open);
+  };
+
   protected updated(): void {
     // ?selected only sets an option's selectedness until the user picks one in that select; after that a
     // reused <select> (another room, another item) would keep showing the old pick: follow the attribute
     for (const option of this.renderRoot.querySelectorAll<HTMLOptionElement>("select option[selected]")) {
       if (!option.selected) option.selected = true;
     }
+    this.restoreFolds();
     if (this.reframe3d) {
       this.reframe3d = false;
       // after the 3D half got its new floor (and built the roof): frame it
@@ -3453,26 +3507,35 @@ export class NfEditor extends LitElement {
                   this._cursor = null;
                   this._sideOpen = this._tool !== "select";
                 }}>
-                  ${TOOLS.filter((tool) => this.isAdmin || tool === "select").map((tool) => html`<option value=${tool} ?selected=${this._tool === tool}>${this.t(`tool_${tool}` as I18nKey)}</option>`)}
+                  ${TOOL_GROUPS.filter((g) => this.isAdmin || g.id === "select").map(
+                    (g) => {
+                      const options = g.tools.map((tool) => html`<option value=${tool} ?selected=${this._tool === tool}>${this.t(`tool_${tool}` as I18nKey)}</option>`);
+                      return g.id === "select" ? options : html`<optgroup label=${this.t(`toolgroup_${g.id}` as I18nKey)}>${options}</optgroup>`;
+                    },
+                  )}
                 </select>`
               : nothing}
-            <div class="nf-seg" role="group" aria-label=${this.t("tool_select")} ?hidden=${this.narrow}>
-              ${TOOLS.map(
-                (tool) => html`<button
-                  aria-pressed=${this._tool === tool}
-                  ?disabled=${!floor || (!this.isAdmin && tool !== "select")}
-                  @click=${() => {
-                    this._tool = tool;
-                    this._draft = [];
-                    this._cursor = null;
-                    // a tool needs the sidebar (library, presets): open it beside the 3D pane
-                    this._sideOpen = tool !== "select";
-                  }}
-                >
-                  ${this.t(`tool_${tool}` as I18nKey)}
-                </button>`,
-              )}
-            </div>
+            ${TOOL_GROUPS.map(
+              (g) => html`<div class="nf-seg nf-tool-group" role="group" aria-label=${g.id === "select" ? this.t("tool_select") : this.t(`toolgroup_${g.id}` as I18nKey)} ?hidden=${this.narrow}>
+                ${g.tools.map(
+                  (tool) => html`<button
+                    aria-pressed=${this._tool === tool}
+                    aria-label=${this.t(`tool_${tool}` as I18nKey)}
+                    title=${this.t(`tool_${tool}` as I18nKey)}
+                    ?disabled=${!floor || (!this.isAdmin && tool !== "select")}
+                    @click=${() => {
+                      this._tool = tool;
+                      this._draft = [];
+                      this._cursor = null;
+                      // a tool needs the sidebar (library, presets): open it beside the 3D pane
+                      this._sideOpen = tool !== "select";
+                    }}
+                  >
+                    <span class="nf-tool-icon" aria-hidden="true">${TOOL_ICON[tool]}</span><span class="nf-tool-name">${this.t(`tool_${tool}` as I18nKey)}</span>
+                  </button>`,
+                )}
+              </div>`,
+            )}
             <div class="nf-seg">
               <button ?disabled=${!this._canUndo} @click=${() => this.undo()} title="Ctrl+Z">${this.t("undo")}</button>
               <button ?disabled=${!this._canRedo} @click=${() => this.redo()} title="Ctrl+Y">${this.t("redo")}</button>
@@ -3549,7 +3612,7 @@ export class NfEditor extends LitElement {
   /** The sidebar: always beside the plan, or, next to the 3D pane, folded to a strip while idle. */
   private renderAside(floor: Floor | undefined) {
     const folding = this._split && !this._sidePinned && !this.narrow;
-    if (!folding) return html`<aside class="nf-side">${this.renderPinRow()}${this.safeSide(floor)}</aside>`;
+    if (!folding) return html`<aside class="nf-side" @click=${{ handleEvent: this.onSideClick, capture: true }} @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>${this.renderPinRow()}${this.safeSide(floor)}</aside>`;
     const open = this._sideOpen;
     if (!open) {
       return html`<aside class="nf-side nf-side-strip">
@@ -3563,7 +3626,7 @@ export class NfEditor extends LitElement {
     }
     // open over the 3D pane, so the pane keeps its size
     return html`<aside class="nf-side nf-side-strip"></aside>
-      <aside class="nf-side nf-side-overlay">
+      <aside class="nf-side nf-side-overlay" @click=${{ handleEvent: this.onSideClick, capture: true }} @toggle=${{ handleEvent: this.onSideToggle, capture: true }}>
         ${this.renderPinRow(true)}
         ${this.safeSide(floor)}
       </aside>`;

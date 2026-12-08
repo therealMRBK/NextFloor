@@ -65,7 +65,7 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
   const roofChoices = ROOF_TYPES.map((type): [RoofType, string] => [type, t(`roof_${type}` as I18nKey)]);
   const current = s.weather_effects ?? DEFAULT_WEATHER_EFFECTS;
   const gable = s.roof.type === "gable";
-  return html`<details class="nf-section">
+  return html`<details class="nf-section" data-fold="settings">
     <summary>${t("settings")}</summary>
     <div class="nf-form">
       ${numberField(host, t("wall_exterior"), s.wall_exterior, (v) => set({ wall_exterior: clamp(v, 0.02, 1) }), 0.01, 0.02)}
