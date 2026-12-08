@@ -403,7 +403,7 @@ export class NextFloorViewer {
       if (d && !this.deviceInReach(d.floorId, d.roomId)) return this.options.onRoomTap?.(d.floorId, d.roomId);
       this.options.onDeviceTap?.(id, x, y);
     },
-    hold: (id, x, y) => this.options.onDeviceHold?.(id, x, y),
+    hold: (id, x, y, keyboard) => this.options.onDeviceHold?.(id, x, y, keyboard),
   };
   /** A tap switches devices only in the opened room (outside any room: once their floor is open). */
   private tapInRoom = false;
@@ -1640,6 +1640,8 @@ export class NextFloorViewer {
       drag: (x, y) => this.dragFurniture(x, y),
       drop: () => this.dropFurniture(),
       doubleTap: (x, y) => {
+        const device = this.furnish ? null : this.pickInReach(x, y);
+        if (device && "entity" in device && this.options.onDeviceDoubleTap?.(device.entity)) return;
         const hit = this.floorId && this.options.onRoomDoubleTap ? this.pick(x, y) : null;
         if (hit && !("entity" in hit) && hit.roomId) this.options.onRoomDoubleTap!(hit.floorId, hit.roomId);
         else this.options.onBack?.();

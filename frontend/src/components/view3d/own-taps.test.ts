@@ -28,3 +28,11 @@ test("an item without a pin of its own gets a plain one, an action left empty co
   assert.equal(pins.size, 0);
   assert.deepEqual(bare.map(({ floor, item }) => [floor.id, item.id]), [["g", "bowl"]]);
 });
+
+test("an item with only a double tap or a hold gets its pins mapped, but no dead plain pin", () => {
+  const dbl = { action: "toggle" } as Furniture["double_tap"];
+  const b = house([item("lamp", { double_tap: dbl }), item("bowl", { type: "bowl", hold: go })]);
+  const { pins, bare } = ownTaps(b, [{ id: "light.lamp", furnitureId: "lamp" }]);
+  assert.deepEqual([...pins], [["light.lamp", "lamp"]]);
+  assert.deepEqual(bare, []);
+});

@@ -5,7 +5,7 @@ import { keyed } from "lit/directives/keyed.js";
 import { colourLabel, furnitureName, packItemLabel, packLabel } from "../../../furniture-names.ts";
 import { holePartInRoom } from "../../../geometry/holes.ts";
 import type { I18nKey } from "../../../i18n.ts";
-import { BUTTON_ACTIONS, canLift, uid, CEILING_TYPES, ceilingAt, ceilingOf, FURNITURE_MATERIALS, FURNITURE_TYPES, furnitureFootprint, isLamp, type ButtonAction, type Furniture } from "../../../model.ts";
+import { GESTURE_ACTIONS, canLift, uid, CEILING_TYPES, ceilingAt, ceilingOf, FURNITURE_MATERIALS, FURNITURE_TYPES, furnitureFootprint, isLamp, type ButtonAction, type GestureAction, type Furniture } from "../../../model.ts";
 import { hasMovingParts, hasPicture, householdKind, isElectric, mountBase, packItem, packType, type FurniturePack } from "../../../packs.ts";
 import { checkField, colorField, entityField, hint, iconField, markerField, pinShiftField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
 import { entityOptions } from "../entities.ts";
@@ -178,17 +178,29 @@ function buttons(host: EditorHost, item: Furniture, actions: FurnitureActions): 
   ${others.length ? html`<div class="nf-form">${selectField(host, t("furn_to_floor"), "", [["", "–"], ...others.map((f): [string, string] => [f.id, f.name])], (id) => id && actions.toFloor(id), { wide: true, title: t("furn_to_floor_hint") })}</div>` : nothing}`;
 }
 
-/** What a tap on the item does: its usual tap, or an own action like the star menu's own buttons. */
-function tapField(host: EditorHost, item: Furniture, actions: FurnitureActions): TemplateResult {
-  const tap = item.tap ?? null;
-  const choices: [string, string][] = [["", host.t("furn_tap_default")], ...BUTTON_ACTIONS.map((a): [string, string] => [a, host.t(`own_action_${a}` as I18nKey)])];
-  const set = (patch: Partial<NonNullable<Furniture["tap"]>>) => actions.update({ tap: { action: tap?.action ?? "navigate", target: tap?.target ?? null, data: tap?.data ?? null, ...patch } });
+/** The action of one gesture (tap, double tap, hold) on the item: its usual one, switch the entity, nothing, or an own action like the star menu's own buttons. */
+function gestureFields(host: EditorHost, item: Furniture, actions: FurnitureActions, key: "tap" | "double_tap" | "hold"): unknown[] {
+  const tap = item[key] ?? null;
+  const def = key === "tap" ? "furn_tap_default" : key === "hold" ? "furn_hold_default" : "furn_double_default";
+  const choices: [string, string][] = [["", host.t(def as I18nKey)], ...GESTURE_ACTIONS.filter((a) => a !== "toggle" || item.entity || tap?.action === "toggle").map((a): [string, string] => [a, host.t(`own_action_${a}` as I18nKey)])];
+  const set = (patch: Partial<NonNullable<Furniture["tap"]>>) => actions.update({ [key]: { action: tap?.action ?? "navigate", target: tap?.target ?? null, data: tap?.data ?? null, ...patch } });
   const targetInput = () => {
-    if (!tap || tap.action === "fire_dom_event") return nothing;
+    if (!tap || tap.action === "fire_dom_event" || tap.action === "toggle" || tap.action === "none") return nothing;
     if (tap.action === "service") return serviceField(host, host.t("own_target_service"), tap.target ?? null, (v) => set({ target: v }));
     if (tap.action === "more_info") return entityField(host, host.t("own_target_more_info"), tap.target ?? null, undefined, entityOptions(host.hass, () => true), (v) => set({ target: v && v !== "none" ? v : null }));
-    return textField(host, host.t(`own_target_${tap.action}` as I18nKey), tap.target ?? "", (v) => set({ target: v || null }), { wide: true, placeholder: TARGET_EXAMPLES[tap.action] });
+    return textField(host, host.t(`own_target_${tap.action}` as I18nKey), tap.target ?? "", (v) => set({ target: v || null }), { wide: true, placeholder: TARGET_EXAMPLES[tap.action as ButtonAction] });
   };
+  return [
+    selectField(host, host.t(`furn_${key}` as I18nKey), tap?.action ?? "", choices, (v) => (v ? set({ action: v as GestureAction }) : actions.update({ [key]: null })), { wide: true, title: host.t(`furn_${key}_hint` as I18nKey) }),
+    targetInput(),
+    tap && tap.action === "service" ? serviceTargetEntityField(host, tap.target, tap.data, (data) => set({ data }), item.entity) : nothing,
+    tap && (tap.action === "service" || tap.action === "fire_dom_event") ? dataField(host, tap, (data) => set({ data })) : nothing,
+  ];
+}
+
+/** What a tap, a double tap and a hold on the item do. */
+function tapField(host: EditorHost, item: Furniture, actions: FurnitureActions): TemplateResult {
+  const tap = item.tap ?? null;
   const quickAssign = (id: string | null) => {
     if (!id || id === "none") return;
     const domain = id.split(".")[0];
@@ -204,10 +216,9 @@ function tapField(host: EditorHost, item: Furniture, actions: FurnitureActions):
   const quickVal = typeof tap?.data?.entity_id === "string" ? tap.data.entity_id : null;
   return html`<div class="nf-form">
     ${entityField(host, host.t("furn_quick_control"), quickVal, undefined, entityOptions(host.hass, (id) => /^(light|switch|scene|script|input_boolean)\./.test(id)), quickAssign)}
-    ${selectField(host, host.t("furn_tap"), tap?.action ?? "", choices, (v) => (v ? set({ action: v as ButtonAction }) : actions.update({ tap: null })), { wide: true, title: host.t("furn_tap_hint") })}
-    ${targetInput()}
-    ${tap && tap.action === "service" ? serviceTargetEntityField(host, tap.target, tap.data, (data) => set({ data }), item.entity) : nothing}
-    ${tap && (tap.action === "service" || tap.action === "fire_dom_event") ? dataField(host, tap, (data) => set({ data })) : nothing}
+    ${gestureFields(host, item, actions, "tap")}
+    ${gestureFields(host, item, actions, "double_tap")}
+    ${gestureFields(host, item, actions, "hold")}
     ${tap && !isElectric(item.type) && !packItem(item.type)?.gangs
       ? html`${markerField(host, item.marker ?? null, (v) => actions.update({ marker: v }))}${iconField(host, item.icon, (v) => actions.update({ icon: v }))}${pinShiftField(host, item.pin_offset, (v) => actions.update({ pin_offset: v }))}`
       : nothing}

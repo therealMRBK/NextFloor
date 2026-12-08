@@ -572,7 +572,20 @@
       "rotation": 180,
       "variant": null,
       "entity": null,
-      "power": null
+      "power": null,
+      "tap": {
+       "action": "toggle"
+      },
+      "double_tap": {
+       "action": "service",
+       "target": "scene.turn_on",
+       "data": {
+        "entity_id": "scene.film"
+       }
+      },
+      "hold": {
+       "action": "none"
+      }
      },
      {
       "id": "m3",

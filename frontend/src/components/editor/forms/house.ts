@@ -190,7 +190,7 @@ function mediaPresets(host: EditorHost): TemplateResult {
 }
 
 /** The extra data of an own button, as JSON; a text that is not an object is flagged on the field instead of being stored. */
-export function dataField(host: EditorHost, button: Pick<CustomButton, "action" | "data">, onData: (data: Record<string, unknown> | null) => void): TemplateResult {
+export function dataField(host: EditorHost, button: { action: string; data?: Record<string, unknown> | null }, onData: (data: Record<string, unknown> | null) => void): TemplateResult {
   const example = button.action === "fire_dom_event" ? '{"browser_mod": {"service": "browser_mod.popup", "data": {"title": "Rollos", "content": {"type": "custom:my-cover-card"}}}}' : '{"entity_id": "script.party"}';
   const onChange = (e: Event) => {
     const area = e.target as HTMLTextAreaElement;
