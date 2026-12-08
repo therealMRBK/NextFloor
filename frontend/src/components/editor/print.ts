@@ -2,7 +2,7 @@
 // the outer measurements), one page each, and a table of the areas at the end. Opened in a window of its own and printed from there,
 // so the browser's print dialog can also save it as PDF.
 
-import { centroid, furnitureFootprint, openingStyle, signedArea, type Building, type Floor, type Vec2 } from "../../model.ts";
+import { centroid, furnitureFootprint, leafMeet, openingStyle, signedArea, type Building, type Floor, type Vec2 } from "../../model.ts";
 import { floorAreas, totalOf, type RoomArea } from "../../geometry/living-area.ts";
 import { generateWalls, locateOpening, openingHost, pointOnRoomEdge, wallOptions } from "../../geometry/walls.ts";
 
@@ -80,8 +80,7 @@ export function floorSvg(b: Building, floor: Floor, areas: readonly RoomArea[], 
       const style = openingStyle(o, wall.exterior);
       const face = out ? -across[1] : across[0];
       const at = (q: Vec2, by: number): Vec2 => [q[0] + inward[0] * by, q[1] + inward[1] * by];
-      const leafWidth = (o.leaves === 2 ? 0.5 : 1) * span;
-      const swing = (hingePt: Vec2, freePt: Vec2) => {
+      const swing = (hingePt: Vec2, freePt: Vec2, leafWidth: number) => {
         const [hx, hy] = at(hingePt, face);
         const [fx, fy] = at(freePt, face);
         const leaf = at(hingePt, face + (out ? -leafWidth : leafWidth));
@@ -89,15 +88,17 @@ export function floorSvg(b: Building, floor: Floor, areas: readonly RoomArea[], 
         return `<path d="M ${hx} ${hy} L ${leaf[0]} ${leaf[1]} A ${leafWidth} ${leafWidth} 0 0 ${turn} ${fx} ${fy}" fill="none" stroke="#555" stroke-width="0.015"/>`;
       };
       const hingeAtStart = (o.hinge === "left") === winding > 0;
-      const centre: Vec2 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      // two leaves meet where the plan says (the middle unless set, #271), the main leaf at the hinge side
+      const meet = leafMeet(span, hingeAtStart, o);
+      const meeting: Vec2 = [p0[0] + along[0] * meet, p0[1] + along[1] * meet];
       if (style === "passage") {
         // an opening without a door: no leaf
       } else if (style === "sliding") {
         parts.push(`<polyline points="${pts([at(p0, face), at(p1, face)])}" fill="none" stroke="#555" stroke-width="0.015"/>`);
       } else if (o.leaves === 2) {
-        parts.push(swing(p0, centre), swing(p1, centre));
+        parts.push(swing(p0, meeting, meet), swing(p1, meeting, span - meet));
       } else {
-        parts.push(hingeAtStart ? swing(p0, p1) : swing(p1, p0));
+        parts.push(hingeAtStart ? swing(p0, p1, span) : swing(p1, p0, span));
       }
     }
   }
