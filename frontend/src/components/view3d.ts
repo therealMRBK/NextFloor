@@ -27,6 +27,7 @@ import { type CustomButton, type EntityRef } from "../model.ts";
 import { ownLook, stageFor, type OwnLook, type Theme } from "../themes.ts";
 import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../heatmap.ts";
 import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
+import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { getPacks, hasMovingParts, householdKind, mountBase, packItem, packsVersion } from "../packs.ts";
@@ -1353,14 +1354,9 @@ export class NfView3d extends LitElement {
         }
     }
     v.setRoomInfo(info);
-    // underfloor heating: the floor of a room glows warm while its heating runs (under the heat map, which shows values)
+    // underfloor heating: the floor of a room glows warm while any of its heating circuits runs (under the heat map, which shows values)
     if (!tint) {
-      for (const floor of b.floors)
-        for (const room of floor.rooms) {
-          const st = room.floor_heating ? hass.states[room.floor_heating] : undefined;
-          const heats = st && (st.entity_id.startsWith("climate.") ? st.attributes.hvac_action === "heating" : st.state === "on" || st.state === "open");
-          if (heats) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
-        }
+      for (const floor of b.floors) for (const room of floor.rooms) if (floorHeats(hass.states, room)) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
     }
     if (this._alerts.length) {
       tint ??= new Map();

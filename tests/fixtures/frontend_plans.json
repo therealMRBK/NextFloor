@@ -127,6 +127,11 @@
       "floor_material": "wood",
       "panel": [],
       "floor_offset": 0.305,
+      "floor_heating": "climate.floor_a",
+      "floor_heating_more": [
+       "climate.floor_b",
+       "valve.floor_c"
+      ],
       "floor_color": "#3b2a1e",
       "floor_gloss": "matte"
      },

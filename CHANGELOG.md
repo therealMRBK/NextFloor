@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Underfloor heating with several circuits** (D#215): a large room with one thermostat per heating circuit names all of them in the room form (*… and another heating circuit* below the first). Its floor glows warm while any of them heats, and the room panel lists every circuit, the icon lit on those that heat. A room with one circuit is stored as before, and an older NextFloor still shows the first circuit.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

@@ -28,7 +28,7 @@ Die Temperatur-Skala ist von Mai bis September eine Sommer-Skala, sonst eine Win
 - **kWh und Kosten** des Raums für heute und diesen Monat.
 - Die **Sonne übers Jahr**, ein **Schatten-Hinweis**, wenn die Sonne den Raum aufheizt, und ein Hinweis, wenn ein Fenster offen steht, während die Heizung läuft.
 - **Schwache Batterien** und **Licht in leeren Räumen** werden als Hinweise gesammelt.
-- Eine **Fußbodenheizung** glüht auf dem Boden der Räume, in denen du ihren Thermostat, ihr Ventil oder ihren Schalter genannt hast.
+- Eine **Fußbodenheizung** glüht auf dem Boden der Räume, in denen du ihren Thermostat, ihr Ventil oder ihren Schalter genannt hast. Das Raum-Panel listet jeden ihrer Heizkreise, das Symbol leuchtet bei denen, die heizen.
 
 ## Energie
 
