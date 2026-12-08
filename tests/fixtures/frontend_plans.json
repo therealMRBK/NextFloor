@@ -561,7 +561,8 @@
       "power": null,
       "state_entity": "binary_sensor.laeuft",
       "on_color": "#3b82f6",
-      "on_effect": "pulse"
+      "on_effect": "pulse",
+      "light_kelvin": 2700
      },
      {
       "id": "m2",
@@ -1475,7 +1476,8 @@
       "mount": null,
       "rotation": 0,
       "on_color": "#22d3ee",
-      "on_effect": "flicker"
+      "on_effect": "flicker",
+      "light_kelvin": 6000
      },
      {
       "entity_id": "climate.wohnzimmer",

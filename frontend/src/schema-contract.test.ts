@@ -25,11 +25,11 @@ function plans() {
   // reversed solar sensors, a pipe that branches off another (D#118)
   const ground = base.floors[0];
   // a device that glows in its own colour with an effect while on (#229)
-  if (ground.furniture[0]) Object.assign(ground.furniture[0], { state_entity: "binary_sensor.laeuft", on_color: "#3b82f6", on_effect: "pulse" });
+  if (ground.furniture[0]) Object.assign(ground.furniture[0], { state_entity: "binary_sensor.laeuft", on_color: "#3b82f6", on_effect: "pulse", light_kelvin: 2700 });
   // a piece with its own tap, double tap and hold actions (#206)
   if (ground.furniture[1]) Object.assign(ground.furniture[1], { tap: { action: "toggle" }, double_tap: { action: "service", target: "scene.turn_on", data: { entity_id: "scene.film" } }, hold: { action: "none" } });
   // a placed device's pin in its own colour and animation while on (#229)
-  if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker" });
+  if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker", light_kelvin: 6000 });
   // a sit/stand desk whose height follows an entity (#214)
   ground.furniture.push({ id: "desk-live", type: "desk", x: 1, z: 1, rotation: 0, w: 1.4, d: 0.7, h: 0.75, variant: null, height_entity: "sensor.desk_height" } as (typeof ground.furniture)[number]);
   ground.walls = [...(ground.walls ?? []), { ...newFreeWall(...wallOnSide([20, 1], [24, 1], 0.3, "left")), id: "wall_face_a", thickness: 0.3, axis: "left" }, { ...newFreeWall(...wallOnSide([20, 1], [20, 4], 0.12, "right")), id: "wall_face_b", axis: "right" }];
