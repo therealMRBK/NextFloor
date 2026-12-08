@@ -3,7 +3,7 @@ title: Haus zeichnen
 description: Etagen, Räume, Wände, Türen, Fenster, Treppen und Vorlagen im Plan-Editor von NextFloor.
 ---
 
-Öffne den Reiter **Editor** (nur Administratoren). Die Werkzeugleiste enthält die Werkzeuge, die Seitenleiste zeigt immer die Auswahl, und der Hinweis unten sagt, was das aktive Werkzeug tut. **Rückgängig** (Strg+Z) nimmt fast alles zurück.
+Öffne den Reiter **Editor** (nur Administratoren). Die Werkzeugleiste enthält die Werkzeuge, die Seitenleiste zeigt immer die Auswahl, und der Hinweis unten sagt, was das aktive Werkzeug tut. **Rückgängig** (Strg+Z) nimmt fast alles zurück. Die Werkzeuge stehen in Gruppen (Zeichnen, Öffnungen & Möbel, Außenbereich, Haus); in einem schmalen Editor zeigt nur das aktive Werkzeug seinen Namen, über einem Symbol erscheint der Name als Tooltip. Die Seitenleiste merkt sich, welche ihrer aufklappbaren Abschnitte du offen gelassen hast.
 
 ![Der Plan-Editor mit der 3D-Ansicht daneben](editor.jpg)
 

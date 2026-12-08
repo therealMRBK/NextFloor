@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **A more compact editor** (#277): the toolbar groups its tools (draw, openings and furnishing, outdoors, house) into small pills, and when the plan area is narrow the inactive tools shrink to icons with the name as tooltip, so the row needs less width. On a phone the tool dropdown is grouped the same way. The side panel is tighter (less padding and spacing), and its folding sections remember whether you left them open or closed. All tools, fields and keyboard shortcuts are where they were.
+
 ## [0.36.7]
 
 ### Added

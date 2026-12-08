@@ -97,9 +97,28 @@ export const editorStyles = css`
   .nf-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
-    padding: 10px 12px;
+    padding: 8px 10px;
+    container-type: inline-size;
+  }
+  .nf-tool-group[hidden] {
+    display: none;
+  }
+  .nf-tool-icon {
+    margin-right: 5px;
+  }
+  /* tool groups: one pill per group; when the plan is narrow only the active tool keeps its name, the others are icons with a tooltip */
+  @container (max-width: 1100px) {
+    .nf-tool-group > button {
+      padding: 6px 10px;
+    }
+    .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-name {
+      display: none;
+    }
+    .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-icon {
+      margin-right: 0;
+    }
   }
   /* phones: the tools as one dropdown instead of a row of eleven buttons */
   .nf-tool-select {
@@ -522,10 +541,10 @@ export const editorStyles = css`
     border-left: 1px solid var(--nf-line);
     background: var(--nf-chrome-solid);
     overflow-y: auto;
-    padding: 12px 14px 24px;
+    padding: 8px 10px 16px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     min-height: 0;
   }
   .nf-narrow .nf-side {

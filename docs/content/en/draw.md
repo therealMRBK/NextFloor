@@ -3,7 +3,7 @@ title: Draw the house
 description: Floors, rooms, walls, doors, windows, stairs and templates in the NextFloor plan editor.
 ---
 
-Open the **Editor** tab (administrators only). The toolbar holds the tools, the side panel always shows what is selected, and the hint at the bottom names what the active tool does. **Undo** (Ctrl+Z) takes back almost everything.
+Open the **Editor** tab (administrators only). The toolbar holds the tools, the side panel always shows what is selected, and the hint at the bottom names what the active tool does. **Undo** (Ctrl+Z) takes back almost everything. The tools sit in groups (draw, openings and furnishing, outdoors, house); in a narrow editor only the active tool shows its name, hover an icon for the name. The side panel remembers which of its folding sections you left open.
 
 ![The plan editor with the 3D view beside it](editor.jpg)
 
