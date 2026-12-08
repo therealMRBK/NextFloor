@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, stateText, temperatureBadge, toggleEntity } from "./markers.ts";
+import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, tintGlow, stateText, temperatureBadge, toggleEntity } from "./markers.ts";
+import { kelvinToRgb } from "./entities/kinds.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -65,6 +66,22 @@ test("scaleGlow clamps the level and leaves glows alone when the factor is neutr
   assert.equal(scaleGlow(glow, 10)?.level, 1.5);
   assert.equal(scaleGlow(glow, 0)?.level, 0.02);
   assert.equal(scaleGlow(glow, 0.5)?.level, 0.5);
+});
+
+test("tintGlow replaces the colour with a colour temperature and keeps the level", () => {
+  const glow = { color: [1, 0.71, 0.28] as [number, number, number], level: 0.7 };
+  assert.equal(tintGlow(glow, null), glow);
+  assert.equal(tintGlow(null, 6000), null);
+  assert.deepEqual(tintGlow(glow, 6000), { color: kelvinToRgb(6000), level: 0.7 });
+});
+
+test("markers: a lamp pin with a light colour of its own glows in it", () => {
+  const building = emptyBuilding();
+  const floor = newFloor("g", "Ground", 0);
+  floor.placements = [{ entity_id: "light.a", x: 1, z: 1, y: null, mount: null, light_kelvin: 6000 }];
+  building.floors = [floor];
+  const [m] = buildMarkers(hassOf([state("light.a", "on")]), building);
+  assert.deepEqual(m.glow?.color, kelvinToRgb(6000));
 });
 
 test("markers: placed entities that exist get one, with their room and a default height", () => {

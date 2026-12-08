@@ -217,6 +217,26 @@ export const actions = (...buttons: (TemplateResult | typeof nothing)[]): Templa
 /** A help line under a form. */
 export const hint = (text: string, extraClass = ""): TemplateResult => html`<p class="nf-sub ${extraClass}">${text}</p>`;
 
+/** A lamp's own light colour as a colour temperature, 2000-6500 K; empty = automatic (the colour the light reports). */
+export function kelvinField(host: EditorHost, value: number | null | undefined, onChange: (v: number | null) => void): TemplateResult {
+  return html`<label class="nf-field" title=${host.t("light_kelvin_hint")}
+    >${host.t("light_kelvin")}
+    <input
+      type="number"
+      min="2000"
+      max="6500"
+      step="100"
+      placeholder=${host.t("light_kelvin_auto")}
+      .value=${value ? String(value) : ""}
+      ?disabled=${!host.admin}
+      @change=${(e: Event) => {
+        const typed = Number(valueOf(e));
+        onChange(valueOf(e).trim() === "" || Number.isNaN(typed) ? null : Math.min(6500, Math.max(2000, Math.round(typed))));
+      }}
+    />
+  </label>`;
+}
+
 /** A percentage between 10 and 150 for how strongly a lamp glows. 100 % is stored as "no value of its own". */
 export function glowField(host: EditorHost, value: number | null | undefined, onChange: (v: number | null) => void, o: { label?: I18nKey; hint?: I18nKey; lowest?: number } = {}): TemplateResult {
   const lowest = o.lowest ?? 10;

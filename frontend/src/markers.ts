@@ -1,7 +1,7 @@
 // Device markers for the 3D view, built from placed entities and their states, plus the short state
 // texts that markers and the room panel share.
 
-import { defaultHeight, entityName, isActive, isUnavailable, kindOf, lightGlow, tempUnit } from "./devices.ts";
+import { defaultHeight, entityName, isActive, isUnavailable, kindOf, kelvinToRgb, lightGlow, tempUnit, type Rgb } from "./devices.ts";
 import { formatNumber, translate, type I18nKey } from "./i18n.ts";
 import { iconSvg, mdiIcon } from "./icons.ts";
 import { ceilingAt, offsetAt, pointInPolygon, type Building, type Floor, type Placement, type Room } from "./model.ts";
@@ -146,6 +146,11 @@ export function scaleGlow<T extends { level: number }>(glow: T | null, factor: n
   return { ...glow, level: Math.min(1.5, Math.max(0.02, glow.level * factor)) };
 }
 
+/** A lamp's own light colour (a colour temperature in kelvin) in place of the one the light reports. */
+export function tintGlow<T extends { color: Rgb }>(glow: T | null, kelvin: number | null | undefined): T | null {
+  return glow && kelvin ? { ...glow, color: kelvinToRgb(kelvin) } : glow;
+}
+
 function markerFor(hass: HomeAssistant, floor: Floor, placed: Placement): DeviceMarker | null {
   const st = hass.states[placed.entity_id];
   // a plugin may take on entities of domains NextFloor does not know
@@ -172,7 +177,7 @@ function markerFor(hass: HomeAssistant, floor: Floor, placed: Placement): Device
     text: stateText(hass, st),
     active: isActive(st),
     unavailable: isUnavailable(st),
-    glow: kind === "light" ? scaleGlow(lightGlow(st), placed.glow_scale) : null,
+    glow: kind === "light" ? scaleGlow(tintGlow(lightGlow(st), placed.light_kelvin), placed.glow_scale) : null,
     effect: kind === "light" ? lightAnimation(placed, st) : undefined,
     // any other device: its pin's own colour and animation while it is on (a light shows its own colour)
     ...(kind !== "light" ? { accent: hexColor(placed.on_color), accentEffect: pinEffect(placed.on_effect) } : {}),

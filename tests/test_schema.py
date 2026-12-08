@@ -138,6 +138,20 @@ def test_placement_plugin_settings() -> None:
         PLACEMENT_SCHEMA({**placed, "plugin": {"cameras": {"nested": {"a": 1}}}})
 
 
+def test_lamp_light_colour_is_optional_and_limited() -> None:
+    placed = {"entity_id": "light.a", "x": 1, "z": 2, "y": None}
+    item = {"id": "f", "type": "lamp", "x": 1, "z": 1, "rotation": 0, "w": 1, "d": 1, "h": 1, "variant": None}
+    assert PLACEMENT_SCHEMA(placed)["light_kelvin"] is None
+    assert FURNITURE_SCHEMA(item)["light_kelvin"] is None
+    assert PLACEMENT_SCHEMA({**placed, "light_kelvin": 6000})["light_kelvin"] == 6000
+    assert FURNITURE_SCHEMA({**item, "light_kelvin": 2700})["light_kelvin"] == 2700
+    for bad in (1500, 9000):
+        with pytest.raises(vol.Invalid):
+            PLACEMENT_SCHEMA({**placed, "light_kelvin": bad})
+        with pytest.raises(vol.Invalid):
+            FURNITURE_SCHEMA({**item, "light_kelvin": bad})
+
+
 STAIRS = {"id": "s1", "type": "stairs", "x": 1, "z": 2, "rotation": 0, "w": 2.2, "d": 2.8, "h": 2.8, "variant": None}
 
 

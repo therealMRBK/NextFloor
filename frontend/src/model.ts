@@ -247,6 +247,8 @@ export interface Furniture extends LightEffectConfig {
   show_name?: boolean;
   /** Lamps: how strongly the lamp glows in 3D, 0.1–1.5 (1 = as bright as the light reports) – #181. */
   glow_scale?: number | null;
+  /** Lamps: an own light colour as a colour temperature, 2000–6500 K (null = the colour the light reports) – #298. */
+  light_kelvin?: number | null;
   /** Screens: how strongly the glow behind a playing TV shines, 0 to 1.5 (null = 1, 0 = off). */
   ambilight?: number | null;
   /** Speakers (a linked media player): size of the sound rings while it plays, 0 to 1.5 (null = 1, 0 = none) – #94. */
@@ -391,6 +393,8 @@ export interface Placement extends LightEffectConfig {
   show_name?: boolean;
   /** Lights: how strongly the light glows in 3D, 0.1–1.5 (1 = as bright as the light reports) – #181. */
   glow_scale?: number | null;
+  /** Lamps: an own light colour as a colour temperature, 2000–6500 K (null = the colour the light reports) – #298. */
+  light_kelvin?: number | null;
   /** Media players: size of the sound rings while it plays, 0 to 1.5 (null = 1, 0 = none) – #94. */
   sound_rings?: number | null;
   /** Cameras: show the field-of-view wedge on the floor (null = yes). */

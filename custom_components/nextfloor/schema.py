@@ -370,6 +370,10 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("glow_scale", default=None): vol.Any(
             None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1.5))
         ),
+        # lamps / lights: an own light colour as a colour temperature in kelvin (None = from the light)
+        vol.Optional("light_kelvin", default=None): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=2000, max=6500))
+        ),
         # screens: strength of the glow on the wall behind a TV that plays (None = full, 0 = off)
         vol.Optional("ambilight", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=1.5))),
         # speakers: size of the sound rings while the linked media player plays (None = full, 0 = none)
@@ -550,6 +554,10 @@ PLACEMENT_SCHEMA = vol.Schema(
         # lamps / lights: how strongly they glow in 3D (None = as reported)
         vol.Optional("glow_scale", default=None): vol.Any(
             None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1.5))
+        ),
+        # lamps / lights: an own light colour as a colour temperature in kelvin (None = from the light)
+        vol.Optional("light_kelvin", default=None): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=2000, max=6500))
         ),
         # media players: size of the sound rings while it plays (None = full, 0 = none)
         vol.Optional("sound_rings", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=1.5))),

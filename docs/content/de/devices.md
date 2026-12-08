@@ -19,6 +19,7 @@ Eine platzierte Leuchte wird zur Lampe. Das Lampen-Formular hat diese Optionen:
 | *Licht oder Schalter* | nennt das Licht, das zur Lampe gehört |
 | *Farbe und Helligkeit von* | für Lampen, die per Relais geschaltet und anderswo gedimmt werden |
 | *Leuchtstärke in 3D* | skaliert das Leuchten |
+| *Lichtfarbe (Kelvin)* | eigene Farbtemperatur der Lampe, 2000 bis 6500 K; leer = die Farbe, die die Leuchte meldet |
 | *Vor dem Schalten fragen* | schützt vor versehentlichem Antippen |
 | *Symbol in 3D* | bestimmt den Pin über der Lampe |
 

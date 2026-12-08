@@ -69,6 +69,8 @@ test("a white light uses its colour temperature, not a stale rgb colour", () => 
   const warm = lightGlow(entity("light.a", "on", { color_mode: "color_temp", rgb_color: [0, 0, 255], color_temp_kelvin: 2200 }))!;
   assert.deepEqual(warm.color, kelvinToRgb(2200));
   assert.ok(kelvinToRgb(6500)[2] > kelvinToRgb(2200)[2], "cool light has more blue");
+  const day = kelvinToRgb(6000); // a neutral room stays neutral: no channel strays far from the others
+  assert.ok(Math.max(...day) - Math.min(...day) < 0.1, "6000 K is near neutral white");
   assert.deepEqual(kelvinToRgb(1000), kelvinToRgb(2200), "clamped at the warm end");
 });
 
