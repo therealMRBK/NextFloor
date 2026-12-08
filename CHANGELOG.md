@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Moving air in 3D** (thanks @tigercraft4, #267): a running extractor and an air conditioner now show faint streaks of air. The new *Exhaust fan (ceiling)* in the utility pack draws air into its vent while its entity is on, whether that is a `fan` (by its speed), a `switch` or a `light`. The split indoor unit blows air angled down: blue when cooling, orange when heating, white for fan only, longer with a higher fan mode, nothing when idle or drying. Pack authors can give any item the new `air` field (`up`, `down`, `out`). The tablet level draws fewer streaks.
+
+### Changed
+
+- **Cooling glows blue** (#267): a thermostat or radiator linked to a climate entity now glows blue while it cools, as it glows orange while it heats.
+
 ## [0.38.1] - 2026-12-08
 
 ### Added

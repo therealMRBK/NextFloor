@@ -5,7 +5,7 @@
  "name": "Hauswirtschaft & Haustechnik",
  "publisher": "NextFloor",
  "description": "Heizung, Wärmepumpe, Speicher, Lüftung, Zählerschrank, Wasserenthärter und Hauswirtschaftsraum",
- "release": 1,
+ "release": 2,
  "items": [
   {
    "id": "gas_boiler",
@@ -442,7 +442,46 @@
    "mount": "wall",
    "wall_y": 2.0,
    "electric": true,
-   "climate": true
+   "climate": true,
+   "air": "down"
+  },
+  {
+   "id": "exhaust_fan",
+   "name": {
+    "de": "Abluftventilator (Decke)",
+    "en": "Exhaust fan (ceiling)"
+   },
+   "size": [
+    0.3,
+    0.3,
+    0.06
+   ],
+   "parts": [
+    {
+     "shape": "box",
+     "x": 0,
+     "z": 0,
+     "w": 1,
+     "d": 1,
+     "y": 0,
+     "h": 1,
+     "color": "white",
+     "edges": "faint"
+    },
+    {
+     "shape": "cyl",
+     "x": 0,
+     "z": 0,
+     "w": 0.8,
+     "d": 0.8,
+     "y": 0.4,
+     "h": 0.6,
+     "color": "#2b3446"
+    }
+   ],
+   "mount": "ceiling",
+   "electric": true,
+   "air": "up"
   },
   {
    "id": "split_outdoor",

@@ -31,6 +31,8 @@ What plays, in the app's colour, plus an ambilight glow behind the TV.
 
 A card hovers over every playing speaker or TV with cover and controls. Sound rings in the app's colour grow with the volume. *Sound rings (%)* on a speaker scales them from 0 (off) to 100 (full size). The rings stay inside the room the speaker stands in. Multiroom groups are joined by a thread.
 
+A running extractor and an air conditioner show moving air: faint streaks into the vent of an *Exhaust fan (ceiling)* (utility pack) while its entity is on (a `fan` by its speed, or a `switch` or `light`), and streaks from a split indoor unit: blue when cooling, orange when heating, white for fan only, by its fan mode. Pack authors mark such items with `air` ([packs](packs.md)). In the tablet level there are fewer streaks, and the wall tablet at night shows none.
+
 ## Car
 
 A card over the parking spot shows the charge ring, range, charging power, plug, inside temperature and buttons for lock, climate and charging.
