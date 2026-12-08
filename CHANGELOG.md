@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **The sun moves during the time-lapse** (thanks @Brunoz75, #191): when you replay the history with the time travel button, the sun and the daylight now follow the date and time shown instead of staying where the sun is right now.
+
 ## [0.36.7]
 
 ### Added
