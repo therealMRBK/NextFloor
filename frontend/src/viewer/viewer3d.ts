@@ -1613,7 +1613,8 @@ export class NextFloorViewer {
     if (this.weatherLayer) this.buildHouseShadow();
     this.highQuality = quality === "high";
     const renderer = new WebGLRenderer({ antialias: !low, alpha: true, powerPreference: low ? "low-power" : "default" });
-    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : quality === "high" ? 2.5 : 2);
+    // a weak tablet starts at 0.75 (measured on a Mali-T628: the first seconds in a room are fill-rate bound), not at 1
+    const ratio = Math.min(window.devicePixelRatio || 1, low ? 0.75 : quality === "high" ? 2.5 : 2);
     renderer.setPixelRatio(ratio);
     // in low mode too (a weak tablet is fill-rate bound in close-up room views), down to half the pixels
     this.governor = quality === "auto" ? new QualityGovernor(ratio, low ? Math.min(0.5, ratio) : Math.min(1, ratio)) : null;

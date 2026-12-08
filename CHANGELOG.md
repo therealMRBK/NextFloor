@@ -4,11 +4,17 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.36.7]
+
 ### Added
 
 - **Select the piece below** (thanks @tichris0, #288): where furniture lies on top of each other (a ceiling light above a couch, the LEDs behind a shelf), click again, without moving, on the piece that is already selected, or `Alt`-click (this also works on fixed pieces), to select the next piece under the pointer. It goes from the top one down and starts over after the last. Dragging and a click on a single piece work as before.
 - **Temperature inside the pin** (thanks @tichris0, #289): a piece of furniture linked to a thermostat or a temperature sensor shows its current temperature inside its pin, like the watts of an appliance (where the pin is shown).
 - **Several panes per leaf, a transom bar and unequal sashes** (thanks @tigercraft4, #271): windows and glass doors have three new fields. *Panes per leaf* divides every sash or door leaf into stacked panes with glazing bars (three panes per leaf for French doors), *Transom bar* puts one bar at a height you choose (0.7 gives a small upper pane), and with two leaves *Where the leaves meet* makes one sash wider than the other (0.6 gives a 60/40 window). The bars tilt and swing with the sash; plans you already have look exactly as before.
+
+### Changed
+
+- **Weak tablets start the 3D view at a lower resolution** (thanks @fossil4493, #249): in the low quality level the picture is drawn at 0.75 pixels per point from the start, so the first seconds in a room are smooth too; the automatic drop to 0.5 stays.
 
 ## [0.36.6]
 
