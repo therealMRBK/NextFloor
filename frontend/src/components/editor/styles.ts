@@ -108,12 +108,37 @@ export const editorStyles = css`
   .nf-tool-icon {
     margin-right: 5px;
   }
-  /* tool groups: one pill per group; with a mouse and a narrow plan only the active tool keeps its name, the others are icons with a tooltip (touch keeps the names) */
+  /* a narrow plan: smaller pills so the toolbar stays at two rows; names stay visible on touch, with a mouse only the active tool keeps its name (icons + tooltip) */
+  @container (max-width: 1100px) {
+    .nf-toolbar {
+      gap: 4px;
+      padding: 6px 8px;
+    }
+    .nf-toolbar .nf-seg {
+      padding: 2px;
+      gap: 1px;
+    }
+    .nf-toolbar .nf-seg > button {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    .nf-tool-icon {
+      margin-right: 3px;
+    }
+  }
+  /* very narrow and no mouse: the names carry the buttons, the icons go (two rows instead of four) */
+  @media not ((hover: hover) and (pointer: fine)) {
+    @container (max-width: 800px) {
+      .nf-toolbar .nf-seg > button {
+        padding: 4px 6px;
+      }
+      .nf-tool-icon {
+        display: none;
+      }
+    }
+  }
   @media (hover: hover) and (pointer: fine) {
     @container (max-width: 1100px) {
-      .nf-tool-group > button {
-        padding: 6px 10px;
-      }
       .nf-tool-group > button:not([aria-pressed="true"]) .nf-tool-name {
         display: none;
       }
