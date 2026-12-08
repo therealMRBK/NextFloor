@@ -8,7 +8,7 @@ import type { I18nKey } from "../../../i18n.ts";
 import { ENERGY_DEVICES, MAX_DEVICE_TEMPS, isLamp, type Furniture, type VacuumCalibration } from "../../../model.ts";
 import { isClimateFurniture, isPackType, packDisplay } from "../../../packs.ts";
 import { entityOptions, isBinary, isNumeric, isPowerSensor } from "../entities.ts";
-import { checkField, entityField, glowField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
+import { checkField, entityField, glowField, kelvinField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
 import { onLookFields } from "../on-look-fields.ts";
@@ -333,6 +333,7 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
         : nothing,
       lamp && hasLink ? extraLightFields(host, item, actions) : nothing,
       lamp ? glowField(host, item.glow_scale, (v) => actions.update({ glow_scale: v })) : nothing,
+      lamp ? kelvinField(host, item.light_kelvin, (v) => actions.update({ light_kelvin: v })) : nothing,
       lamp ? lightEffectFields(host, item, lightEffectSource(hass, item, item.entity && item.entity !== "none" ? item.entity : autoEntity)?.attributes.effect_list, actions.update) : nothing,
       hasScreen(item.type) ? glowField(host, item.ambilight, (v) => actions.update({ ambilight: v }), { label: "ambilight", hint: "ambilight_hint", lowest: 0 }) : nothing,
       (isMediaFurniture(item.type) || isSpeakerFurniture(item.type)) ? glowField(host, item.sound_rings, (v) => actions.update({ sound_rings: v }), { label: "sound_rings", hint: "sound_rings_hint", lowest: 0 }) : nothing,

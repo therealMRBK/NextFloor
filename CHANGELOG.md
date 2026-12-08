@@ -4,6 +4,16 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-08
+
+### Added
+
+- **Own light colour for a lamp** (#298): a placed light and a lamp in furniture have a new field *Light colour (Kelvin)* (2000 to 6500 K). Left empty, the lamp shines in the colour the light reports, as before. Set, it shines in that colour temperature in 3D and on the floor, e.g. 6000 K for a room that should stay neutral instead of turning orange.
+
+### Changed
+
+- **Cool light colours look whiter** (#298): lamps that report a colour temperature of about 6000 K now look near neutral white instead of bluish; warm light (2200 K) looks as before.
+
 ## [0.38.0]
 
 ### Added

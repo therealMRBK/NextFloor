@@ -53,7 +53,7 @@ import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import { coverPositionable, lightAbilities } from "./quick-menu.ts";
 import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
-import { scaleGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
+import { scaleGlow, tintGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
 import { runGesture, tapGate } from "../entities/gestures.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
@@ -1867,7 +1867,7 @@ export class NfView3d extends LitElement {
       active: (st ? isActive(st) : false) || !!otherOn,
       unavailable: st ? isUnavailable(st) : false,
       // a sensor that reports "on" (a NAS's status, a running device) is no light: it must not light the room (#153)
-      glow: !isStatusDevice(f.type) && ((st && shinesAsLamp(st)) || others.length) ? scaleGlow(fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.glow_scale) : null,
+      glow: !isStatusDevice(f.type) && ((st && shinesAsLamp(st)) || others.length) ? scaleGlow(tintGlow(fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.light_kelvin), f.glow_scale) : null,
       lamp: model,
       rotation: f.rotation,
       mirror: !!f.mirror,

@@ -19,6 +19,7 @@ Placing a light turns it into a lamp. The lamp's form has these options:
 | *Light or switch* | names the light that belongs to the lamp |
 | *Colour and brightness from* | for bulbs switched by a relay and dimmed elsewhere |
 | *Glow in 3D* | scales the glow |
+| *Light colour (Kelvin)* | an own colour temperature for the lamp, 2000 to 6500 K; empty = the colour the light reports |
 | *Ask before switching* | protects against accidental taps |
 | *Marker in 3D* | decides about the pin above the lamp |
 

@@ -109,11 +109,11 @@ export type Rgb = [number, number, number];
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** A rough colour for a colour temperature (2200 K warm to 6500 K cool), kept soft on the dark floor. */
+/** A rough colour for a colour temperature (2200 K warm to 6500 K cool, about white at 6000 K), kept soft on the dark floor. */
 export function kelvinToRgb(kelvin: number): Rgb {
   const t = clamp01((kelvin - 2200) / (6500 - 2200));
   const warm: Rgb = [1, 0.66, 0.26];
-  const cool: Rgb = [0.78, 0.9, 1];
+  const cool: Rgb = [0.9, 0.95, 1]; // ~6000 K reads as near neutral white, not blue
   return [0, 1, 2].map((i) => warm[i] + (cool[i] - warm[i]) * t) as Rgb;
 }
 
