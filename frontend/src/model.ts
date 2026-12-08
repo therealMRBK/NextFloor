@@ -1702,6 +1702,11 @@ export function leafSplit(o: Pick<Opening, "split">): number {
   return o.split != null && Number.isFinite(o.split) ? Math.min(0.8, Math.max(0.2, o.split)) : 0.5;
 }
 
+/** Where two leaves meet along a span of `span` m, from its start: the main leaf hangs at the hinge side and takes `leafSplit` of it. */
+export function leafMeet(span: number, hingeAtStart: boolean, o: Pick<Opening, "split">): number {
+  return span * (hingeAtStart ? leafSplit(o) : 1 - leafSplit(o));
+}
+
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */
 export function openingStyle(o: Pick<Opening, "type" | "style">, exterior: boolean): OpeningStyle {
   if (o.type === "door") return o.style && (DOOR_STYLES as readonly string[]).includes(o.style) ? o.style : exterior ? "front" : "interior";

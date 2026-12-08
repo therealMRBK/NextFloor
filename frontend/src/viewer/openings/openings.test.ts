@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glazingBars, leafSplit, newFloor, type Opening } from "../../model.ts";
+import { glazingBars, leafMeet, leafSplit, newFloor, type Opening } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
 import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "../openings.ts";
 import { slidingPanes } from "./windows.ts";
@@ -416,6 +416,10 @@ test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
   assert.equal(leafSplit({}), 0.5);
   assert.equal(leafSplit({ split: 0.6 }), 0.6);
   assert.equal(leafSplit({ split: 0.05 }), 0.2);
+  // where two leaves meet along the span, from its start: the main leaf hangs at the hinge side
+  assert.equal(leafMeet(2, true, {}), 1);
+  assert.equal(+leafMeet(1.5, true, { split: 0.6 }).toFixed(6), 0.9);
+  assert.equal(+leafMeet(1.5, false, { split: 0.6 }).toFixed(6), 0.6);
   // windows: each bar adds a pane of glass per sash and frame pieces; the old look stays as it was
   const win = { leaves: 2 as const };
   assert.equal(triangles(build({ ...win, rows: 1, transom: null, split: null }).glass), triangles(build(win).glass));
