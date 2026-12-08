@@ -7,4 +7,5 @@ test("a pin writes its power when it has one, else its temperature (#289)", () =
   assert.equal(pinReadout({ power: 0.4, tempText: "21 °C" }), "21 °C");
   assert.equal(pinReadout({ power: null, tempText: "21 °C" }), "21 °C");
   assert.equal(pinReadout({}), "");
+  assert.equal(pinReadout({ tempText: "21 °C", text: "21 °C" }), "", "not twice");
 });
