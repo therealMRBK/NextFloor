@@ -26,6 +26,8 @@ function plans() {
   const ground = base.floors[0];
   // a device that glows in its own colour with an effect while on (#229)
   if (ground.furniture[0]) Object.assign(ground.furniture[0], { state_entity: "binary_sensor.laeuft", on_color: "#3b82f6", on_effect: "pulse" });
+  // a piece with its own tap, double tap and hold actions (#206)
+  if (ground.furniture[1]) Object.assign(ground.furniture[1], { tap: { action: "toggle" }, double_tap: { action: "service", target: "scene.turn_on", data: { entity_id: "scene.film" } }, hold: { action: "none" } });
   // a placed device's pin in its own colour and animation while on (#229)
   if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker" });
   // a sit/stand desk whose height follows an entity (#214)

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { runGesture, tapGate } from "./gestures.ts";
+
+const hass = () => {
+  const calls: unknown[][] = [];
+  return { calls, hass: { states: {}, callService: (...a: unknown[]) => void calls.push(a) } as never };
+};
+const from = { dispatchEvent: () => true } as unknown as HTMLElement;
+const wait = () => new Promise((r) => setTimeout(r, 40));
+
+test("a toggle gesture switches the piece's entity, none does nothing", () => {
+  const h = hass();
+  runGesture(h.hass, from, { action: "toggle" }, "light.sofa");
+  runGesture(h.hass, from, { action: "toggle" }, null);
+  runGesture(h.hass, from, { action: "none" }, "light.sofa");
+  assert.deepEqual(h.calls, [["light", "toggle", { entity_id: "light.sofa" }]]);
+});
+
+test("the own actions still run like the own buttons", () => {
+  const h = hass();
+  runGesture(h.hass, from, { action: "service", target: "scene.turn_on", data: { entity_id: "scene.x" } }, null);
+  assert.deepEqual(h.calls, [["scene", "turn_on", { entity_id: "scene.x" }]]);
+});
+
+test("without a double action a tap runs at once", () => {
+  const log: string[] = [];
+  tapGate().tap("a", false, () => log.push("tap"), () => log.push("double"));
+  assert.deepEqual(log, ["tap"]);
+});
+
+test("with a double action a tap waits, a second tap makes it a double, a lone one runs after the delay", async () => {
+  const log: string[] = [];
+  const gate = tapGate(20);
+  const go = () => gate.tap("a", true, () => log.push("tap"), () => log.push("double"));
+  go();
+  assert.deepEqual(log, []);
+  go();
+  await wait();
+  assert.deepEqual(log, ["double"]);
+  go();
+  await wait();
+  assert.deepEqual(log, ["double", "tap"]);
+});
+
+test("a tap on another piece does not turn into a double, and cancel drops the waiting tap", async () => {
+  const log: string[] = [];
+  const gate = tapGate(20);
+  gate.tap("a", true, () => log.push("tap a"), () => log.push("double a"));
+  gate.tap("b", true, () => log.push("tap b"), () => log.push("double b"));
+  gate.cancel();
+  await wait();
+  assert.deepEqual(log, ["tap a"]);
+});

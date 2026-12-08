@@ -69,6 +69,8 @@ A door takes a **smart lock**: tap the door to lock or unlock, and it glows whil
 
 **Favourites and own buttons** (Settings, *Favourites*): scenes, scripts, automations, switches and buttons for the central menu. Own buttons open a dashboard path, entity details, a service call or a browser_mod popup. *Station or playlist* adds speaker presets, and a preset can be kept to some speakers.
 
+**Tap, double tap and hold on a piece** (furniture settings, *Tapping the item*, *Double tap on the item*, *Holding the item*): each can switch the piece's entity on or off, do nothing, or run an own action (open a path, entity details, a service call, a browser_mod popup). Left empty, a tap and a hold work as before and a double tap does nothing. Only a piece with a double tap action makes its single tap wait about 250 ms.
+
 **Own warnings** turn any entity into a line in the warning bar. Match a state, several states separated by commas, or a number with `<20` or `>80`, and give a text, a room and a colour.
 
 **Calendars for "Today"** fill the *Today* card.

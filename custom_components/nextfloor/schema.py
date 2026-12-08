@@ -305,10 +305,10 @@ _VEHICLE_TYPE_SCHEMA = vol.Schema(
     {vol.Required("state"): vol.All(str, vol.Length(max=64)), vol.Required("vehicle"): vol.All(str, vol.Length(max=96))}
 )
 
-# an own tap action of a piece of furniture: the same actions as the own buttons of the central menu
+# an own tap, double tap or hold action of a piece of furniture: the own buttons' actions, "toggle" or "none"
 _TAP_SCHEMA = vol.Schema(
     {
-        vol.Required("action"): vol.In(["navigate", "more_info", "service", "fire_dom_event"]),
+        vol.Required("action"): vol.In(["toggle", "none", "navigate", "more_info", "service", "fire_dom_event"]),
         vol.Optional("target", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Optional("data", default=None): vol.Any(None, dict),
     }
@@ -463,6 +463,9 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("types", default=[]): vol.All([_VEHICLE_TYPE_SCHEMA], vol.Length(max=20)),
         # a tap on the item runs an own action (like the star menu's own buttons); None = its usual tap
         vol.Optional("tap", default=None): vol.Any(None, _TAP_SCHEMA),
+        # the same for a double tap (a single tap then waits ~250 ms) and for holding the item; None = as before
+        vol.Optional("double_tap", default=None): vol.Any(None, _TAP_SCHEMA),
+        vol.Optional("hold", default=None): vol.Any(None, _TAP_SCHEMA),
         # fixed against moving by accident
         vol.Optional("locked", default=None): vol.Any(None, bool),
         # picture frames: the photo (a stored picture "image:<id>", a URL or an entity), its mat (%) and how it fits

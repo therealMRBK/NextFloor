@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Double tap and hold on a piece of furniture** (#206): in a piece's settings, next to *Tapping the item*, there are now *Double tap on the item* and *Holding the item*. Each can switch the piece's entity on or off, do nothing, or run an own action (open a path, entity details, a service call, a browser_mod popup); *Tapping the item* got the same choices. Left as it is, everything works as before. Only a piece that has a double tap action makes its single tap wait about 250 ms to see whether a second one follows.
+
 ## [0.36.7]
 
 ### Added

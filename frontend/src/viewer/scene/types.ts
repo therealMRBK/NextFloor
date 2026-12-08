@@ -36,6 +36,8 @@ export interface ViewerOptions {
   /** Double tap on a room of the opened floor (without it, a double tap goes one level back). */
   onRoomDoubleTap?: (floorId: string, roomId: string) => void;
   /** Long press on a device marker. */
+  /** A double click on a device or piece in 3D; true when it took it (else the usual double click acts). */
+  onDeviceDoubleTap?: (entityId: string) => boolean;
   onDeviceHold?: (entityId: string, x: number, y: number) => void;
   /**
    * Vertical swipe on a device (dim a lamp, move a blind): "start" returns whether the device takes
