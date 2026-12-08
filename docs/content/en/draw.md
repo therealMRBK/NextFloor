@@ -30,7 +30,7 @@ Describe each room in the side panel: name, **Area** (the link to your Home Assi
 > [!TIP]
 > **＋ Area within the room** adds Home Assistant areas that are part of the room but have no walls of their own, such as a reading corner or a kitchenette. Their devices then belong to the room.
 
-*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow.
+*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow. A room with several heating circuits names each circuit's thermostat in *… and another heating circuit*; the floor glows while any of them heats.
 
 ## Walls
 

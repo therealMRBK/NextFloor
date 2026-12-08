@@ -151,6 +151,17 @@ test("the room panel shows placed and linked entities, own picks and door sensor
   assert.deepEqual(more, ["sensor.rest"]);
 });
 
+test("the room panel shows every heating circuit of the room's floor heating, also from another area, minus hidden ones", () => {
+  const hass = hassOf(
+    [entity("climate.dining", "heat", { hvac_action: "heating" }), entity("climate.couch", "heat", { hvac_action: "idle" }), entity("climate.piano", "heat"), entity("valve.cellar", "open")],
+    { "climate.dining": { area_id: "area" }, "climate.couch": { area_id: "hall" }, "climate.piano": { area_id: "area" } },
+  );
+  const r = { ...room, floor_heating: "climate.dining", floor_heating_more: ["climate.couch", "climate.piano", "climate.gone", "valve.cellar"], hidden: ["climate.piano"] };
+  const { shown, more } = roomPanelEntities(hass, floorWith([r]), r);
+  assert.deepEqual(shown.sort(), ["climate.couch", "climate.dining", "valve.cellar"]);
+  assert.deepEqual(more, []);
+});
+
 test("a fridge shows its compartments' temperatures and warns when one is too warm", () => {
   const fmt = (c: number) => `${c.toFixed(1)} °C`;
   const hass = hassOf([
