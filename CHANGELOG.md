@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **Floor miniatures no longer cover the weather forecast** (thanks @eskahone, #84): on a wide screen the floor miniatures at the left edge could lie over the lower rows of a forecast (or clock, or energy bar) in the top-left corner. They now start below those cards. The miniatures as pictures or as small buttons stay a separate choice: *Start with the miniatures folded* in the card editor (`floor_thumbs_folded`), now also listed in the card documentation.
+- **Floor miniatures no longer cover the weather forecast** (thanks @eskahone, #84): on a wide screen the floor miniatures at the left edge could lie over the lower rows of a forecast in the top-left corner. When the cards in that corner (clock, energy bar, forecast) reach down to the miniatures, the miniatures now start below them. The miniatures as pictures or as small buttons stay a separate choice: *Start with the miniatures folded* in the card editor (`floor_thumbs_folded`), now also listed in the card documentation.
 
 ## [0.38.1] - 2026-12-08
 

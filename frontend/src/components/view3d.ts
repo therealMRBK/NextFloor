@@ -621,6 +621,9 @@ export class NfView3d extends LitElement {
     this.stopPlugins = null;
     this.listenToAnnouncements(false);
     this.resizeObs?.disconnect();
+    this.tlObs?.disconnect();
+    this.tlObs = null;
+    this.tlEl = null;
     this.stackObs?.disconnect();
     this.stackObs = null;
     this.resizeObs = null;
@@ -747,9 +750,23 @@ export class NfView3d extends LitElement {
         if (h !== this._stackH) this._stackH = h;
         this.measureTopLeft();
       });
+      this.observeTopLeft();
       this.stackObs.observe(stack);
       this.stackObs.observe(stage);
     }
+  }
+
+  private tlObs: ResizeObserver | null = null;
+  private tlEl: Element | null = null;
+
+  /** Follows the top-left column's size; the node is replaced when the clock or forecast come and go, so it is re-attached after each render. */
+  private observeTopLeft(): void {
+    const el = this.renderRoot.querySelector(".nf-topleft");
+    if (el === this.tlEl || typeof ResizeObserver !== "function") return;
+    this.tlObs ??= new ResizeObserver(() => this.measureTopLeft());
+    this.tlObs.disconnect();
+    this.tlEl = el;
+    if (el) this.tlObs.observe(el);
   }
 
   /** Wide stage: the floor pictures are centred at the left edge, so a tall top-left column (clock, energy, forecast) can run into them; then they start below it (#84). */
@@ -759,10 +776,12 @@ export class NfView3d extends LitElement {
     const tl = root.querySelector<HTMLElement>(".nf-topleft");
     const th = root.querySelector<HTMLElement>(".nf-thumbs");
     let low = 0;
-    if (stage && tl && th && !this._stacked) {
-      const sh = stage.clientHeight;
+    const sh = stage?.clientHeight ?? 0;
+    if (stage && tl && th && sh && !this._stacked) {
       const bottom = tl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 8;
-      if (bottom > (sh - th.scrollHeight) / 2) low = Math.round(bottom);
+      // a short stage puts the pictures at 52 px, a tall one centres them
+      const start = this._shortStage ? 52 : (sh - th.scrollHeight) / 2;
+      if (bottom > start) low = Math.round(bottom);
     }
     if (low !== this._tlLow) this._tlLow = low;
   }
@@ -858,7 +877,8 @@ export class NfView3d extends LitElement {
   protected updated(changed: PropertyValues): void {
     // card and panel drop the blur of their own chips while the view is low (#249)
     if (changed.has("_low")) this.dispatchEvent(new CustomEvent("low-change", { detail: this._low, bubbles: true, composed: true }));
-    if (changed.has("building") || changed.has("_forecast") || changed.has("_thumbs") || changed.has("_thumbsCompact") || changed.has("clock") || changed.has("_stacked")) this.measureTopLeft();
+    if (this.stackObs) this.observeTopLeft();
+    if (changed.has("building") || changed.has("_forecast") || changed.has("_thumbs") || changed.has("_thumbsCompact") || changed.has("clock") || changed.has("_stacked") || changed.has("_alerts") || changed.has("roomId") || changed.has("_shortStage")) this.measureTopLeft();
     if (changed.has("announcements") || (changed.has("hass") && this.announcements && !this.stopAnnouncements)) this.listenToAnnouncements(this.announcements && !!this.hass && this.isConnected);
     if (changed.has("hass") && this.live?.el) this.live.el.hass = this.hass;
     // a plugin window's content (a Home Assistant card) gets every new hass
@@ -3684,7 +3704,7 @@ export class NfView3d extends LitElement {
         max-height: calc(100% - 140px);
         overflow-y: auto;
         scrollbar-width: none;
-        /* level with the top-left stack and after it in the page, so on a small screen the floors lie over a weather card or clock there (#84) */
+        /* above the top-left cards: where the two meet the floors win (#84); a wide stage moves them below those cards (.nf-tl-low) */
         z-index: 3;
       }
       /* wide stage, the top-left cards reach down to the pictures: they start below the cards instead of lying over a forecast (#84) */
@@ -3692,6 +3712,9 @@ export class NfView3d extends LitElement {
         top: var(--nf-tl-bottom);
         transform: none;
         max-height: max(96px, calc(100% - var(--nf-tl-bottom) - 140px));
+      }
+      .nf-stage.nf-tl-low .nf-thumbs.nf-thumbs-short {
+        max-height: max(96px, calc(100% - var(--nf-tl-bottom) - 150px));
       }
       .nf-thumb {
         position: relative;
