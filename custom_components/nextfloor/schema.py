@@ -175,6 +175,11 @@ OPENING_SCHEMA = vol.Schema(
         ),
         # glass walls: how many panes the mullions make (None = about every 0.9 m, 0 = one single pane)
         vol.Optional("panes", default=None): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40))),
+        # doors and windows: panes stacked per leaf, one horizontal bar at a fraction of the height, and where two
+        # leaves meet as a fraction of the width (None = as before, #271)
+        vol.Optional("rows", default=None): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=8))),
+        vol.Optional("transom", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=0.9))),
+        vol.Optional("split", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.2, max=0.8))),
         # glass walls: pieces of one pane that follows a curved wall share this id, one per room edge
         vol.Optional("front", default=None): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("contact2", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),

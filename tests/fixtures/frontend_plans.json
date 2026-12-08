@@ -278,10 +278,13 @@
       "cover": null,
       "contact": "none",
       "tilt": null,
-      "leaves": 1,
+      "leaves": 2,
       "swing": "in",
       "style": null,
-      "contact2": null
+      "contact2": null,
+      "rows": 3,
+      "transom": 0.7,
+      "split": 0.6
      },
      {
       "id": "o2",
@@ -351,10 +354,12 @@
       "cover": null,
       "contact": null,
       "tilt": null,
-      "leaves": 1,
+      "leaves": 2,
       "swing": "in",
-      "style": null,
-      "contact2": null
+      "style": "glass",
+      "contact2": null,
+      "rows": 3,
+      "split": 0.6
      },
      {
       "id": "o6",

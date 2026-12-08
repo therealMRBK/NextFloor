@@ -2,7 +2,7 @@
 // at the bottom (top-hung), glazing bars, and indoor glass walls.
 
 import { Color } from "three";
-import { openingStyle } from "../../model.ts";
+import { glazingBars, leafSplit, openingStyle } from "../../model.ts";
 import { ALWAYS, shade } from "../geo.ts";
 import type { Ctx } from "./context.ts";
 import { FRAME, FRAME_TOP, GLASS, OPEN_ANGLE, OPEN_WARM, SASH, SILL, TILT_ANGLE, TOP_HUNG_ANGLE } from "./palette.ts";
@@ -111,13 +111,16 @@ export function window(c: Ctx): void {
   const [n0, n1] = [mid + fd, mid + fd + 0.06];
   const hinge = info.hingeAtStart;
   const opens = info.opening.opens ?? "turn";
+  // where two sashes meet: the middle, or `split` of the width from the main sash's side (#271)
+  const meet = W * (hinge ? leafSplit(info.opening) : 1 - leafSplit(info.opening));
+  const bars = glazingBars(info.opening);
   const sashes: Sash[] =
     opens === "slide"
       ? slidingPanes(W, fw, hinge, info.opening.leaves, state.open, state.open2 ?? 0)
       : info.opening.leaves === 2
       ? [
-          { atStart: hinge, x0: hinge ? fw : W / 2, x1: hinge ? W / 2 : W - fw, open: state.open, tilt: state.tilt },
-          { atStart: !hinge, x0: hinge ? W / 2 : fw, x1: hinge ? W - fw : W / 2, open: state.open2 ?? 0, tilt: state.tilt2 ?? 0 },
+          { atStart: hinge, x0: hinge ? fw : meet, x1: hinge ? meet : W - fw, open: state.open, tilt: state.tilt },
+          { atStart: !hinge, x0: hinge ? meet : fw, x1: hinge ? W - fw : meet, open: state.open2 ?? 0, tilt: state.tilt2 ?? 0 },
         ]
       : [{ atStart: hinge, x0: fw, x1: W - fw, open: state.open, tilt: state.tilt }];
   const style = openingStyle(info.opening, info.exterior);
@@ -158,8 +161,12 @@ export function window(c: Ctx): void {
     part(sashWidth - barWidth, sashWidth, sy0, sy1);
     part(barWidth, sashWidth - barWidth, sy0, sy0 + barWidth);
     part(barWidth, sashWidth - barWidth, sy1 - barWidth, sy1);
-    panel(c.glass, sashFrame, barWidth, sashWidth - barWidth, (n0 + n1) / 2, sy0 + barWidth, sy1 - barWidth, alert ? shade(OPEN_WARM, 0.16) : GLASS, sashFold);
-    if (style === "bars") {
+    // glazing bars across the sash divide the glass into rows (#271)
+    const [ya, yb, nm] = [sy0 + barWidth, sy1 - barWidth, (n0 + n1) / 2];
+    const cuts = [ya - 0.012, ...bars.map((f) => ya + f * (yb - ya)), yb + 0.012];
+    for (let k = 1; k < cuts.length - 1; k++) part(barWidth, sashWidth - barWidth, cuts[k] - 0.012, cuts[k] + 0.012, nm - 0.012, nm + 0.012);
+    for (let k = 0; k < cuts.length - 1; k++) panel(c.glass, sashFrame, barWidth, sashWidth - barWidth, nm, cuts[k] + 0.012, cuts[k + 1] - 0.012, alert ? shade(OPEN_WARM, 0.16) : GLASS, sashFold);
+    if (style === "bars" && !bars.length) {
       // glazing bars: a cross over the pane
       const [ym, nm] = [(sy0 + sy1) / 2, (n0 + n1) / 2];
       part(barWidth, sashWidth - barWidth, ym - 0.012, ym + 0.012, nm - 0.012, nm + 0.012);
