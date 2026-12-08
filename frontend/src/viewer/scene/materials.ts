@@ -36,8 +36,8 @@ export interface MaterialInputs {
 
 /** Shader patch for the floor pattern: picks the atlas tile per vertex and repeats it every metre. */
 const PATTERN_VERTEX_DECLARATIONS = "#include <common>\nattribute vec2 tile;\nvarying vec2 vNfTile;";
-// tile.x carries a floor tone as well (4 * its paint code, #263): the atlas column is tile.x mod 4
-const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), tile.y);";
+// tile.x carries a floor tone (4 * its paint code, #263) and tile.y a floor gloss (4 * its code, #298): the atlas cell is each mod 4
+export const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), mod(tile.y, 4.0));";
 const PATTERN_SAMPLE = `#ifdef USE_MAP
         vec2 nfCell = fract(vMapUv);
         vec2 nfUv = (vNfTile + 0.004 + nfCell * 0.992) / vec2(4.0, 4.0);

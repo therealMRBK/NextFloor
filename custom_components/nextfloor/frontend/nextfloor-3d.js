@@ -4668,7 +4668,7 @@ uniform int uTheme;`).replace("#include <color_fragment>",`#include <color_fragm
   if (uTheme == 4) diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.8));`)},r.customProgramCacheKey=()=>`${n()}-deep-shadow`,r}var Gl=(r,e={})=>Ph(r,e)?Ln:Ot;var f3=`#include <common>
 attribute vec2 tile;
 varying vec2 vNfTile;`,d3=`#include <begin_vertex>
-vNfTile = vec2(mod(tile.x, 4.0), tile.y);`,p3=`#ifdef USE_MAP
+vNfTile = vec2(mod(tile.x, 4.0), mod(tile.y, 4.0));`,p3=`#ifdef USE_MAP
         vec2 nfCell = fract(vMapUv);
         vec2 nfUv = (vNfTile + 0.004 + nfCell * 0.992) / vec2(4.0, 4.0);
         // gradients of the unwrapped coordinates avoid mip seams at the tile borders
