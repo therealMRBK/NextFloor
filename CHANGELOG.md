@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Drawing a roof over an annex no longer deletes the house roof** (thanks @Robsonator, #133): with a plain gable or flat roof, dragging a roof rectangle (for example over a back entrance) replaced the whole roof by that one piece. The house roof now becomes one roof section of exactly the same shape, height, pitch and ridge direction, and the new rectangle is added to it. Solar fields, roof windows and chimneys stay where they are. The same goes for *Start sections* on a plain roof, which used to leave them without a roof face.
+
 ## [0.36.7]
 
 ### Added
