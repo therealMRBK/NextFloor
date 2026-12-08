@@ -400,3 +400,13 @@ def test_a_roof_on_floors_at_altitude_is_accepted() -> None:
     assert _HEIGHT(502.4) == 502.4
     with pytest.raises(vol.Invalid):
         _HEIGHT(601)
+
+
+def test_room_floor_gloss_is_matte_glossy_or_none() -> None:
+    """The floor gloss of the realistic look (#298) is optional; anything else is rejected."""
+    assert "floor_gloss" not in ROOM_SCHEMA(ROOM)
+    for ok in (None, "matte", "glossy"):
+        assert ROOM_SCHEMA({**ROOM, "floor_gloss": ok})["floor_gloss"] == ok
+    for bad in ("shiny", 1, 0.5, ""):
+        with pytest.raises(vol.Invalid):
+            ROOM_SCHEMA({**ROOM, "floor_gloss": bad})

@@ -171,6 +171,7 @@ export function renderRoomForm(host: EditorHost, state: SideState, room: Room, a
         : nothing}
       ${selectField(host, t("material"), room.floor_material, materials, (floor_material) => actions.patch({ floor_material }), { wide: true })}
       ${colorField(host, t("floor_color"), room.floor_color, "#8b6a4a", (floor_color) => actions.patch({ floor_color }))}
+      ${selectField(host, t("floor_gloss"), room.floor_gloss ?? "", [["", t("floor_gloss_default")], ["matte", t("floor_gloss_matte")], ["glossy", t("floor_gloss_glossy")]], (v) => actions.patch({ floor_gloss: v || null }))}
       ${selectField(host, t("wall_material_room"), room.wall_material ?? "", wallMaterials, (v) => actions.patch({ wall_material: v || null }), { wide: true })}
       ${colorField(host, t("wall_paint_room"), room.wall_paint, host.doc.settings.wall_paint_inside ?? DEFAULT_PAINT_INSIDE, (wall_paint) => actions.patch({ wall_paint }))}
       ${host.floor ? ceilingField(host, room, host.floor, actions) : nothing}

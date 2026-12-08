@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newFloor, type Vec2 } from "../../model.ts";
+import { newFloor, type Room, type Vec2 } from "../../model.ts";
 import { buildFloors } from "./floors.ts";
 import { materialOfSide, paintOfSide, paintTile, wallMaterialOf, wallPaintOf, type WallPaint } from "./solids.ts";
 
@@ -80,4 +80,17 @@ test("a room's floor colour rides on the floor's tile.x and keeps the material f
   // what the shaders read back: the paint as floor((x + 0.5) / 4), the material as x mod 4
   assert.equal(Math.floor((x + 0.5) / 4), paintTile(0x3b2a1e));
   assert.equal(x - 4 * Math.floor((x + 0.5) / 4), 1);
+});
+
+test("a room's floor gloss rides on the floor's tile.y as 4 * its code and leaves the pattern row alone (#298)", () => {
+  const tileOf = (floor_gloss?: string | null) => {
+    const room = { id: "r", name: "r", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]] as Vec2[], floor_material: "marble", floor_color: "#3b2a1e", floor_gloss } as Room;
+    return buildFloors({ ...newFloor("f", "F", 0), rooms: [room] }, []).buffer.tile?.slice(0, 2);
+  };
+  assert.deepEqual(tileOf(undefined)?.[1], 1, "marble row 1, as before");
+  assert.equal(tileOf(null)?.[1], 1);
+  assert.equal(tileOf("nonsense")?.[1], 1, "an unknown value is no gloss");
+  assert.equal(tileOf("matte")?.[1], 1 + 4);
+  assert.equal(tileOf("glossy")?.[1], 1 + 8);
+  assert.equal(tileOf("matte")?.[0], tileOf(null)?.[0], "the tone in tile.x is untouched");
 });

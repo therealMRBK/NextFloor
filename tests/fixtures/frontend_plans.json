@@ -127,7 +127,8 @@
       "floor_material": "wood",
       "panel": [],
       "floor_offset": 0.305,
-      "floor_color": "#3b2a1e"
+      "floor_color": "#3b2a1e",
+      "floor_gloss": "matte"
      },
      {
       "id": "kueche",
