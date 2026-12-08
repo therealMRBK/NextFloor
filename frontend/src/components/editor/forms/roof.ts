@@ -5,7 +5,7 @@ import { formatNumber, type I18nKey } from "../../../i18n.ts";
 import { CHIMNEY_SHAPES, ROOF_SHAPES, type ChimneyShape, type RoofChimney, type RoofEnd, type RoofSection, type RoofShape, type RoofWindow } from "../../../model.ts";
 import { ridgeHeight, roofSectionsFromRooms, sectionFloor } from "../../../roof-sections.ts";
 import { sectionOverhang } from "../../../roof/geometry.ts";
-import { chimneySize, proposeChimney, proposeWindow, roofFaces } from "../../../solar.ts";
+import { canCutOut, chimneySize, proposeChimney, proposeWindow, roofFaces } from "../../../solar.ts";
 import { entityOptions, isBinary, isNumeric } from "../entities.ts";
 import { actions, checkField, entityField, hint, numberField, selectField, textField, toThousandths } from "../fields.ts";
 import { sectionNumber } from "../ops/roof.ts";
@@ -109,7 +109,7 @@ function windowForm(deps: RoofPanelDeps, win: RoofWindow): TemplateResult {
     entityField(host, t(label), value ?? null, undefined, options, (v) => set({ [key]: v === "none" ? null : v }));
   const moveToFace = (key: string) => {
     const next = faces.find((f) => f.key === key);
-    if (next) set({ ...proposeWindow(next, win.id), w: win.w, h: win.h, cover: win.cover, contact: win.contact, tilt: win.tilt, window: win.window, name: win.name });
+    if (next) set({ ...proposeWindow(next, win.id), w: win.w, h: win.h, open: win.open && canCutOut(next), cover: win.cover, contact: win.contact, tilt: win.tilt, window: win.window, name: win.name });
   };
   const index = (host.doc.settings.roof.windows ?? []).findIndex((w) => w.id === win.id) + 1;
   return html`${backButton(t("roof_sections"), () => (roof.windowId = null))}
@@ -120,11 +120,14 @@ function windowForm(deps: RoofPanelDeps, win: RoofWindow): TemplateResult {
         ${numberField(host, t("width"), win.w ?? 0.78, (v) => set({ w: clamped(0.3, 4)(v) }), 0.01, 0.3)}
         ${numberField(host, t("height_m"), win.h ?? 1.18, (v) => set({ h: clamped(0.3, 4)(v) }), 0.01, 0.3)}
         ${numberField(host, t("solar_u"), win.u, (v) => set({ u: toThousandths(v) }), 0.05)} ${numberField(host, t("solar_v"), win.v, (v) => set({ v: toThousandths(v) }), 0.05)}
-        ${link("cover_entity", win.cover, covers, "cover")} ${link("contact_entity", win.contact, contacts, "contact")}
-        ${link("roof_window_tilt", win.tilt, contacts, "tilt")} ${link("roof_window_motor", win.window, covers, "window")}
+        ${canCutOut(faces.find((f) => f.key === win.face)) || win.open ? checkField(host, t("roof_cutout"), !!win.open, (on) => set(on ? { open: true, cover: null, contact: null, tilt: null, window: null } : { open: false }), { wide: true }) : nothing}
+        ${win.open
+          ? nothing
+          : html`${link("cover_entity", win.cover, covers, "cover")} ${link("contact_entity", win.contact, contacts, "contact")}
+            ${link("roof_window_tilt", win.tilt, contacts, "tilt")} ${link("roof_window_motor", win.window, covers, "window")}`}
         ${textField(host, t("roof_window_name"), win.name ?? "", (v) => set({ name: v || null }), { wide: true, maxlength: 64 })}
       </div>
-      ${hint(t("roof_window_motor_hint"))} ${hint(t("roof_window_hint"))}
+      ${win.open ? hint(t("roof_cutout_hint")) : html`${hint(t("roof_window_motor_hint"))} ${hint(t("roof_window_hint"))}`}
       ${host.admin ? actions(html`<button class="nf-btn nf-danger" @click=${() => roof.removeWindow()}>${t("delete")}</button>`) : nothing}
     </section>`;
 }

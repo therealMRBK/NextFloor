@@ -1,10 +1,10 @@
 // What sits in a roof: solar modules and roof windows.
 
 import type { Building, SolarField } from "../../model.ts";
-import { chimneyPlace, chimneySize, fieldModules, roofFaces, windowCorners, type RoofFace } from "../../solar.ts";
+import { canCutOut, chimneyPlace, chimneySize, fieldModules, roofFaces, windowCorners, type RoofFace } from "../../solar.ts";
 import { DEG, pushPrism, type GeoBuffer, type LineBuffer } from "../geo.ts";
 import type { Vec2 } from "../../model.ts";
-import { CHIMNEY, CHIMNEY_CAP, CHIMNEY_EDGE, CHIMNEY_FLUE, CHIMNEY_STEEL, CHIMNEY_STEEL_TOP, CHIMNEY_TOP, PANEL_LOOKS, PANEL_POST, WINDOW_BLIND, WINDOW_FRAME, WINDOW_GLASS, WINDOW_WARM } from "./palette.ts";
+import { CHIMNEY, CHIMNEY_CAP, CHIMNEY_EDGE, CHIMNEY_FLUE, CHIMNEY_STEEL, CHIMNEY_STEEL_TOP, CHIMNEY_TOP, PANEL_LOOKS, PANEL_POST, THICK, WINDOW_BLIND, WINDOW_FRAME, WINDOW_GLASS, WINDOW_WARM } from "./palette.ts";
 import type { RoofGeometry } from "./types.ts";
 
 /** How far a roof window's sash is open (1 = open, a tilt counts less) and how far its blind is down. */
@@ -35,6 +35,20 @@ export function pushRoofWindows(b: Building, parts: RoofGeometry[], states: Read
     const [a, c, d, e] = corners.map((p): P3 => [p[0], p[1] - shift, p[2]]);
     const state = states.get(w.id) ?? { open: 0, tilt: 0, cover: 0 };
     const raised = (p: P3, k: number) => along(p, face.n, k);
+
+    // an open cut-out (#189): the hole stays open, only a thin reveal runs down from its edge to the roof's thickness. The hole is
+    // cut in plan, so the reveal is vertical: from the surface straight above each corner (they sit 5 cm under it) down THICK
+    if (w.open && canCutOut(face)) {
+      const top = [a, c, d, e].map((p): P3 => [p[0], p[1] + 0.05 / face.n[1], p[2]]);
+      const low = top.map((p): P3 => [p[0], p[1] - THICK, p[2]]);
+      top.forEach((p, i) => {
+        const q = top[(i + 1) % 4];
+        const [lp, lq] = [low[i], low[(i + 1) % 4]];
+        for (const [r, s, t] of [[p, q, lq], [p, lq, lp], [p, lq, q], [p, lp, lq]]) part.solid.tri(r, s, t, WINDOW_FRAME);
+        part.lines.seg(p, q, WINDOW_FRAME);
+      });
+      continue;
+    }
 
     // the fixed frame in the roof, glowing warm while the window is open or tilted
     const frame = state.open > 0.02 || state.tilt > 0.02 ? WINDOW_WARM : WINDOW_FRAME;

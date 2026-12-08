@@ -2,6 +2,8 @@
 
 import { Color } from "three";
 import type { Building, Floor } from "../../model.ts";
+import { cutHole, type Hole, type Q } from "../../roof/geometry.ts";
+import { canCutOut, roofFaces, windowCorners } from "../../solar.ts";
 import { DEG, GeoBuffer, LineBuffer, pushPrism } from "../geo.ts";
 import { EAVE, GABLE, RIDGE, ROOF, ROOF_TOP, THICK } from "./palette.ts";
 import type { RoofGeometry } from "./types.ts";
@@ -53,10 +55,34 @@ export function buildSingleRoof(b: Building): RoofGeometry | null {
     solid.tri(a, b2, c, color);
     solid.tri(a, c, d, color);
   };
+  // open cut-outs (#189): per side, the footprint in (u along the ridge, s up the slope from the eave); the slope is cut there
+  const cutFaces = new Map(roofFaces(b).map((f) => [f.key, f]));
+  const cuts = (roof.windows ?? []).flatMap((w) => {
+    const face = cutFaces.get(w.face);
+    const corners = w.open && canCutOut(face) ? windowCorners(face, w) : null;
+    if (!corners) return [];
+    const uv = corners.map((c) => (alongX ? [c[0], c[2] - (z0 + z1) / 2] : [c[2], c[0] - (x0 + x1) / 2]));
+    const side = uv.reduce((sum, q) => sum + q[1], 0) < 0 ? -1 : 1;
+    const ss = uv.map((q) => half - side * q[1]);
+    return [{ side, hole: { u0: Math.min(...uv.map((q) => q[0])), u1: Math.max(...uv.map((q) => q[0])), v0: Math.min(...ss), v1: Math.max(...ss) } as Hole }];
+  });
   for (const side of [-1, 1]) {
     // the upper and lower face of the slope, and the eave and rake faces of its thickness
-    quad(at(u0, side * half, 0), at(u1, side * half, 0), at(u1, 0, rise), at(u0, 0, rise), topColor);
-    quad(at(u0, side * half, -THICK), at(u0, 0, rise - THICK), at(u1, 0, rise - THICK), at(u1, side * half, -THICK), underColor);
+    const mine = cuts.filter((c) => c.side === side);
+    if (mine.length === 0) {
+      quad(at(u0, side * half, 0), at(u1, side * half, 0), at(u1, 0, rise), at(u0, 0, rise), topColor);
+      quad(at(u0, side * half, -THICK), at(u0, 0, rise - THICK), at(u1, 0, rise - THICK), at(u1, side * half, -THICK), underColor);
+    } else {
+      const slope: Q[] = [[u0, 0, 0], [u1, 0, 0], [u1, half, rise], [u0, half, rise]];
+      const pieces = mine.reduce<Q[][]>((planes, c) => planes.flatMap((pl) => cutHole(pl, c.hole)), [slope]);
+      const lift = (q: Q, dy: number) => at(q[0], side * (half - q[1]), q[2] + dy);
+      for (const piece of pieces) {
+        for (let i = 1; i < piece.length - 1; i++) {
+          solid.tri(lift(piece[0], 0), lift(piece[i], 0), lift(piece[i + 1], 0), topColor);
+          solid.tri(lift(piece[0], -THICK), lift(piece[i + 1], -THICK), lift(piece[i], -THICK), underColor);
+        }
+      }
+    }
     quad(at(u0, side * half, -THICK), at(u1, side * half, -THICK), at(u1, side * half, 0), at(u0, side * half, 0), underColor);
     for (const u of [u0, u1]) quad(at(u, side * half, -THICK), at(u, side * half, 0), at(u, 0, rise), at(u, 0, rise - THICK), underColor);
     lines.seg(at(u0, side * half, 0), at(u1, side * half, 0), EAVE);

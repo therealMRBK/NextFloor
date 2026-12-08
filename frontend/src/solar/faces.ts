@@ -219,6 +219,9 @@ function mansardFaces(s: RoofSection, frame: ReturnType<typeof sectionFrame>, U0
 }
 
 /** The floor the single roof sits on: the highest with rooms. */
+/** Whether a roof window on this face may be an open cut-out (#189): a sloped face, not a dormer's front. */
+export const canCutOut = (face: RoofFace | undefined | null): face is RoofFace => !!face && !face.flat && face.side !== "front";
+
 export function topFloor(b: Building): Floor | null {
   const withRooms = b.floors.filter((f) => f.rooms.some((r) => r.points.length >= 3));
   return withRooms.sort((p, q) => q.elevation - p.elevation)[0] ?? null;

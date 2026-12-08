@@ -2,11 +2,11 @@
 // at the bottom (top-hung), glazing bars, and indoor glass walls.
 
 import { Color } from "three";
-import { glazingBars, leafSplit, openingStyle } from "../../model.ts";
-import { ALWAYS, shade } from "../geo.ts";
+import { glazingBars, leafSplit, openingStyle, triangleApex } from "../../model.ts";
+import { ALWAYS, shade, type GeoBuffer } from "../geo.ts";
 import type { Ctx } from "./context.ts";
 import { FRAME, FRAME_TOP, GLASS, OPEN_ANGLE, OPEN_WARM, SASH, SILL, TILT_ANGLE, TOP_HUNG_ANGLE } from "./palette.ts";
-import { panel, splitBox, type Frame } from "./primitives.ts";
+import { box, panel, splitBox, type Frame } from "./primitives.ts";
 
 /**
  * An indoor glass wall: a slim frame, glass from the floor up, no sashes. The mullions divide it into as many panes as the
@@ -81,6 +81,66 @@ export function slidingPanes(W: number, fw: number, hingeAtStart: boolean, leave
         { atStart: true, x0: fw, x1: fw + half + overlap / 2, open: 0, tilt: 0, slide: 0, track: 0 },
         { atStart: false, x0: fw + half - overlap / 2, x1: W - fw, open, tilt: 0, slide: -run, track: 1 },
       ];
+}
+
+/** A flat polygon (x, y in the opening's frame) at depth n, cut at the section height: below it always shown, above it with the wall. */
+function flatPolygon(c: Ctx, buf: GeoBuffer, poly: [number, number][], n: number, color: Color): void {
+  const { cut, bucket } = c.fold;
+  const clip = (below: boolean) => {
+    const keep = (q: [number, number]) => (below ? q[1] <= cut : q[1] >= cut);
+    const out: [number, number][] = [];
+    poly.forEach((q, i) => {
+      const r = poly[(i + 1) % poly.length];
+      if (keep(q)) out.push(q);
+      if (keep(q) !== keep(r)) out.push([q[0] + ((r[0] - q[0]) * (cut - q[1])) / (r[1] - q[1]), cut]);
+    });
+    return out;
+  };
+  for (const [below, fold] of [[true, ALWAYS], [false, bucket]] as const) {
+    const part = clip(below).map(([x, y]) => c.frame(x, n, y));
+    for (let i = 1; i + 1 < part.length; i++) buf.tri(part[0], part[i], part[i + 1], color, color, color, undefined, fold);
+  }
+}
+
+/**
+ * A triangular window (#219), fixed glazing: base on the sill, tip under the lintel `apex` of the width along. The hole in the wall
+ * stays a rectangle; the two corners next to the triangle are filled in the frame's colour. Glass and fill are cut at the section
+ * height like the wall; a slanted frame bar folds away with its wall unless it lies wholly below the cut.
+ * shortcut: no sash, so it never opens or tilts, and the bars are not split at the cut; upgrade when a sash is asked for.
+ */
+export function triangleWindow(c: Ctx): void {
+  const { info, frame, mid } = c;
+  const [W, S, T] = [info.width, info.sill, info.top];
+  const [fd, fw] = [0.035, 0.06];
+  const frameColor = new Color(FRAME);
+  const frameTop = new Color(FRAME_TOP);
+  const tip = W * triangleApex(info.opening);
+  const pts: [number, number][] = [[0, S], [W, S], [tip, T]];
+  // the corners beside the triangle: the wall's hole is still a rectangle
+  const fill = (poly: [number, number][]) => flatPolygon(c, c.frames, poly, mid, frameColor);
+  fill([[0, S], [tip, T], [0, T]]);
+  fill([[W, S], [W, T], [tip, T]]);
+  // one slanted bar along each side, on the inside of the outline (counter-clockwise: the inside is on the left)
+  for (let k = 0; k < 3; k++) {
+    const [p, q] = [pts[k], pts[(k + 1) % 3]];
+    const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const [co, si] = [dx / len, dy / len];
+    const edge: Frame = (u, n, v) => frame(p[0] + u * co - v * si, n, p[1] + u * si + v * co);
+    const fold = Math.max(p[1], q[1]) + fw <= c.fold.cut + 1e-6 ? ALWAYS : c.fold.bucket;
+    box(c.frames, edge, { x0: 0, x1: len, n0: mid - fd, n1: mid + fd, y0: 0, y1: fw }, frameColor, frameTop, fold);
+  }
+  // the glass: the outline pulled in by the bar width, about the incentre
+  const [la, lb, lc] = [Math.hypot(W - tip, T - S), Math.hypot(tip, T - S), W];
+  const per = la + lb + lc;
+  const area = (W * (T - S)) / 2;
+  if (area < 1e-6) return;
+  const r = (2 * area) / per;
+  const cx = (la * pts[0][0] + lb * pts[1][0] + lc * pts[2][0]) / per;
+  const cy = (la * pts[0][1] + lb * pts[1][1] + lc * pts[2][1]) / per;
+  const k = Math.max(0, (r - fw) / r);
+  flatPolygon(c, c.glass, pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k] as [number, number]), mid, GLASS);
 }
 
 /** A normal window: the fixed frame in the middle of the wall, a board inside and a sill outside, and one or two sashes. */
