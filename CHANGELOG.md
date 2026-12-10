@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **A hidden lamp no longer lights the room** (#312): a lamp or other piece with *Only show while …* now stays dark in 3D while it is hidden. If the same light is also placed as a pin, that pin no longer shines for the hidden lamp, and hidden pieces no longer show sound rings, air, TV pictures, sprinklers or live cards either.
+- **A hidden lamp no longer lights the room** (thanks @stadtfotografen, #312): a lamp or other piece with *Only show while …* now stays dark in 3D while it is hidden. If the same light is also placed as a pin, that pin no longer shines for the hidden lamp, and hidden pieces no longer show sound rings, air, TV pictures, sprinklers or live cards either.
 - **Outside walls in the realistic look** (thanks @tichris0, #308): the walls that turn see-through towards the camera (the *Glass walls* slider) were drawn in neon blue from outside, whatever the outside wall colour and material said. They now show the same materials as the solid walls, with your outside colour and material; the other looks are unchanged. Gable ends under the roof still follow the roof's own colour.
 - **Heat map on a floor, realistic look** (thanks @DonCanDo, #310): a room painted green by a heat map (for example mould at 0 % risk) no longer turns into a grass lawn and keeps its own floor material (concrete, linoleum, tiles) with the heat colour on top.
 - **Sharp compass letters in 3D** (thanks @tichris0, #309): the N / E / S / W letters on the sun path ring were drawn from a tiny texture and looked jagged when zoomed in on a high-resolution screen. They are now drawn four times as sharp.
