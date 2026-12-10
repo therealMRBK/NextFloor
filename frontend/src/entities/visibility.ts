@@ -42,3 +42,16 @@ export function withoutHidden(b: Building, hidden: readonly string[]): Building 
   const set = new Set(hidden);
   return { ...b, floors: b.floors.map((floor) => (floor.furniture.some((f) => set.has(f.id)) ? { ...floor, furniture: floor.furniture.filter((f) => !set.has(f.id)) } : floor)) };
 }
+
+/** Lights that belong to a hidden piece and to no shown one: a pin of the same light must not shine for a lamp that is not there. */
+export function hiddenLights(hass: HomeAssistant | undefined, b: Building, links: ReadonlyMap<string, { entity: string | null }> | null): Set<string> {
+  const off = new Set<string>();
+  const on = new Set<string>();
+  for (const floor of b.floors)
+    for (const f of floor.furniture) {
+      const ids = [links?.get(f.id)?.entity ?? f.entity, ...(f.extra_lights ?? [])];
+      for (const id of ids) if (id) (furnitureShown(hass, f) ? on : off).add(id);
+    }
+  for (const id of on) off.delete(id);
+  return off;
+}

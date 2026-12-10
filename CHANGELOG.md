@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **A hidden lamp no longer lights the room** (#312): a lamp or other piece with *Only show while …* now stays dark in 3D while it is hidden. If the same light is also placed as a pin, that pin no longer shines for the hidden lamp, and hidden pieces no longer show sound rings, air, TV pictures, sprinklers or live cards either.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

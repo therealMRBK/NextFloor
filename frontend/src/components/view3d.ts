@@ -59,7 +59,7 @@ import { airInPlan, climateGlow } from "../live/air.ts";
 import { runGesture, tapGate } from "../entities/gestures.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
-import { furnitureShown, hiddenFurniture, withoutHidden } from "../entities/visibility.ts";
+import { furnitureShown, hiddenFurniture, hiddenLights, withoutHidden } from "../entities/visibility.ts";
 import { deskHeightKey, withDeskHeights } from "../entities/desk-height.ts";
 import { pictureUrl } from "../entities/pictures.ts";
 import { fetchImage, markNoteDone } from "../api.ts";
@@ -1043,7 +1043,11 @@ export class NfView3d extends LitElement {
 
     const consumers = findConsumers(hass, b);
     // hidden layers bring no pins either
-    const deviceMarkers = buildMarkers(hass, b.floors.some((f) => f.layer && this.hiddenLayers.has(f.id)) ? this.shownBuilding(hass) : b);
+    const seen = this.shownBuilding(hass);
+    // a pin of the same light keeps its place, but a lamp hidden by its visibility condition lights nothing, pin or not (#312)
+    const unlit = hiddenLights(hass, b, this.furnitureLinks);
+    const pins = buildMarkers(hass, b.floors.some((f) => f.layer && this.hiddenLayers.has(f.id)) ? seen : b);
+    const deviceMarkers = unlit.size ? pins.map((m) => (unlit.has(m.id) ? { ...m, glow: null } : m)) : pins;
     this.placementInfo = new Map(deviceMarkers.map((m) => [m.id, { floorId: m.floorId, roomId: m.roomId, x: m.x, z: m.z, y: m.y, rotation: m.rotation ?? 0 }]));
     const furniture = this.furnitureMarkers(hass, b, new Set(deviceMarkers.map((m) => m.id)), new Set(consumers.map((c) => c.powerEntity)));
     consumers.push(...furniture.consumers);
@@ -1136,7 +1140,7 @@ export class NfView3d extends LitElement {
     // NextFloor: power flowing between the devices, sparkling modules, the house balance card
     // the advanced energy mode also needs the automatically found sensors of the sub-meters
     const livePic = energyPicture(hass, b, consumers, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined);
-    const liveCars = this.liveCars(hass, b);
+    const liveCars = this.liveCars(hass, seen);
     // a charging car draws its power from the nearest wallbox (or the house) into the car
     for (const c of liveCars) {
       if (!c.car.home || (!c.car.charging && !c.car.plugged)) continue;
@@ -1157,7 +1161,7 @@ export class NfView3d extends LitElement {
     }
     // a heat pump that heats: its heat flows into the house in orange
     const hub = houseHub(b);
-    for (const p of this.liveHeatPumps(b)) {
+    for (const p of this.liveHeatPumps(seen)) {
       const heat = p.pump.heat ?? (p.pump.mode === "heating" || p.pump.mode === "water" ? (p.pump.power ?? 0) * (p.pump.cop ?? 3) : 0);
       if (hub && heat > 100 && p.pump.mode !== "cooling") livePic.arcs.push({ key: `heat:${p.id}`, from: { floorId: p.floorId, x: p.x, z: p.z, y: 0.8 }, to: hub, power: heat, color: [255, 120, 40] });
     }
@@ -1166,19 +1170,19 @@ export class NfView3d extends LitElement {
     const liveFlows = (this.flows ?? this._flows) && !this.dimmed;
     v.setLiveEnergy(liveFlows ? livePic.arcs : [], liveFlows ? livePic.sparks : []);
     if (JSON.stringify(livePic) !== JSON.stringify(this._liveEnergy)) this._liveEnergy = livePic;
-    const liveMedia = mediaInPlan(hass, b, this.furnitureLinks);
+    const liveMedia = mediaInPlan(hass, seen, this.furnitureLinks);
     const playing = liveMedia.filter((m) => m.playing && !this.dimmed);
     v.setLiveSound(
       playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings, clip: soundClip(b, m.at) })),
       multiroom(playing).map(([a, c]) => [a.at, c.at]),
     );
-    v.setLiveAir(this.dimmed ? [] : airInPlan(hass, b, this.furnitureLinks));
-    this.syncLhCards(v, b, livePic, liveCars, playing);
+    v.setLiveAir(this.dimmed ? [] : airInPlan(hass, seen, this.furnitureLinks));
+    this.syncLhCards(v, seen, livePic, liveCars, playing);
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
-    v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, b, this.furnitureLinks));
+    v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
-    v.setLiveWater(this.dimmed ? [] : liveSprays(hass, b, this.furnitureLinks));
+    v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
     const persons = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
     v.setPersons(persons);
     const counts = floorCounts(hass, b, this.openingLinks!, persons);
