@@ -4460,11 +4460,6 @@ vec4 nfBrick(vec2 p, vec3 baseA, vec3 baseB, vec3 mortar) {
   vec3 col = mix(baseA, baseB, id) * (0.88 + 0.22 * nfFbm(p * 16.0));
   return vec4(mix(col, mortar, m), -m * 0.35 + nfNoise(p * 30.0) * 0.05);
 }
-vec4 nfGrass(vec2 p, vec3 tint) {
-  float a = nfFbm(p * 3.0); float b = nfFbm(p * 28.0);
-  vec3 grass = mix(vec3(0.2, 0.36, 0.12), vec3(0.36, 0.5, 0.18), a) * (0.8 + 0.4 * b);
-  return vec4(grass, b * 0.12);
-}
 vec4 nfPlaster(vec2 p, vec3 tint) {
   float n = nfFbm(p * 22.0); float m = nfFbm(p * 3.0);
   vec3 plaster = mix(vec3(0.9, 0.88, 0.84), tint * 1.9, 0.18) * (0.93 + 0.08 * n) * (0.96 + 0.06 * m);
@@ -4575,8 +4570,8 @@ vec3 nfReal(vec3 c, int kind) {
     float pt = floor((vNfTile.x + 0.5) / 4.0);
     float gl = floor((vNfTile.y + 0.5) / 4.0);
     int fm = int((vNfTile.y - gl * 4.0) * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
-    if (c.g > c.r * 1.12 && c.g > c.b * 1.12) s = uTexB.y > 0.5 ? nfPhoto(uTexGrass, P.xz, 2.4, tint, 0.0, 0.5) * vec4(1.15, 1.15, 1.0, 1.0) : nfGrass(P.xz, tint);
-    else if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(P.xz, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
+    // no grass here (#310): lawn is outdoor geometry (wall buffer); a green heat-map tint on a floor must keep its material
+    if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(P.xz, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
     else if (fm == 2) { s = uTexA.y > 0.5 ? nfPhoto(uTexTile, P.xz, 2.4, tint, 0.1, 0.12) : nfTiles(P.xz, tint, 0.6); shiny = 0.12; }
     else if (fm == 3) { s = nfHerringbone(P.xz); shiny = 0.2; }
     else if (fm == 4) { s = nfCarpet(P.xz); }

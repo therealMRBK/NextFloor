@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Heat map on a floor, realistic look** (thanks @DonCanDo, #310): a room painted green by a heat map (for example mould at 0 % risk) no longer turns into a grass lawn and keeps its own floor material (concrete, linoleum, tiles) with the heat colour on top.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added
