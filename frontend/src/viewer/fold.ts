@@ -84,6 +84,9 @@ export function makeFoldable<T extends Material>(material: T, masks: FoldMasks, 
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        #ifdef NF_REAL
+        if (uTheme != 4) // the realistic look has its wall materials here, not the neon glass (#308)
+        #endif
         diffuseColor.rgb = diffuseColor.rgb * 1.7 + vec3(0.015, 0.05, 0.075);
         diffuseColor.a *= uGlassAlpha;`,
       );
