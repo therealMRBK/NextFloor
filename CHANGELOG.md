@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Outside walls in the realistic look** (thanks @tichris0, #308): the walls that turn see-through towards the camera (the *Glass walls* slider) were drawn in neon blue from outside, whatever the outside wall colour and material said. They now show the same materials as the solid walls, with your outside colour and material; the other looks are unchanged. Gable ends under the roof still follow the roof's own colour.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added

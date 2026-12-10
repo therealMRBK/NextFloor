@@ -486,9 +486,10 @@ vec3 nfLit(vec3 c) {
 
 /**
  * Maps a material's colours to the look in `uniform` (0 neon, 1 blueprint, 2 day, 3 own, 4 real). Composes with an existing onBeforeCompile (the
- * fold patch, say). With `line`, edges are mapped as lines.
+ * fold patch, say). With `line`, edges are mapped as lines. With `realOnly` only the realistic look maps the surface (the see-through
+ * walls, #308); every other look keeps the colours it was given.
  */
-export function themed<T extends Material>(material: T, uniform: ThemeUniform, line = false, glass = false, surface: "floor" | "wall" | "frame" | "" = ""): T {
+export function themed<T extends Material>(material: T, uniform: ThemeUniform, line = false, glass = false, surface: "floor" | "wall" | "frame" | "" = "", realOnly = false): T {
   const previous = material.onBeforeCompile.bind(material);
   const previousKey = material.customProgramCacheKey.bind(material);
   const kind = surface === "floor" ? 0 : surface === "wall" ? 1 : 2;
@@ -505,10 +506,10 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
       .replace("#include <common>", `${surface ? realDefine() : ""}#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)
       .replace(
         "#include <color_fragment>",
-        `#include <color_fragment>\n  vec3 nfRaw = diffuseColor.rgb;\n  diffuseColor.rgb = nfThemed(diffuseColor.rgb, ${line}, ${glass});${surface ? `\n#ifdef NF_REAL\n  if (uTheme == 4) diffuseColor.rgb = nfReal(nfRaw, ${kind});\n#endif\n  if (uTheme >= 5) diffuseColor.rgb = nfLit(diffuseColor.rgb);` : ""}`,
+        `#include <color_fragment>\n  vec3 nfRaw = diffuseColor.rgb;${realOnly ? "" : `\n  diffuseColor.rgb = nfThemed(diffuseColor.rgb, ${line}, ${glass});`}${surface ? `\n#ifdef NF_REAL\n  if (uTheme == 4) diffuseColor.rgb = nfReal(nfRaw, ${kind});\n#endif${realOnly ? "" : "\n  if (uTheme >= 5) diffuseColor.rgb = nfLit(diffuseColor.rgb);"}` : ""}`,
       );
   };
-  material.customProgramCacheKey = () => `${previousKey()}-themed-${line ? "l" : glass ? "g" : "s"}${surface}${surface && realPass.on ? "-real" : ""}`;
+  material.customProgramCacheKey = () => `${previousKey()}-themed-${line ? "l" : glass ? "g" : "s"}${surface}${surface && realPass.on ? "-real" : ""}${realOnly ? "-only" : ""}`;
   return material;
 }
 
