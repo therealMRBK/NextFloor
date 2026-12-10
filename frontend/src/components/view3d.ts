@@ -1177,7 +1177,7 @@ export class NfView3d extends LitElement {
       multiroom(playing).map(([a, c]) => [a.at, c.at]),
     );
     v.setLiveAir(this.dimmed ? [] : airInPlan(hass, seen, this.furnitureLinks));
-    this.syncLhCards(v, seen, livePic, liveCars, playing);
+    this.syncLhCards(v, b, livePic, liveCars, playing, seen);
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
@@ -2945,7 +2945,7 @@ export class NfView3d extends LitElement {
       .catch(() => (this.dayCurves = null));
   }
 
-  private syncLhCards(v: NextFloorViewer, b: Building, pic: EnergyPicture, cars: ReturnType<NfView3d["liveCars"]>, media: MediaNow[]): void {
+  private syncLhCards(v: NextFloorViewer, b: Building, pic: EnergyPicture, cars: ReturnType<NfView3d["liveCars"]>, media: MediaNow[], seen: Building = b): void {
     const cards: LiveCard[] = [];
     const s = pic.summary;
     const hasEnergy = s.solar !== null || s.grid !== null || s.battery !== null || s.consumption !== null;
@@ -2962,8 +2962,8 @@ export class NfView3d extends LitElement {
     }
     if (this.liveCardsOn && !this.dimmed && !this.roomId) {
       for (const c of cars) cards.push({ kind: "car", at: c.at, spot: c.spot, name: c.name, car: c.car });
-      for (const p of this.livePrinters(b)) cards.push({ kind: "printer", at: p.at, name: p.name, printer: p.printer });
-      for (const p of this.liveHeatPumps(b)) cards.push({ kind: "heatpump", at: p.at, name: p.name, pump: p.pump });
+      for (const p of this.livePrinters(seen)) cards.push({ kind: "printer", at: p.at, name: p.name, printer: p.printer });
+      for (const p of this.liveHeatPumps(seen)) cards.push({ kind: "heatpump", at: p.at, name: p.name, pump: p.pump });
       for (const m of media) cards.push({ kind: "media", at: { ...m.at, y: m.at.y + 0.5 }, media: m });
     }
     if (JSON.stringify(cards) !== JSON.stringify(this._liveCards)) this._liveCards = cards;
