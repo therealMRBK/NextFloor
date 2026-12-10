@@ -37,14 +37,14 @@ export function pointOnDome(place: SunArcPlace, sun: SunState): [number, number,
 
 function label(text: string, colour: string): Sprite {
   const c = document.createElement("canvas");
-  c.width = c.height = 64;
+  c.width = c.height = 256; // 4x: stays crisp when zoomed in on a high-DPI screen
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.font = "bold 44px system-ui, sans-serif";
+    ctx.font = "bold 176px system-ui, sans-serif";
     ctx.fillStyle = colour;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 32, 34);
+    ctx.fillText(text, 128, 136);
   }
   const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false }));
   sprite.renderOrder = 20;

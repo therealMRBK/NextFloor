@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sharp compass letters in 3D** (thanks @tichris0, #309): the N / E / S / W letters on the sun path ring were drawn from a tiny texture and looked jagged when zoomed in on a high-resolution screen. They are now drawn four times as sharp.
+
 ## [0.39.0] - 2026-12-08
 
 ### Added
