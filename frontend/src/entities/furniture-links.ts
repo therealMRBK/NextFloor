@@ -1,6 +1,7 @@
 // Electric furniture and the entities it is linked to: TVs, fridges, lamps, a robot vacuum. Links can be set by
 // hand; otherwise they are found among the entities of the room the piece stands in, by their names.
 
+import { floorHeatingEntities } from "../live/floor-heating.ts";
 import { pointInPolygon, type EntityRef, type Floor, type Room } from "../model.ts";
 import { isClimateFurniture, packItem, packScreen } from "../packs.ts";
 import type { HomeAssistant } from "../types.ts";
@@ -241,7 +242,7 @@ export function fridgeDoors(hass: HomeAssistant, floors: readonly Floor[]): Map<
 
 /**
  * The entities of a room's panel: what the plan shows in the room (placed devices, linked furniture, the blinds and
- * contacts of its doors and windows) plus those picked for the panel. `more` are the other entities of the room's
+ * contacts of its doors and windows, the heating circuits of its floor heating) plus those picked for the panel. `more` are the other entities of the room's
  * area, offered on request. Entities the editor hid for the room never appear.
  */
 export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room): { shown: string[]; more: string[] } {
@@ -258,6 +259,7 @@ export function roomPanelEntities(hass: HomeAssistant, floor: Floor, room: Room)
         const e = openingLinks.get(o.id);
         return e ? [e.cover, e.contact, e.tilt, e.contact2] : [];
       }),
+    ...floorHeatingEntities(room),
     ...(room.panel ?? []),
   ];
   const shown = [...new Set(candidates.filter((id): id is string => !!id && !!hass.states[id]))].filter((id) => !hidden.has(id));

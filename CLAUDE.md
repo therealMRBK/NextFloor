@@ -8,7 +8,7 @@
   HA integration tests only run in the Linux CI.
 - Visual self-check: `npm run screenshot` renders `preview/index.html` (invented demo data, mock hass) into `preview/screenshots/`.
 - Deploy to the user's HA: `npm run deploy` (target in the untracked `deploy.local.json`). Never commit real floor plans, IPs or device names.
-- **Branches:** work happens on `dev` (CI runs there too). `main` is what HACS users receive, so it only moves about once a day or after a bigger batch of features: merge `dev` into `main` (fast-forward), bump `manifest.json`, write the changelog section and cut the GitHub release then, not per commit. Never push single small changes straight to `main`.
+- **Branches:** work happens on `dev` (CI runs there too). `main` is what HACS users receive, so it only moves about once a day or after a bigger batch of features: open a pull request `dev` → `main` and merge it with a **merge commit** (the repo allows squash and merge commits; squash is for feature/fix branches into `dev`, the merge commit keeps `dev` and `main` in sync, so `dev` never diverges), bump `manifest.json`, write the changelog section and cut the GitHub release then, not per commit; at most one release per day. Never push single small changes straight to `main`. Never squash `dev` into `main`.
 - After each phase: commit and push to `dev`, check CI, and tell the user in German what is new and how to test it. Only a release (merge to `main`) is published.
 
 - **Changelog:** every change that reaches users goes into `CHANGELOG.md` in the same commit, under the version it ships in, sorted into **Added**, **Changed** and **Fixed** (bump `manifest.json` when a release is cut). Say what the user notices, not what the code did. Use the same text for the GitHub release notes.

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { Color } from "three";
 import { test } from "node:test";
-import { emptyBuilding, newFloor, type Building, type RoofSection, type Room } from "../../model.ts";
+import { CHIMNEY_SHAPES, emptyBuilding, newFloor, type Building, type RoofSection, type Room } from "../../model.ts";
 import { proposeChimney, proposeField } from "../../solar/placing.ts";
 import { chimneyPlace, roofFaces, windowCorners } from "../../solar.ts";
 import { buildRoof, pushModules, roofFloor, pushSection } from "../roof.ts";
 import { GeoBuffer, LineBuffer } from "../geo.ts";
-import { ROOF_TOP, WINDOW_GLASS } from "./palette.ts";
+import { CHIMNEY_CAP, CHIMNEY_FLUE, CHIMNEY_STEEL_TOP, CHIMNEY_TOP, ROOF_TOP, WINDOW_GLASS } from "./palette.ts";
 
 const room = (id: string, x0: number, z0: number, x1: number, z1: number): Room => ({ id, name: id, area_id: null, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], floor_material: "wood" });
 
@@ -168,10 +168,70 @@ test("a chimney stands on the roof near the ridge and rises above it, in every s
   const place = chimneyPlace(face, chimney);
   assert.ok(place.high > place.low, "the roof slopes under it");
   assert.ok(place.high > 2.6 + 1.5, "near the ridge, well above the eave");
-  for (const shape of ["brick", "round", "wide", "steel"] as const) {
+  for (const shape of CHIMNEY_SHAPES) {
     b.settings.roof.chimneys = [{ ...chimney, shape }];
     const part = buildRoof(b)[0];
     assert.ok(part.solid.count > before.solid.count, shape);
     assert.ok(topOf(part.solid) > topOf(before.solid), `${shape} rises above the ridge`);
   }
+});
+
+test("a roof colour repaints the top faces only, and no colour leaves the roof as it was (#317)", () => {
+  const top = new Color(ROOF_TOP);
+  const count = (buf: GeoBuffer, c: Color) => buf.c.filter((_, i) => i % 3 === 0 && buf.c[i] === c.r && buf.c[i + 1] === c.g && buf.c[i + 2] === c.b).length;
+  const sections = house({ type: "custom", pitch: 35, overhang: 0.4, sections: [section(), section({ id: "t", shape: "flat", x0: 10, x1: 14 })] });
+  for (const b of [house({ type: "gable", pitch: 35, overhang: 0.4 }), house({ type: "flat", pitch: 35, overhang: 0.4 }), sections]) {
+    const [plain] = buildRoof(b);
+    const [painted] = buildRoof(b, new Map(), "#8a3b2a");
+    assert.deepEqual(buildRoof(b, new Map(), null)[0].solid.c, plain.solid.c);
+    assert.ok(count(plain.solid, top) > 0);
+    assert.equal(count(painted.solid, top), 0);
+    assert.equal(count(painted.solid, new Color("#8a3b2a")), count(plain.solid, top));
+    assert.equal(painted.solid.c.length, plain.solid.c.length);
+  }
+});
+
+test("the roof colour also reaches a dormer section and a slope with an open roof window (#317)", () => {
+  const top = new Color(ROOF_TOP);
+  const painted = new Color("#37404a");
+  const n = (g: GeoBuffer, c: Color) => g.c.filter((_, i) => i % 3 === 0 && g.c[i] === c.r && g.c[i + 1] === c.g && g.c[i + 2] === c.b).length;
+  const dormer = section({ id: "dormer", x0: 4, x1: 6, z0: 0, z1: 2.5, axis: "z", eave_a: 4, eave_b: 4, base: 3.5, dormer: true, overhang: 0.15 });
+  const plain = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  const open = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  open.settings.roof.windows = [{ id: "w", face: roofFaces(plain)[1].key, u: 2, v: 1, w: 2, h: 2, open: true }];
+  for (const b of [house({ type: "custom", pitch: 35, overhang: 0.4, sections: [section({ id: "main" }), dormer] }), open]) {
+    const before = buildRoof(b).reduce((sum, p) => sum + n(p.solid, top), 0);
+    const after = buildRoof(b, new Map(), "#37404a");
+    assert.ok(before > 0);
+    assert.equal(after.reduce((sum, p) => sum + n(p.solid, top), 0), 0);
+    assert.equal(after.reduce((sum, p) => sum + n(p.solid, painted), 0), before);
+  }
+});
+
+test("a metal-clad chimney is metal under a thin cover plate a little wider than its shaft, with one flue and no brick cap", () => {
+  const b = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  const before = buildRoof(b)[0];
+  const face = roofFaces(b)[0];
+  const chimney = { ...proposeChimney(face, "c"), shape: "clad" as const };
+  b.settings.roof.chimneys = [chimney];
+  const part = buildRoof(b)[0];
+  // chimneys are drawn last: what follows the plain roof is the chimney
+  const key = (rgb: number[]) => rgb.map((x) => x.toFixed(4)).join(",");
+  const colour = (hex: number) => key(new Color(hex).toArray());
+  const colours = new Set<string>();
+  for (let i = before.solid.c.length; i < part.solid.c.length; i += 3) colours.add(key(part.solid.c.slice(i, i + 3)));
+  assert.ok(colours.has(colour(CHIMNEY_STEEL_TOP)), "a metal top");
+  assert.ok(colours.has(colour(CHIMNEY_FLUE)), "one flue opening");
+  assert.ok(!colours.has(colour(CHIMNEY_TOP)) && !colours.has(colour(CHIMNEY_CAP)), "no brick and no brick cap");
+  // across its width: the plate stands out a few centimetres past the 0.5 m shaft, and is thin
+  const place = chimneyPlace(face, chimney);
+  const points: { out: number; y: number }[] = [];
+  for (let i = before.solid.p.length; i < part.solid.p.length; i += 3) {
+    const [x, y, z] = part.solid.p.slice(i, i + 3);
+    points.push({ out: Math.abs((x - place.center[0]) * place.along[0] + (z - place.center[1]) * place.along[1]), y });
+  }
+  const widest = Math.max(...points.map((p) => p.out));
+  assert.ok(widest > 0.25 + 0.01 && widest < 0.25 + 0.06, `plate half width ${widest}`);
+  const rim = points.filter((p) => p.out > 0.25 + 0.005).map((p) => p.y);
+  assert.ok(Math.max(...rim) - Math.min(...rim) < 0.03, "a thin plate");
 });

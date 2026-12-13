@@ -16,7 +16,7 @@ const sameNumber = (a: number | null | undefined, b: number | null | undefined):
 
 /** Whether the opening already shows what it should: nothing to do for it (the usual case). */
 export function atTarget(now: OpeningState, target: OpeningState): boolean {
-  return PARTS.every((part) => sameNumber(target[part] ?? 0, now[part] ?? 0)) && sameNumber(target.cover, now.cover) && sameNumber(target.cover2, now.cover2) && !!target.sensed === !!now.sensed && !!target.unlocked === !!now.unlocked && !!target.assumed === !!now.assumed;
+  return PARTS.every((part) => sameNumber(target[part] ?? 0, now[part] ?? 0)) && sameNumber(target.cover, now.cover) && sameNumber(target.cover2, now.cover2) && sameNumber(target.slats, now.slats) && !!target.sensed === !!now.sensed && !!target.unlocked === !!now.unlocked && !!target.assumed === !!now.assumed;
 }
 
 export interface Step {
@@ -40,5 +40,9 @@ export function stepOpening(now: OpeningState, target: OpeningState, share: numb
   const cover2 = target.cover2 == null || now.cover2 == null ? target.cover2 : approach(now.cover2, target.cover2);
   if (cover2 === undefined) delete state.cover2;
   else state.cover2 = cover2;
+  // the slats of a Raffstore turn with the cover's tilt (#325): without this they stayed at the angle of the first frame
+  const slats = target.slats == null || now.slats == null ? target.slats : approach(now.slats, target.slats);
+  if (slats === undefined) delete state.slats;
+  else state.slats = slats;
   return { state, moving };
 }

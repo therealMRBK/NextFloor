@@ -28,7 +28,7 @@ The temperature scale is a summer scale from May to September and a winter scale
 - Today's and this month's **kWh and cost** for the room.
 - The **sun over the year**, a **shade hint** when the sun heats the room, and a hint when a window stands open while the heating runs.
 - **Low batteries** and **lights left on in empty rooms** are collected as hints.
-- **Underfloor heating** glows on the floor of rooms where you named its thermostat, valve or switch.
+- **Underfloor heating** glows on the floor of rooms where you named its thermostat, valve or switch. The room panel lists each of its heating circuits, the icon lit on those that heat.
 
 ## Energy
 

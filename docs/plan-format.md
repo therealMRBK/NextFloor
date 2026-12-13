@@ -48,6 +48,8 @@ NextFloor stores the house as one JSON document. *Editor → Backup → Import* 
 | `area_id` | The Home Assistant area (its id, e.g. `living_room`), so the room finds its devices | none |
 | `floor_material` | `wood`, `oak`, `tiles`, `carpet`, `stone` or `concrete` | `wood` |
 | `ceiling` | Own ceiling height in m | the floor's height |
+| `floor_heating` | Underfloor heating: the thermostat (`climate.…`), valve or switch of the room's floor heating; the floor glows warm in 3D while it heats | none |
+| `floor_heating_more` | Further heating circuits of the same room, a list of up to 12 entities like `floor_heating` (`["climate.living_b", "climate.living_c"]`); the floor glows while any of them or `floor_heating` heats | none |
 
 ## Doors and windows (`openings`)
 

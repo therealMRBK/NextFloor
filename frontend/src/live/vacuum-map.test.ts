@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entity, hassOf } from "../entities/fixtures.ts";
-import { calibrationFrom, calibrationFromRooms, gridMapper, gridPlaces, gridRooms, gridTurn, mapCamera, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, gridMapper, gridPlaces, gridRooms, gridTurn, mapCamera, mapCameraFor, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
 
 /** Two decimals, so a test can compare pairs without float noise. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -254,4 +254,33 @@ test("a tracker with the robot's map coordinates in millimetres is a position so
   const moved = readVacuum(hassOf([entity("device_tracker.roomba", "kitchen", { map_x_mm: 5000, map_y_mm: 2400 })]), "device_tracker.roomba", cal)!;
   assert.deepEqual(pair2([moved.pose!.x, moved.pose!.z]), [5, 2.4]);
   assert.deepEqual(gridPlaces(hass, "device_tracker.roomba").at, [5000, 2000]);
+});
+
+test("a camera picked on the robot beats the automatic lookup, empty keeps it (#311)", () => {
+  const hass = hassOf([entity("camera.map", "idle", { vacuum_position: { x: 1, y: 2, a: 0 } }), entity("camera.other", "streaming", { vacuum_position: { x: 5, y: 6, a: 0 } })]);
+  assert.equal(mapCameraFor(hass, null), "camera.map");
+  assert.equal(mapCameraFor(hass, ""), "camera.map");
+  assert.equal(mapCameraFor(hass, "camera.other"), "camera.other");
+  assert.deepEqual(readVacuum(hass, mapCameraFor(hass, "camera.other"), null)?.pose?.x, 5);
+});
+
+test("the automatic lookup skips cameras picked on a robot; a robot reports its facing as angle (#311)", () => {
+  const real = { vacuum_position: { x: 2429, y: 2640, angle: 308 }, calibration_points: [{ vacuum: { x: 0, y: 0 }, map: { x: 0, y: 0 } }], rooms: {} };
+  const hass = hassOf([entity("camera.first", "idle", real), entity("camera.second", "streaming", { vacuum_position: { x: 5, y: 6, angle: 90 } }), entity("camera.third", "idle", { vacuum_position: { x: 9, y: 9, angle: 0 } })]);
+  assert.equal(mapCameraFor(hass, null), "camera.first");
+  assert.equal(mapCameraFor(hass, null, ["camera.first", "camera.second"]), "camera.third", "two picked, one automatic");
+  assert.equal(mapCameraFor(hass, "camera.second", ["camera.first", "camera.second"]), "camera.second");
+  const heading = (angle: number) => readVacuum(hassOf([entity("camera.m", "idle", { vacuum_position: { x: 1, y: 2, angle } })]), "camera.m", null)?.pose?.heading;
+  assert.notEqual(heading(0), heading(90));
+  assert.ok(Math.abs((heading(0) ?? 0) - (heading(90) ?? 0)) > 1, "a quarter turn apart");
+  const live = readVacuum(hass, "camera.first", null);
+  assert.equal(live?.pose?.x, 2429);
+  assert.equal(live?.charger, null, "no dock");
+});
+
+test("each robot reads its own calibration (#311)", () => {
+  const hass = hassOf([entity("camera.a", "idle", { vacuum_position: { x: 10, y: 0, a: 0 } })]);
+  const cal = (k: number): VacuumCalibration => ({ a: [0, 0], ga: [0, 0], b: [k, 0], gb: [1, 0] });
+  assert.equal(readVacuum(hass, "camera.a", cal(1))?.pose?.x, 10);
+  assert.equal(readVacuum(hass, "camera.a", cal(2))?.pose?.x, 20);
 });

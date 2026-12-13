@@ -86,6 +86,11 @@ export interface Room {
   floor_offset?: number | null;
   /** Underfloor heating: the thermostat, valve or switch of the room's floor heating; its floor glows warm while it heats. */
   floor_heating?: string | null;
+  /**
+   * Further heating circuits of the room's floor heating (a large room with one thermostat per circuit); the floor glows while any of
+   * them or `floor_heating` heats. A field of its own, so `floor_heating` stays one entity and older versions keep reading it.
+   */
+  floor_heating_more?: string[] | null;
   /** Announcements: the room's speaker (null = automatic, "none" = the room never speaks). */
   announce_speaker?: string | null;
   /** Announcements to several rooms leave this room out from `from` to `to` ("HH:MM", may run over midnight). */
@@ -288,6 +293,10 @@ export interface Furniture extends LightEffectConfig {
   status?: EntityRef;
   /** Robot vacuum: sensor naming the room it cleans right now (null = automatic, "none" = the dock's room). */
   room_sensor?: EntityRef;
+  /** Robot vacuum: the map camera (or tracker) of this robot; null = found automatically (#311). */
+  map_camera?: string | null;
+  /** Robot vacuum: its own map calibration; null = the plan's `settings.vacuum_map` (#311). */
+  vacuum_map?: VacuumCalibration | null;
   /** Ask before switching the linked entity. */
   confirm?: boolean;
   /** Its marker in 3D: automatic (null), always shown, shown without watts, or hidden. */
@@ -599,8 +608,11 @@ export interface RoofSettings {
   chimneys?: RoofChimney[];
 }
 
-/** Shapes of a chimney: brick (square), round, wide with two flues, or a thin steel flue pipe with a rain cap. */
-export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel"] as const;
+/**
+ * Shapes of a chimney: brick (square), round, wide with two flues, a thin steel flue pipe with a rain cap, or clad: a
+ * rectangular head clad in metal sheet under a flat cover plate.
+ */
+export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel", "clad"] as const;
 export type ChimneyShape = (typeof CHIMNEY_SHAPES)[number];
 
 /**
@@ -846,6 +858,8 @@ export interface BuildingSettings {
   wall_paint_inside?: string | null;
   /** Colour of the room doors and their frames in the realistic look ("#rrggbb"; null = the look's own) (#264). */
   door_color?: string | null;
+  /** Colour of the roof in the realistic look ("#rrggbb"; null = the look's own grey) (#317). */
+  roof_color?: string | null;
   /** Where the boxes of outside blinds sit when an opening does not say (null = outside) (#262). */
   shutter_box?: Opening["shutter_box"];
   /** Material of the walls in realistic / natural looks: outside, and inside where a room has no material of its own. */
@@ -1702,6 +1716,11 @@ export function glazingBars(o: Pick<Opening, "rows" | "transom">): number[] {
 /** Where two leaves or sashes meet, as a fraction of the width from the main leaf's side (0.5 by default, kept between 0.2 and 0.8). */
 export function leafSplit(o: Pick<Opening, "split">): number {
   return o.split != null && Number.isFinite(o.split) ? Math.min(0.8, Math.max(0.2, o.split)) : 0.5;
+}
+
+/** Where two leaves meet along a span of `span` m, from its start: the main leaf hangs at the hinge side and takes `leafSplit` of it. */
+export function leafMeet(span: number, hingeAtStart: boolean, o: Pick<Opening, "split">): number {
+  return span * (hingeAtStart ? leafSplit(o) : 1 - leafSplit(o));
 }
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */

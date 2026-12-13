@@ -199,6 +199,7 @@ export const CHIMNEY_SIZE: Record<ChimneyShape, { w: number; d: number; h: numbe
   round: { w: 0.4, d: 0.4, h: 1 },
   wide: { w: 1, d: 0.5, h: 1 },
   steel: { w: 0.2, d: 0.2, h: 1.2 },
+  clad: { w: 0.5, d: 0.5, h: 1 },
 };
 
 /** A chimney's shape and size, the shape's usual size where none is set. */
