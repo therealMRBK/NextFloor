@@ -51,6 +51,17 @@ def test_a_climate_pack_item_is_accepted() -> None:
     assert clean["items"][0]["climate"] is True
 
 
+@pytest.mark.parametrize(("air", "ok"), [("up", True), ("down", True), ("out", True), ("sideways", False)])
+def test_air_of_a_pack_item_is_checked(air: str, ok: bool) -> None:
+    payload = copy.deepcopy(PAYLOAD)
+    payload["items"][0]["air"] = air
+    if ok:
+        assert packs.validate_payload(payload)["items"][0]["air"] == air
+    else:
+        with pytest.raises(packs.PackError):
+            packs.validate_payload(payload)
+
+
 def test_a_studio_recipe_is_kept_and_checked() -> None:
     payload = copy.deepcopy(PAYLOAD)
     recipe = {

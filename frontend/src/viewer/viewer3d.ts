@@ -96,6 +96,8 @@ import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "./op
 import { WeatherLayer, type SkyView } from "./live-weather.ts";
 import { EnergyLayer, type EnergyArc, type PlanPoint, type SparkField } from "./live-energy.ts";
 import { SoundLayer, type SoundSpot } from "./live-sound.ts";
+import { AirLayer } from "./live-air.ts";
+import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
@@ -437,6 +439,8 @@ export class NextFloorViewer {
   private readonly energyLayer: EnergyLayer;
   /** Sound rings around playing speakers and multiroom threads (live-sound.ts). */
   private readonly soundLayer: SoundLayer;
+  /** Streaks of moving air at running extractors and air conditioners (live-air.ts). */
+  private readonly airLayer: AirLayer;
   private readonly waterLayer: WaterLayer;
   /** How opaque the glass walls are, shared by every floor's materials (0.2: faint glass). */
   private readonly glassAlpha = { value: 0.2 };
@@ -479,6 +483,7 @@ export class NextFloorViewer {
     this.mapLayer.onChange = () => this.invalidate();
     this.energyLayer = new EnergyLayer(this.scene, this.liftOf);
     this.soundLayer = new SoundLayer(this.scene, this.liftOf);
+    this.airLayer = new AirLayer(this.scene, this.liftOf);
     this.waterLayer = new WaterLayer(this.scene, this.liftOf);
     this.screenLayer = new ScreenLayer(this.scene, this.liftOf);
     this.screenLayer.onChange = () => this.invalidate();
@@ -1052,6 +1057,7 @@ export class NextFloorViewer {
   private lookChanged(): void {
     if ((this.theme === "real") !== this.realCompiled) {
       this.realCompiled = !this.realCompiled;
+      if (this.building?.settings.roof_color) this.buildRoofMesh();
       this.scene.traverse((o) => {
         for (const m of [(o as Mesh).material ?? []].flat()) m.needsUpdate = true;
       });
@@ -1256,6 +1262,12 @@ export class NextFloorViewer {
   /** Speakers that play (rings) and the speakers that play together (threads). */
   setLiveSound(spots: SoundSpot[], groups: [PlanPoint, PlanPoint][]): void {
     this.soundLayer.set(spots, groups);
+    this.invalidate();
+  }
+
+  /** Vents that move air now: streaks (fewer in the tablet level). */
+  setLiveAir(spots: AirSpot[]): void {
+    this.airLayer.set(spots, this.lowQuality);
     this.invalidate();
   }
 
@@ -1555,6 +1567,7 @@ export class NextFloorViewer {
     this.mapLayer.dispose();
     this.energyLayer.dispose();
     this.soundLayer.dispose();
+    this.airLayer.dispose();
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
@@ -2122,10 +2135,13 @@ export class NextFloorViewer {
       this.scene.remove(this.roof.group);
       this.roof = null;
     }
-    const geos = this.building ? buildRoof(this.building, this.roofWindows) : [];
+    const color = this.theme === "real" ? this.building?.settings.roof_color : null;
+    const geos = this.building ? buildRoof(this.building, this.roofWindows, color) : [];
     if (!geos.length) return;
     const group = new Group();
-    const solid = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide }), this.themeUniform);
+    // a painted roof (#317) is drawn as it is: the look's colour map would turn blue-leaning colours (slate, anthracite) grey
+    const solid = new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide });
+    if (!color) themed(solid, this.themeUniform);
     const lines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.own), depthWrite: false }), this.themeUniform, true);
     // canopies: faint see-through panels that do not hide what is below
     const glass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false }), this.themeUniform, false, true);
@@ -3466,7 +3482,7 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
-    const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
+    const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean);
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
     const busy: string[] = [];

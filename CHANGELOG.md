@@ -4,9 +4,49 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Metal-clad chimney** (thanks @savek-cc, #302, D#215): a roof chimney can now have the shape *Metal-clad*, a rectangular chimney head in silver-grey metal sheet with a thin cover plate and a short flue pipe, as on many houses. Width, depth and height are set like a brick chimney's. Older versions of NextFloor reject a plan that has this shape.
+- **Pick the robot's map camera yourself** (#311): a robot vacuum's device form has a new optional *Map camera* field. Use it when the robot's map sits on a camera (or tracker) of another device, or when two robots each have their own camera. Each robot keeps its own calibration. Left empty, NextFloor finds the camera by itself exactly as before (and skips cameras picked on other robots). Robot headings also read the `angle` key.
+- **Underfloor heating with several circuits** (thanks @savek-cc, #300, D#215): a large room with one thermostat per heating circuit names all of them in the room form (*… and another heating circuit* below the first). Its floor glows warm while any of them heats, and the room panel lists every circuit, the icon lit on those that heat. A room with one circuit is stored as before, and an older NextFloor still shows the first circuit.
+
 ### Fixed
 
+- **Raffstore slats turn and sit on the facade** (thanks @MadMonkey87, #325): the slats of a venetian blind outside now follow the cover's tilt position as it changes (before, they kept the angle of the moment the plan was opened), and hang close to the facade instead of floating a hand's width in front of it. Roller shutters keep their place; venetian blinds inside the room also follow the tilt now.
+- **Unequal leaves in the plan** (thanks @savek-cc, #271, #301, D#215): the 2D plan and the printed plan now draw a double door's two leaves where they meet (*Where the leaves meet*), the main leaf at the hinge side as in the 3D view, for example a 1.00 m leaf beside a narrow fixed one. They used to show two equal halves. In the 2D plan, the post of a two-sash window now stands where its sashes meet, too, instead of in the middle.
 - **Floor miniatures no longer cover the weather forecast** (thanks @eskahone, #84): on a wide screen the floor miniatures at the left edge could lie over the lower rows of a forecast in the top-left corner. When the cards in that corner (clock, energy bar, forecast) reach down to the miniatures, the miniatures now start below them. The miniatures as pictures or as small buttons stay a separate choice: *Start with the miniatures folded* in the card editor (`floor_thumbs_folded`), now also listed in the card documentation.
+
+## [0.39.2] - 2026-12-13
+
+### Added
+
+- **Roof colour in the realistic look** (thanks @tichris0, #317): *Settings → Roof colour (realistic look)* sets the colour of the roof. Left empty, the roof looks exactly as before; the other looks are unchanged. Chimneys, solar modules and roof windows keep their own colours.
+- **Lighter dimension labels through your theme** (thanks @TobyLE-HA, #318): the length labels in the plan editor can now be made thinner or less outlined from a Home Assistant theme with the variables `--nf-dim-weight` (default `600`) and `--nf-dim-stroke` (default `3px`). Nothing changes unless you set them; see the drawing guide.
+
+### Fixed
+
+- **One energy arc to the car, not two** (thanks @MaxdeWinter, #316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and without a consumption or grid sensor the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car), using the wallbox the cable comes from; the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
+- **Guide lines from the ends of walls** (thanks @FasteryXD, #252): every point you place in the editor (walls, rectangles, roofs, outdoor areas, routes, measuring) now snaps to the ends of free-standing walls, and the horizontal and vertical line through such an end shows as a guide, so a new wall can line up with the height or position of another wall's end. Before, only room corners did that. Walls drawn by their face use the line you see. Alt still switches it off.
+
+## [0.39.1] - 2026-12-10
+
+### Fixed
+
+- **A hidden lamp no longer lights the room** (thanks @stadtfotografen, #312): a lamp or other piece with *Only show while …* now stays dark in 3D while it is hidden. If the same light is also placed as a pin, that pin no longer shines for the hidden lamp, and hidden pieces no longer show sound rings, air, TV pictures, sprinklers or live cards either.
+- **Outside walls in the realistic look** (thanks @tichris0, #308): the walls that turn see-through towards the camera (the *Glass walls* slider) were drawn in neon blue from outside, whatever the outside wall colour and material said. They now show the same materials as the solid walls, with your outside colour and material; the other looks are unchanged. Gable ends under the roof still follow the roof's own colour.
+- **Heat map on a floor, realistic look** (thanks @DonCanDo, #310): a room painted green by a heat map (for example mould at 0 % risk) no longer turns into a grass lawn and keeps its own floor material instead (concrete, tiles and so on; some materials such as linoleum and wood still show no tint in this look).
+- **Sharp compass letters in 3D** (thanks @tichris0, #309): the N / E / S / W letters on the sun path ring were drawn from a tiny texture and looked jagged when zoomed in on a high-resolution screen. They are now drawn four times as sharp.
+
+## [0.39.0] - 2026-12-08
+
+### Added
+
+- **Moving air in 3D** (thanks @tigercraft4, #267): a running extractor and an air conditioner now show faint streaks of air. The new *Exhaust fan (ceiling)* in the utility pack draws air into its vent while its entity is on, whether that is a `fan` (by its speed), a `switch` or a `light`. The split indoor unit blows air angled down: blue when cooling, orange when heating, white for fan only, longer with a higher fan mode, nothing when idle or drying. Pack authors can give any item the new `air` field (`up`, `down`, `out`). The tablet level draws fewer streaks.
+- **Floor gloss per room** (thanks @tichris0, #298): the room form has a new *Floor gloss (realistic look)* setting next to the floor tone: *Like the material* (as before), *Matte* (no sun highlight, for a wood floor that should not shine) or *Glossy* (a strong highlight, for polished tile or marble). It only changes the realistic look; rooms without the setting look as before.
+
+### Changed
+
+- **Cooling glows blue** (#267): a thermostat or radiator linked to a climate entity now glows blue while it cools, as it glows orange while it heats.
 
 ## [0.38.1] - 2026-12-08
 

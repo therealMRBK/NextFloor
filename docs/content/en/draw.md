@@ -30,7 +30,7 @@ Describe each room in the side panel: name, **Area** (the link to your Home Assi
 > [!TIP]
 > **＋ Area within the room** adds Home Assistant areas that are part of the room but have no walls of their own, such as a reading corner or a kitchenette. Their devices then belong to the room.
 
-*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow.
+*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow. A room with several heating circuits names each circuit's thermostat in *… and another heating circuit*; the floor glows while any of them heats.
 
 ## Walls
 
@@ -75,6 +75,17 @@ The *Floor plan* lock stops rooms, walls, openings and outdoor areas from moving
 - **3D beside** shows the 3D model next to the plan while you draw.
 - *View as this floor's / room's start* remembers the current 3D camera for later.
 - **Right-click** (or long-press) a spot to pin a [note](plan-tools.md#notes).
+
+## Lighter dimension labels
+
+The length labels in the editor use a bold font with a thin outline. A Home Assistant theme can change both with two variables (defaults: `600` and `3px`, so nothing changes unless you set them):
+
+```yaml
+# in your theme
+nextfloor-dim-example:
+  nf-dim-weight: "400"
+  nf-dim-stroke: "1px"
+```
 
 ## Next
 

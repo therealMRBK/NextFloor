@@ -30,7 +30,7 @@ Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu 
 > [!TIP]
 > **＋ Bereich im Raum** nimmt Home-Assistant-Bereiche dazu, die Teil des Raums sind, aber keine eigenen Wände haben, etwa eine Leseecke oder eine Küchenzeile. Ihre Geräte gehören dann zum Raum.
 
-*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht.
+*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht. Hat der Raum mehrere Heizkreise, nennst du unter *… und noch ein Heizkreis* den Thermostat jedes Kreises; der Boden glüht, solange einer davon heizt.
 
 ## Wände
 
@@ -75,6 +75,17 @@ Das Schloss *Grundriss* verhindert, dass Räume, Wände, Öffnungen und Außenfl
 - **3D daneben** zeigt das 3D-Modell neben dem Plan, während du zeichnest.
 - *Ansicht als Start der Etage / des Raums* merkt sich die aktuelle 3D-Kamera.
 - **Rechtsklick** (oder langes Tippen) auf eine Stelle heftet eine [Notiz](plan-tools.md#notizen) an.
+
+## Dünnere Maßangaben
+
+Die Längenangaben im Editor sind fett mit einer dünnen Kontur. Ein Home-Assistant-Theme kann beides mit zwei Variablen ändern (Standard: `600` und `3px`, ohne Eintrag bleibt alles wie bisher):
+
+```yaml
+# in deinem Theme
+nextfloor-dim-example:
+  nf-dim-weight: "400"
+  nf-dim-stroke: "1px"
+```
 
 ## Weiter
 

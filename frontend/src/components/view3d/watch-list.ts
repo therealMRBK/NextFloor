@@ -4,13 +4,14 @@
 import { alertEntities, type AlertSources } from "../../alerts.ts";
 import { carWatched, deviceSiblings, kindOf, robotRoomSensor, type FurnitureLinks, type OpeningEntities, roomEntities } from "../../devices.ts";
 import { powerSensorFor } from "../../energy.ts";
+import { floorHeatingEntities } from "../../live/floor-heating.ts";
 import { placedEntities } from "../../markers.ts";
 import type { Building } from "../../model.ts";
 import { parkingEntities } from "../../parking.ts";
 import { pluginWatched } from "../../plugins/registry.ts";
 import { screenWatched } from "../../live/screen-sources.ts";
 import type { HomeAssistant } from "../../types.ts";
-import { mapCamera } from "../../live/vacuum-map.ts";
+import { mapCameraFor } from "../../live/vacuum-map.ts";
 import { weatherEntity } from "../../weather.ts";
 
 export interface WatchInputs {
@@ -48,7 +49,8 @@ function furnitureIds(inputs: WatchInputs): MaybeId[] {
     ...pieces.flatMap((m) => [m.height_entity, m.door_left, m.door_right, m.soc, m.status, m.charge, m.export, m.temp_entity, m.temp_entity2, ...(m.temps ?? []).map((x) => x.entity)]),
     ...pieces.filter((m) => m.type === "robot_vacuum").map((m) => robotRoomSensor(hass, furnitureLinks.get(m.id)?.entity ?? null, m.room_sensor)),
     // the robot's own map (a map camera, or a tracker with map coordinates): the view follows every change of its position (#210)
-    ...(pieces.some((m) => m.type === "robot_vacuum") ? [mapCamera(hass)] : []),
+    ...(pieces.some((m) => m.type === "robot_vacuum") ? [mapCameraFor(hass, null, pieces.flatMap((m) => (m.type === "robot_vacuum" && m.map_camera ? [m.map_camera] : [])))] : []),
+    ...pieces.filter((m) => m.type === "robot_vacuum").map((m) => m.map_camera),
     ...pieces.flatMap((m) => (m.pictures ?? []).flatMap((rule) => [rule.entity, ...(rule.image.startsWith("camera:") ? [rule.image.slice("camera:".length)] : [])])),
   ];
 }
@@ -84,7 +86,7 @@ export function watchedEntities(inputs: WatchInputs): string[] {
     energy.water,
     ...b.presence.flatMap((p) => [p.person, p.sensor]),
     ...lightsOfRooms,
-    ...roomsOf(b).map((r) => r.floor_heating),
+    ...roomsOf(b).flatMap((r) => floorHeatingEntities(r)),
     ...b.floors.flatMap((f) => (f.outdoor ?? []).flatMap((a) => [a.temp_entity, a.pump_entity])),
     ...sensorsOfRooms,
     ...(inputs.alertSources ? alertEntities(inputs.alertSources) : []),

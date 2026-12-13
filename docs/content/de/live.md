@@ -31,6 +31,8 @@ Was läuft, in der Farbe der App, dazu ein Ambilight-Leuchten hinter dem Fernseh
 
 Über jedem spielenden Lautsprecher oder Fernseher schwebt eine Karte mit Cover und Bedienung. Schallringe in der Farbe der App wachsen mit der Lautstärke. *Schallringe (%)* an einem Lautsprecher skaliert sie von 0 (aus) bis 100 (volle Größe). Die Ringe bleiben im Raum, in dem der Lautsprecher steht. Multiroom-Gruppen verbindet ein Faden.
 
+Eine laufende Abluft und eine Klimaanlage zeigen bewegte Luft: feine Streifen in die Öffnung des *Abluftventilators (Decke)* (Haustechnik-Paket), solange seine Entität an ist (ein `fan` nach Drehzahl, oder ein `switch` oder `light`), und Streifen aus einem Split-Innengerät: blau beim Kühlen, orange beim Heizen, weiß nur mit Lüfter, nach Lüfterstufe. Paket-Autoren markieren solche Möbel mit `air` ([Pakete](packs.md)). In der Tablet-Stufe gibt es weniger Streifen, am Wandtablet nachts keine.
+
 ## Auto
 
 Eine Karte über dem Stellplatz zeigt Ladering, Reichweite, Ladeleistung, Stecker, Innentemperatur und Knöpfe für Schloss, Klima und Laden.
@@ -43,7 +45,7 @@ Eine Karte über dem Stellplatz zeigt Ladering, Reichweite, Ladeleistung, Stecke
 
 Ein `robot_vacuum` im Plan fuhr bisher Spuren, die die Ansicht selbst im gemeldeten Raum erfunden hat. Legt die Integration des Roboters ihre Karte auf eine Kamera (`vacuum_position`, `charger`, `path`, wie die Kartenkarte von NarwalIntegration), zeigt NextFloor die Wahrheit: Der Roboter steht, wo er sich meldet, blickt, wohin er blickt, und der Boden behält die Spur, die er wirklich gefahren ist. Die Station steht, wo der Roboter sie meldet.
 
-Die Kamera findet sich selbst: Jede `camera`, deren Attribute `vacuum_position` tragen, genügt, es muss nichts ausgewählt werden. Was die Ansicht nicht wissen kann, ist, wie das Raster des Roboters auf dem Plan liegt, denn der Roboter zählt in eigenen Zellen und der Plan in Metern.
+Die Kamera findet sich selbst: Jede `camera`, deren Attribute `vacuum_position` tragen, genügt, es muss nichts ausgewählt werden. Was die Ansicht nicht wissen kann, ist, wie das Raster des Roboters auf dem Plan liegt, denn der Roboter zählt in eigenen Zellen und der Plan in Metern. Liegt die Karte an einem anderen Gerät, oder haben zwei Roboter je eine eigene, wählst du die Kamera im Formular des Roboters (*Karten-Kamera*); leer bleibt die automatische Suche, wie sie ist. Jeder Roboter behält seine eigene Kalibrierung; ohne eigene gilt die des Plans.
 
 ### Kalibrieren
 

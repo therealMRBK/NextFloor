@@ -6,14 +6,14 @@ import { furnitureEntities, hasScreen, isCooling, isMediaFurniture, isSpeakerFur
 import { isGameAccount } from "../../../live/screen-sources.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { ENERGY_DEVICES, MAX_DEVICE_TEMPS, isLamp, type Furniture, type VacuumCalibration } from "../../../model.ts";
-import { isClimateFurniture, isPackType, packDisplay } from "../../../packs.ts";
+import { isClimateFurniture, isPackType, packDisplay, packItem } from "../../../packs.ts";
 import { entityOptions, isBinary, isNumeric, isPowerSensor } from "../entities.ts";
 import { checkField, entityField, glowField, kelvinField, hint, iconField, markerField, pinShiftField, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
 import { onLookFields } from "../on-look-fields.ts";
 import { lightEffectSource } from "../../../light-effects.ts";
-import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCamera, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCameraFor, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
 
 /** What the forms of a piece of furniture make the editor do. */
 export interface FurnitureLinkActions {
@@ -56,7 +56,9 @@ function mainEntity(item: Furniture, hass: EditorHost["hass"]): { accept: (id: s
   if (/:(robot_mower|mower_dock)$/.test(item.type)) return { accept: (id) => id.startsWith("lawn_mower."), label: "furn_entity_mower" };
   // a lawn sprinkler or an irrigation valve box: the valve (or the switch of a pump or a smart plug) that lets the water run
   if (/:(sprinkler|valve_box)$/.test(item.type)) return { accept: (id) => /^(valve|switch|input_boolean)\./.test(id), label: "furn_entity_water" };
-  return { accept: (id) => /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || isStatusSensor(hass?.states[id]), label: "furn_entity" };
+  // an extractor is often a relay shown as a light (#267)
+  const air = !!packItem(item.type)?.air;
+  return { accept: (id) => (air && id.startsWith("light.")) || /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || isStatusSensor(hass?.states[id]), label: "furn_entity" };
 }
 
 /** What "automatic" would choose for a link: the item is looked at again with that link cleared. */
@@ -80,8 +82,8 @@ const linkBlock = (...rows: (TemplateResult | typeof nothing)[]): TemplateResult
  * render a frame, so asking for the picture is what makes the position current; the wait is for that frame to
  * arrive, and short enough not to be noticed when it does not change anything.
  */
-async function currentPlaces(host: EditorHost): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
-  const camera = host.hass ? mapCamera(host.hass) : null;
+async function currentPlaces(host: EditorHost, picked?: string | null): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
+  const camera = host.hass ? mapCameraFor(host.hass, picked, takenCameras(host)) : null;
   if (!host.hass || !camera) return { at: null, dock: null };
   const stamp = () => {
     const attributes = host.hass?.states[camera]?.attributes ?? {};
@@ -98,9 +100,9 @@ async function currentPlaces(host: EditorHost): Promise<{ at: [number, number] |
 }
 
 /** Buttons that shift, turn and scale a calibration by hand, for a fitted map that sits a little off (#109). */
-function nudgeRow(host: EditorHost, cal: VacuumCalibration): TemplateResult {
+function nudgeRow(host: EditorHost, item: Furniture, cal: VacuumCalibration): TemplateResult {
   const t = host.t;
-  const step = (nudge: CalibrationNudge) => host.change((doc) => void (doc.settings.vacuum_map = nudgeCalibration(cal, nudge)));
+  const step = (nudge: CalibrationNudge) => setCal(host, item, nudgeCalibration(cal, nudge));
   const btn = (label: string, title: string, nudge: CalibrationNudge) =>
     html`<button class="nf-btn" title=${title} aria-label=${title} ?disabled=${!host.admin} @click=${() => step(nudge)}>${label}</button>`;
   const [move, turn, grow] = [t("robot_cal_nudge_move"), t("robot_cal_nudge_turn"), t("robot_cal_nudge_grow")];
@@ -111,10 +113,20 @@ function nudgeRow(host: EditorHost, cal: VacuumCalibration): TemplateResult {
     </div>`;
 }
 
+/** The cameras picked on any robot: the automatic lookup leaves them out. */
+const takenCameras = (host: EditorHost): string[] => host.doc.floors.flatMap((fl) => fl.furniture.flatMap((f) => (f.type === "robot_vacuum" && f.map_camera ? [f.map_camera] : [])));
+
+/** Stores a robot's calibration on the robot itself, so two robots with their own maps do not share one. */
+function setCal(host: EditorHost, item: Furniture, cal: VacuumCalibration | null): void {
+  host.change((doc) => {
+    for (const fl of doc.floors) for (const f of fl.furniture) if (f.id === item.id) f.vacuum_map = cal;
+  });
+}
+
 function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
   const t = host.t;
-  const cal = host.doc.settings.vacuum_map ?? null;
-  const places = host.hass ? gridPlaces(host.hass, mapCamera(host.hass)) : { at: null, dock: null };
+  const cal = item.vacuum_map ?? host.doc.settings.vacuum_map ?? null;
+  const places = host.hass ? gridPlaces(host.hass, mapCameraFor(host.hass, item.map_camera, takenCameras(host))) : { at: null, dock: null };
   const cells = cal ? Math.hypot(cal.gb[0] - cal.ga[0], cal.gb[1] - cal.ga[1]) : 0;
   const metres = cal && cells > 0 ? Math.hypot(cal.b[0] - cal.a[0], cal.b[1] - cal.a[1]) / cells : 0;
   const pick = () => {
@@ -122,16 +134,16 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     // robot stands still, which is what the hint asks of it
     host.pickPoint((point) => {
       if (!point) return;
-      void currentPlaces(host).then((fresh) => {
+      void currentPlaces(host, item.map_camera).then((fresh) => {
         if (!fresh.at || !fresh.dock) return;
         const dock: Place = { plan: [item.x, item.z], grid: fresh.dock };
         const res = calibrationFrom(dock, { plan: point, grid: fresh.at }, cal?.mirror ?? false);
-        if (res.cal) host.change((doc) => void (doc.settings.vacuum_map = res.cal));
+        if (res.cal) setCal(host, item, res.cal);
       });
     });
   };
   // the robot's named rooms against the rooms of the floor it stands on: no driving, no tapping (#109)
-  const camera = host.hass ? mapCamera(host.hass) : null;
+  const camera = host.hass ? mapCameraFor(host.hass, item.map_camera, takenCameras(host)) : null;
   const robotRooms = host.hass ? gridRooms(host.hass, camera) : [];
   const floor = host.doc.floors.find((f) => f.furniture.some((f2) => f2.id === item.id));
   const fromRooms = () => {
@@ -139,20 +151,20 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     const res = calibrationFromRooms(floor.rooms, robotRooms, cal?.mirror ?? false);
     if (res.cal) {
       const fitted = res.cal;
-      host.change((doc) => void (doc.settings.vacuum_map = fitted));
+      setCal(host, item, fitted);
     } else alert(t(res.reason === "rooms" ? "robot_cal_rooms_none" : "robot_cal_rooms_bad", { n: res.matched.length }));
   };
   return linkBlock(
-    hint(places.at && places.dock ? (cal ? t("robot_cal_done", { m: metres.toFixed(2) }) : t("robot_cal_none")) : t("robot_cal_need"), "nf-wide"),
+    hint(cal ? t("robot_cal_done", { m: metres.toFixed(2) }) : places.at && places.dock ? t("robot_cal_none") : t(places.at ? "robot_cal_nodock" : "robot_cal_need"), "nf-wide"),
     robotRooms.length >= 2
       ? html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !floor} @click=${fromRooms}>${t("robot_cal_rooms", { n: robotRooms.length })}</button>`
       : nothing,
     html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !places.at || !places.dock} @click=${pick}>${t("robot_cal_do")}</button>`,
     cal
-      ? checkField(host, t("robot_cal_mirror"), !!cal.mirror, (on) => host.change((doc) => void (doc.settings.vacuum_map = { ...cal, mirror: on })))
+      ? checkField(host, t("robot_cal_mirror"), !!cal.mirror, (on) => setCal(host, item, { ...cal, mirror: on }))
       : nothing,
-    cal ? nudgeRow(host, cal) : nothing,
-    cal ? html`<button class="nf-btn nf-wide" ?disabled=${!host.admin} @click=${() => host.change((doc) => void (doc.settings.vacuum_map = null))}>${t("robot_cal_forget")}</button>` : nothing,
+    cal ? nudgeRow(host, item, cal) : nothing,
+    cal ? html`<button class="nf-btn nf-wide" ?disabled=${!host.admin} @click=${() => (item.vacuum_map ? setCal(host, item, null) : host.change((doc) => void (doc.settings.vacuum_map = null)))}>${t("robot_cal_forget")}</button>` : nothing,
     hint(t("robot_cal_hint"), "nf-wide"),
   );
 }
@@ -359,6 +371,9 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       : nothing}
     ${item.type === "robot_vacuum"
       ? linkBlock(entityField(host, t("furn_robot_room"), item.room_sensor ?? null, robotRoomSensor(hass, furnitureEntities(hass, host.doc.floors).get(item.id)?.entity ?? null, null), kindOptions(isNumeric), (v) => actions.update({ room_sensor: v })))
+      : nothing}
+    ${item.type === "robot_vacuum"
+      ? linkBlock(entityField(host, t("furn_robot_camera"), item.map_camera ?? null, mapCameraFor(hass, null, takenCameras(host)), kindOptions((id) => id.startsWith("camera.") || id.startsWith("device_tracker.")), (v) => actions.update({ map_camera: v === "none" ? null : v })), hint(t("furn_robot_camera_hint"), "nf-wide"))
       : nothing}
     ${item.type === "robot_vacuum" && hasLink ? robotMapBlock(host, item) : nothing}
     ${item.type === "fridge_smart"

@@ -21,7 +21,7 @@ pytest -q          # the Home Assistant side
 
 ## How changes flow
 
-- Work happens on `dev`; `main` is what HACS users receive and only moves with a release. Larger features are developed on a branch and merged through a pull request, so CI runs before the merge.
+- Work happens on `dev`; `main` is what HACS users receive and only moves with a release. Larger features are developed on a branch and merged into `dev` through a pull request (squash), so CI runs before the merge. A release is a pull request `dev` → `main`, merged with a merge commit, so the two branches never drift apart.
 - Commit messages: a short summary in the style `feat: …`, `fix: …`, `docs: …`, `build: …`, `test: …` (Conventional Commits), with the issue number when there is one.
 - Every user-visible change goes into `CHANGELOG.md` under **Unreleased** in the same commit.
 - A release: `manifest.json` version, the changelog section, a tag `v<version>` on `main` and a GitHub release with the changelog text. The release workflow then attaches `nextfloor.zip`, which HACS installs.

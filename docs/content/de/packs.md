@@ -93,7 +93,12 @@ entfernen, und ein importiertes Pack darf nicht dieselbe ID haben.
 - `climate`: kennzeichnet das Möbel als Klimagerät (z. B. Klimaanlage oder Wärmepumpe).
   Es lässt sich mit einer `climate`-Entität und optional einem Leistungssensor verknüpfen.
   Die automatische Zuordnung sucht passende `climate`-Entitäten im
-  Home-Assistant-Bereich des Raums. Diese Option fügt noch keine 3D-Animation hinzu.
+  Home-Assistant-Bereich des Raums. Das Möbel leuchtet, solange der Thermostat heizt (orange) oder kühlt (blau).
+- `air`: das Möbel bewegt Luft, solange seine verknüpfte Entität läuft: `up` zieht Luft in eine
+  Öffnung (Abluft), `down` bläst schräg zum Boden (Split-Gerät), `out` geradeaus. Feine Streifen
+  zeigen es in 3D. Jede Ein/Aus-Entität geht (`fan`, `switch`, `light`), ein `fan` nach `percentage`;
+  eine `climate`-Entität bläst kalte (`cooling`), warme (`heating`) oder weiße (`fan`) Luft, die
+  Stärke nach `fan_mode`, nichts bei Leerlauf oder Trocknen.
 - `mount`: wo das Möbel sitzt – `floor` (Standard), `surface` (auf dem Möbel darunter, z. B.
   Kaffeemaschine auf der Arbeitsplatte), `wall` (Unterkante bei `wall_y` Metern, z. B. Wallbox) oder
   `ceiling` (hängt von der Decke, z. B. Dunstabzug, Pendelleuchten).

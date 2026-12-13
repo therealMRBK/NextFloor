@@ -36,8 +36,8 @@ export interface MaterialInputs {
 
 /** Shader patch for the floor pattern: picks the atlas tile per vertex and repeats it every metre. */
 const PATTERN_VERTEX_DECLARATIONS = "#include <common>\nattribute vec2 tile;\nvarying vec2 vNfTile;";
-// tile.x carries a floor tone as well (4 * its paint code, #263): the atlas column is tile.x mod 4
-const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), tile.y);";
+// tile.x carries a floor tone (4 * its paint code, #263) and tile.y a floor gloss (4 * its code, #298): the atlas cell is each mod 4
+export const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), mod(tile.y, 4.0));";
 const PATTERN_SAMPLE = `#ifdef USE_MAP
         vec2 nfCell = fract(vMapUv);
         vec2 nfUv = (vNfTile + 0.004 + nfCell * 0.992) / vec2(4.0, 4.0);
@@ -80,7 +80,8 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     floor: themed(solid(), look, false, false, "floor"),
     pattern: patternMaterial(textures.pattern),
     wall: themed(foldable(solid(), "solid"), look, false, false, "wall"),
-    glassWall: foldable(solid({ transparent: true, depthWrite: false }), "glass"),
+    // in the realistic look the glass walls are the walls themselves, with the outside / inside colours and materials (#308)
+    glassWall: themed(foldable(solid({ transparent: true, depthWrite: false }), "glass"), look, false, false, "wall", true),
     // the result is the floor colour times the vertex colour: white leaves the floor as it is
     shadow: deepenedShadow(solid({ blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }), look),
     lines: themed(foldable(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(theme, own), depthWrite: false })), look, true),

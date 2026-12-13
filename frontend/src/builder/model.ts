@@ -225,7 +225,7 @@ export function exportPack(pack: FurniturePack): string {
   };
   const items = pack.items.map((item) => {
     const out: Record<string, unknown> = { id: item.id, name: item.name, size: item.size.map((v) => Math.round(v * 1000) / 1000) };
-    for (const k of ["electric", "climate", "mount", "wall_y", "surface", "stretch", "light", "hole"] as const) {
+    for (const k of ["electric", "climate", "mount", "wall_y", "surface", "stretch", "light", "hole", "air"] as const) {
       const v = item[k as keyof PackItem];
       if (v === undefined || v === false || (k === "mount" && v === "floor")) continue;
       out[k] = v;

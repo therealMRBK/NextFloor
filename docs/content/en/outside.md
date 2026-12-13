@@ -43,7 +43,7 @@ In the editor, Outside has a section of its own, *🌳 Outside* (below *Start vi
 The *Roof* tool builds roof sections from the rooms: shape, ridge direction, eaves, pitch. Drag to move, drag corners to resize. The simple roof shape lives in Settings.
 
 - **Roof windows** sit on a section and take a blind and contacts. Tick *Roof cut-out* on a roof window to leave the roof open there instead, without glass, for a loggia or roof terrace; walls and floor below stay. This works on the slopes of a gable roof and of roof sections, not on flat roofs or the front of a dormer.
-- **Chimneys** (*+ Chimney* in the roof tool) come in brick, round, wide with two flues, or as a steel flue pipe with a rain cap. Width, depth (or diameter) and the height above the roof can be set; drag one in the plan or in the 3D view, also onto another roof face.
+- **Chimneys** (*+ Chimney* in the roof tool) come in brick, round, wide with two flues, as a steel flue pipe with a rain cap, or metal-clad: a rectangular head in metal sheet under a flat cover plate. Width, depth (or diameter) and the height above the roof can be set; drag one in the plan or in the 3D view, also onto another roof face.
 - **Gable, hip and half-hip** sections can end differently at each end of the ridge. A wing that butts against a bigger roof runs into it with valleys.
 - A section turns about its middle with *Turn (°)*, for a wing at an angle.
 - A half-hip end has a slider for how high its hip starts.

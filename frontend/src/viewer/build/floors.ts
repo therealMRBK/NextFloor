@@ -9,6 +9,9 @@ import { FLOOR_LOOK, NEON, SLAB } from "./look.ts";
 import { paintCode } from "./solids.ts";
 import type { FloorGeometry } from "./types.ts";
 
+/** A floor gloss (#298) as a code for tile.y: 1 matte, 2 glossy, 0 for none. */
+const glossCode = (v: string | null | undefined): number => (v === "matte" ? 1 : v === "glossy" ? 2 : 0);
+
 export interface FloorParts {
   buffer: GeoBuffer;
   roomTris: FloorGeometry["roomTris"];
@@ -74,7 +77,8 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     const look = FLOOR_LOOK[room.floor_material] ?? FLOOR_LOOK.wood;
     const top = new Color(look.color);
     // a floor tone (#263) rides on tile.x as 4 * its paint code: x mod 4 stays the atlas tile, the vertex colour stays the look's
-    const tile: [number, number] = [look.tile[0] + 4 * paintCode(room.floor_color), look.tile[1]];
+    // the gloss (#298) rides on tile.y the same way: row + 4 * its code (1 matte, 2 glossy)
+    const tile: [number, number] = [look.tile[0] + 4 * paintCode(room.floor_color), look.tile[1] + 4 * glossCode(room.floor_gloss)];
     // an opening snapped to the room's edge is still cut, a few millimetres in from it
     // one that runs over the room's edge (a stair under the line between two rooms) is cut where it lies in the room (#116)
     const inside = holes.flatMap((h) => {

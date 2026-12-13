@@ -75,7 +75,8 @@ The easiest way to build furniture is the **[furniture builder](https://therealm
 | Flag | What it does |
 |---|---|
 | `electric` | the piece can be linked to a switch and a power sensor |
-| `climate` | marks an air conditioner or heat pump; links to a `climate` entity and optionally a power sensor. Automatic matching looks for `climate` entities in the room's area. Adds no 3D animation yet |
+| `climate` | marks an air conditioner or heat pump; links to a `climate` entity and optionally a power sensor. Automatic matching looks for `climate` entities in the room's area. The item glows while the thermostat heats (orange) or cools (blue) |
+| `air` | the piece moves air while its linked entity runs: `up` draws air into a vent (an extractor), `down` blows it angled to the floor (a split unit), `out` straight ahead. Faint streaks show it in 3D. Any on/off entity works (`fan`, `switch`, `light`), a `fan` by its `percentage`; a `climate` entity blows cold (`cooling`), warm (`heating`) or white (`fan`) air, strength from `fan_mode`, nothing when idle or drying |
 | `mount` | where the piece sits: `floor` (default), `surface` (on the piece below, such as a coffee machine on a worktop), `wall` (bottom edge at `wall_y` metres, such as a wallbox) or `ceiling` (hangs from the ceiling, such as an extractor hood or pendant lamps) |
 | `surface` | the top carries other furniture (table, kitchen island, workbench) |
 | `hole` | a stair: if it reaches the floor above, it cuts the stairwell opening into that floor like the built-in stair; the steps rise from the front edge (+z) to the back |

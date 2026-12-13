@@ -2,7 +2,7 @@
 
 import { nothing, svg, type TemplateResult } from "lit";
 import { locateOpening, openingHost, pointOnRoomEdge, wallsAcross, type Wall } from "../../../geometry/walls.ts";
-import { isFrontDoor, openingStyle, sidelightLayout, signedArea, type Floor, type Opening, type Room, type Vec2 } from "../../../model.ts";
+import { isFrontDoor, leafMeet, openingStyle, sidelightLayout, signedArea, type Floor, type Opening, type Room, type Vec2 } from "../../../model.ts";
 import type { CanvasContext } from "./context.ts";
 
 type Sym = TemplateResult | TemplateResult[] | typeof nothing;
@@ -77,10 +77,13 @@ function doorSymbol(ctx: CanvasContext, f: Frame, o: Opening): Sym {
     [leafStart, leafEnd] = [onEdge(lights.x0), onEdge(lights.x1)];
     panes = lights.panels.map(([a, b]) => [onEdge(a), onEdge(b)]);
   }
-  const centre: Vec2 = [(leafStart[0] + leafEnd[0]) / 2, (leafStart[1] + leafEnd[1]) / 2];
-  const leafWidth = (two ? 0.5 : 1) * Math.hypot(leafEnd[0] - leafStart[0], leafEnd[1] - leafStart[1]);
+  // two leaves meet where the plan says (the middle unless set, #271), the main leaf at the hinge side
+  const span = Math.hypot(leafEnd[0] - leafStart[0], leafEnd[1] - leafStart[1]);
+  const meet = leafMeet(span, hingeAtStart, o);
+  const k = span > 0 ? meet / span : 0.5;
+  const meeting: Vec2 = [leafStart[0] + (leafEnd[0] - leafStart[0]) * k, leafStart[1] + (leafEnd[1] - leafStart[1]) * k];
   const glass = panes.map(([a, b]) => svg`${line(f.at(a, middle + 0.035), f.at(b, middle + 0.035), "nf-open-pane")}${line(f.at(a, middle - 0.035), f.at(b, middle - 0.035), "nf-open-pane")}`);
-  const swing = (hinge: Vec2, free: Vec2) => {
+  const swing = (hinge: Vec2, free: Vec2, leafWidth: number) => {
     const [hx, hy] = f.at(hinge, face);
     const [fx, fy] = f.at(free, face);
     const leaf = f.at(hinge, face + (out ? -leafWidth : leafWidth));
@@ -91,12 +94,12 @@ function doorSymbol(ctx: CanvasContext, f: Frame, o: Opening): Sym {
   let body: TemplateResult;
   if (style === "passage") body = line(f.at(f.p0, middle), f.at(f.p1, middle), "nf-open-passage");
   else if (style === "sliding") body = line(f.at(leafStart, face), f.at(leafEnd, face));
-  else if (two) body = svg`${swing(leafStart, centre)}${swing(leafEnd, centre)}`;
-  else body = hingeAtStart ? swing(leafStart, leafEnd) : swing(leafEnd, leafStart);
+  else if (two) body = svg`${swing(leafStart, meeting, meet)}${swing(leafEnd, meeting, span - meet)}`;
+  else body = hingeAtStart ? swing(leafStart, leafEnd, span) : swing(leafEnd, leafStart, span);
   return svg`${glass}${body}`;
 }
 
-/** A window: two panes in the middle of the wall, and for a double window a post between them. */
+/** A window: two panes in the middle of the wall, and for a double window a post where its sashes meet. */
 function windowSymbol(f: Frame, o: Opening): Sym {
   const middle = (f.across[0] - f.across[1]) / 2;
   if (o.opens === "slide") {
@@ -109,7 +112,10 @@ function windowSymbol(f: Frame, o: Opening): Sym {
     });
     return svg`${parts}`;
   }
-  const post = o.leaves === 2 ? line(f.at([(f.p0[0] + f.p1[0]) / 2, (f.p0[1] + f.p1[1]) / 2], f.across[0]), f.at([(f.p0[0] + f.p1[0]) / 2, (f.p0[1] + f.p1[1]) / 2], -f.across[1])) : nothing;
+  // two sashes meet where the plan says (the middle unless set, #271), the main sash at the hinge side, as in 3D
+  const k = leafMeet(1, (o.hinge === "left") === f.direction > 0, o);
+  const meeting: Vec2 = [f.p0[0] + (f.p1[0] - f.p0[0]) * k, f.p0[1] + (f.p1[1] - f.p0[1]) * k];
+  const post = o.leaves === 2 ? line(f.at(meeting, f.across[0]), f.at(meeting, -f.across[1])) : nothing;
   return svg`${line(f.at(f.p0, middle + 0.035), f.at(f.p1, middle + 0.035))}${line(f.at(f.p0, middle - 0.035), f.at(f.p1, middle - 0.035))}${post}`;
 }
 

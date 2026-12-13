@@ -20,13 +20,14 @@ import type { PlacementInfo } from "../plugins/api.ts";
 import { onPluginsChanged, pluginTap } from "../plugins/registry.ts";
 import { alertColor, alertSources, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert, type AlertSources } from "../alerts.ts";
 import { iconPath, iconSvg, mdiIcon } from "../icons.ts";
-import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, type Consumer, type EnergySummary } from "../energy.ts";
+import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, carConsumers, nearestWallbox, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
 import { mapCredit, mapShown } from "../map-geo.ts";
 import { type CustomButton, type EntityRef } from "../model.ts";
 
 import { ownLook, stageFor, type OwnLook, type Theme } from "../themes.ts";
 import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../heatmap.ts";
 import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
+import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { getPacks, hasMovingParts, householdKind, mountBase, packItem, packsVersion } from "../packs.ts";
@@ -55,10 +56,11 @@ import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
 import { scaleGlow, tintGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
+import { airInPlan, climateGlow } from "../live/air.ts";
 import { runGesture, tapGate } from "../entities/gestures.ts";
 import { sceneEntitiesOn } from "../entities/misc.ts";
 import { fixtureGlow, shinesAsLamp } from "../entities/kinds.ts";
-import { furnitureShown, hiddenFurniture, withoutHidden } from "../entities/visibility.ts";
+import { furnitureShown, hiddenFurniture, hiddenLights, withoutHidden } from "../entities/visibility.ts";
 import { deskHeightKey, withDeskHeights } from "../entities/desk-height.ts";
 import { pictureUrl } from "../entities/pictures.ts";
 import { fetchImage, markNoteDone } from "../api.ts";
@@ -67,7 +69,7 @@ import { floorCounts, floorInfoText, personsInRooms, powerText } from "../presen
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
-import { mapCamera, readVacuum } from "../live/vacuum-map.ts";
+import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
@@ -1083,11 +1085,17 @@ export class NfView3d extends LitElement {
 
     const consumers = findConsumers(hass, b);
     // hidden layers bring no pins either
-    const deviceMarkers = buildMarkers(hass, b.floors.some((f) => f.layer && this.hiddenLayers.has(f.id)) ? this.shownBuilding(hass) : b);
+    const seen = this.shownBuilding(hass);
+    // a pin of the same light keeps its place, but a lamp hidden by its visibility condition lights nothing, pin or not (#312)
+    const unlit = hiddenLights(hass, b, this.furnitureLinks);
+    const pins = buildMarkers(hass, b.floors.some((f) => f.layer && this.hiddenLayers.has(f.id)) ? seen : b);
+    const deviceMarkers = unlit.size ? pins.map((m) => (unlit.has(m.id) ? { ...m, glow: null } : m)) : pins;
     this.placementInfo = new Map(deviceMarkers.map((m) => [m.id, { floorId: m.floorId, roomId: m.roomId, x: m.x, z: m.z, y: m.y, rotation: m.rotation ?? 0 }]));
     const furniture = this.furnitureMarkers(hass, b, new Set(deviceMarkers.map((m) => m.id)), new Set(consumers.map((c) => c.powerEntity)));
     consumers.push(...furniture.consumers);
-    const summary = energySummary(hass, b, consumers, deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
+    // a car a live wallbox feeds is not counted or drawn a second time (#316); its watt badge stays
+    const counted = withoutFedCars(b, consumers);
+    const summary = energySummary(hass, b, counted, deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
     // a placed power sensor shows its value as state text already, so only devices get a watt badge
     const byDevice = new Map(consumers.filter((c) => c.id !== c.powerEntity).map((c) => [c.id, c.power]));
     this.confirmSet = confirmEntities(hass, b.floors);
@@ -1175,17 +1183,20 @@ export class NfView3d extends LitElement {
     }
     // NextFloor: power flowing between the devices, sparkling modules, the house balance card
     // the advanced energy mode also needs the automatically found sensors of the sub-meters
-    const livePic = energyPicture(hass, b, consumers, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined);
-    const liveCars = this.liveCars(hass, b);
+    const livePic = energyPicture(hass, b, counted, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined);
+    const liveCars = this.liveCars(hass, seen);
+    const carOwn = carConsumers(b, counted);
     // a charging car draws its power from the nearest wallbox (or the house) into the car
     for (const c of liveCars) {
       if (!c.car.home || (!c.car.charging && !c.car.plugged)) continue;
-      const near = b.floors.flatMap((f) => f.furniture.filter((m) => m.type === "wallbox").map((m) => ({ floorId: f.id, x: m.x, z: m.z, y: 1 })))
-        .sort((p, q) => Math.hypot(p.x - c.at.x, p.z - c.at.z) - Math.hypot(q.x - c.at.x, q.z - c.at.z))[0];
+      const box = nearestWallbox(b, c.at);
+      const near = box ? { floorId: box.floorId, x: box.x, z: box.z, y: 1 } : undefined;
       // a wallbox close to the car: its charging cable hangs down to the car, plugged in or charging
-      const cable = near && near.floorId === c.at.floorId && Math.hypot(near.x - c.at.x, near.z - c.at.z) < 9;
+      const cable = !!box?.cable;
       const from = near ?? houseHub(b);
       if (!from || (!c.car.charging && !cable)) continue;
+      // without a cable the car's own house arc already draws its flow: no second one on top (#316)
+      if (!cable && carOwn.has(c.spot)) continue;
       livePic.arcs.push({
         key: `car:${c.spot}`,
         from,
@@ -1197,7 +1208,7 @@ export class NfView3d extends LitElement {
     }
     // a heat pump that heats: its heat flows into the house in orange
     const hub = houseHub(b);
-    for (const p of this.liveHeatPumps(b)) {
+    for (const p of this.liveHeatPumps(seen)) {
       const heat = p.pump.heat ?? (p.pump.mode === "heating" || p.pump.mode === "water" ? (p.pump.power ?? 0) * (p.pump.cop ?? 3) : 0);
       if (hub && heat > 100 && p.pump.mode !== "cooling") livePic.arcs.push({ key: `heat:${p.id}`, from: { floorId: p.floorId, x: p.x, z: p.z, y: 0.8 }, to: hub, power: heat, color: [255, 120, 40] });
     }
@@ -1206,18 +1217,19 @@ export class NfView3d extends LitElement {
     const liveFlows = (this.flows ?? this._flows) && !this.dimmed;
     v.setLiveEnergy(liveFlows ? livePic.arcs : [], liveFlows ? livePic.sparks : []);
     if (JSON.stringify(livePic) !== JSON.stringify(this._liveEnergy)) this._liveEnergy = livePic;
-    const liveMedia = mediaInPlan(hass, b, this.furnitureLinks);
+    const liveMedia = mediaInPlan(hass, seen, this.furnitureLinks);
     const playing = liveMedia.filter((m) => m.playing && !this.dimmed);
     v.setLiveSound(
       playing.filter((m) => m.rings > 0).map((m) => ({ id: m.entity, at: m.at, color: m.color, level: m.volume ?? 0.5, size: m.rings, clip: soundClip(b, m.at) })),
       multiroom(playing).map(([a, c]) => [a.at, c.at]),
     );
-    this.syncLhCards(v, b, livePic, liveCars, playing);
+    v.setLiveAir(this.dimmed ? [] : airInPlan(hass, seen, this.furnitureLinks));
+    this.syncLhCards(v, b, livePic, liveCars, playing, seen);
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
-    v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, b, this.furnitureLinks));
+    v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
-    v.setLiveWater(this.dimmed ? [] : liveSprays(hass, b, this.furnitureLinks));
+    v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
     const persons = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
     v.setPersons(persons);
     const counts = floorCounts(hass, b, this.openingLinks!, persons);
@@ -1392,14 +1404,9 @@ export class NfView3d extends LitElement {
         }
     }
     v.setRoomInfo(info);
-    // underfloor heating: the floor of a room glows warm while its heating runs (under the heat map, which shows values)
+    // underfloor heating: the floor of a room glows warm while any of its heating circuits runs (under the heat map, which shows values)
     if (!tint) {
-      for (const floor of b.floors)
-        for (const room of floor.rooms) {
-          const st = room.floor_heating ? hass.states[room.floor_heating] : undefined;
-          const heats = st && (st.entity_id.startsWith("climate.") ? st.attributes.hvac_action === "heating" : st.state === "on" || st.state === "open");
-          if (heats) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
-        }
+      for (const floor of b.floors) for (const room of floor.rooms) if (floorHeats(hass.states, room)) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
     }
     if (this._alerts.length) {
       tint ??= new Map();
@@ -1543,11 +1550,8 @@ export class NfView3d extends LitElement {
           // glows while it heats; brighter the further the room is below its target. A pack item glows on its screen
           // part (a thermostat's display), or as a whole when it has none (a towel radiator)
           const a = st.attributes;
-          if (a.hvac_action === "heating") {
-            const gap = typeof a.temperature === "number" && typeof a.current_temperature === "number" ? a.temperature - a.current_temperature : 1;
-            const heat = !!plate && !plate.parts.some((p) => p.screen);
-            screens.set(f.id, { color: [1, 0.42, 0.1], level: Math.min(1, 0.45 + 0.25 * Math.max(0, gap)), heat: heat || undefined });
-          }
+          const glow = climateGlow(a, !!plate && !plate.parts.some((p) => p.screen));
+          if (glow) screens.set(f.id, glow);
         } else if ((f.type === "washer" || f.type === "dryer" || f.type === "dishwasher") && running) {
           screens.set(f.id, { color: [0.3, 0.85, 1], level: 0.8 });
         } else if (plate && running && !plate.light && plate.parts.some((p) => p.glow || p.screen)) {
@@ -1682,9 +1686,11 @@ export class NfView3d extends LitElement {
   /** Robot vacuums (docks with a vacuum entity): where they rest and what they do. */
   private robotInfos(hass: HomeAssistant, b: Building): RobotInfo[] {
     const out: RobotInfo[] = [];
-    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan
-    const camera = mapCamera(hass);
-    const live = readVacuum(hass, camera, b.settings.vacuum_map ?? null);
+    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan.
+    // A robot with a camera picked on its device uses that one and its own calibration (else the plan's);
+    // the others share the automatic camera, which skips every picked one.
+    const taken = b.floors.flatMap((fl) => fl.furniture.filter((f) => f.type === "robot_vacuum" && f.map_camera).map((f) => f.map_camera as string));
+    const autoCamera = mapCameraFor(hass, null, taken);
     let liveTaken = false;
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
@@ -1702,14 +1708,16 @@ export class NfView3d extends LitElement {
         const reported = mode === "cleaning" ? robotRoom(hass, rooms, entity, robotRoomSensor(hass, entity, f.room_sensor)) : null;
         const room = reported ?? rooms.find((r) => pointInPolygon(rest, r.points));
         const obstacles = mode === "cleaning" && room ? robotObstacles(b.floors, floor, room.points) : [];
-        // the first robot vacuum takes the map the camera describes: it shows where that robot really is
+        // a robot with a picked camera takes its own map; of the others the first takes the automatic one: it shows where that robot really is
         // and where it has been, instead of the lanes this view invents for the room
         // a robot map is only as current as the last frame something asked of the camera: while it cleans, a
         // pose from minutes ago would nail it to the wrong spot for good, so an old one is not used at all
+        const camera = f.map_camera || autoCamera;
+        const live = readVacuum(hass, camera, f.vacuum_map ?? b.settings.vacuum_map ?? null);
         const seenAt = camera ? Date.parse(hass.states[camera]?.last_updated ?? "") : Number.NaN;
         const fresh = !Number.isFinite(seenAt) || Date.now() - seenAt < 2 * 60 * 1000;
-        const own = entity?.startsWith("vacuum.") && live && !liveTaken && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
-        if (own) liveTaken = true;
+        const own = entity?.startsWith("vacuum.") && live && (!!f.map_camera || !liveTaken) && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
+        if (own && !f.map_camera) liveTaken = true;
         // when it stopped cleaning: its pad fades ten minutes later, so a finished clean does not lie on the
         // floor all day — the timeline is where the day stays
         const stoppedAt = entity ? Date.parse(hass.states[entity]?.last_changed ?? "") : Number.NaN;
@@ -2971,7 +2979,7 @@ export class NfView3d extends LitElement {
     const hass = this.hass;
     if (!hass || this._travel || Date.now() - this.curvesAt < 600_000) return;
     this.curvesAt = Date.now();
-    const balance = (h: HomeAssistant) => energySummary(h, b, findConsumers(h, b), deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
+    const balance = (h: HomeAssistant) => energySummary(h, b, withoutFedCars(b, findConsumers(h, b)), deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
     const ids = statesRead(hass, balance);
     const to = Date.now();
     const from = to - 24 * 3600_000;
@@ -2983,7 +2991,7 @@ export class NfView3d extends LitElement {
       .catch(() => (this.dayCurves = null));
   }
 
-  private syncLhCards(v: NextFloorViewer, b: Building, pic: EnergyPicture, cars: ReturnType<NfView3d["liveCars"]>, media: MediaNow[]): void {
+  private syncLhCards(v: NextFloorViewer, b: Building, pic: EnergyPicture, cars: ReturnType<NfView3d["liveCars"]>, media: MediaNow[], seen: Building = b): void {
     const cards: LiveCard[] = [];
     const s = pic.summary;
     const hasEnergy = s.solar !== null || s.grid !== null || s.battery !== null || s.consumption !== null;
@@ -3000,8 +3008,8 @@ export class NfView3d extends LitElement {
     }
     if (this.liveCardsOn && !this.dimmed && !this.roomId) {
       for (const c of cars) cards.push({ kind: "car", at: c.at, spot: c.spot, name: c.name, car: c.car });
-      for (const p of this.livePrinters(b)) cards.push({ kind: "printer", at: p.at, name: p.name, printer: p.printer });
-      for (const p of this.liveHeatPumps(b)) cards.push({ kind: "heatpump", at: p.at, name: p.name, pump: p.pump });
+      for (const p of this.livePrinters(seen)) cards.push({ kind: "printer", at: p.at, name: p.name, printer: p.printer });
+      for (const p of this.liveHeatPumps(seen)) cards.push({ kind: "heatpump", at: p.at, name: p.name, pump: p.pump });
       for (const m of media) cards.push({ kind: "media", at: { ...m.at, y: m.at.y + 0.5 }, media: m });
     }
     if (JSON.stringify(cards) !== JSON.stringify(this._liveCards)) this._liveCards = cards;

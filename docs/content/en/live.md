@@ -31,6 +31,8 @@ What plays, in the app's colour, plus an ambilight glow behind the TV.
 
 A card hovers over every playing speaker or TV with cover and controls. Sound rings in the app's colour grow with the volume. *Sound rings (%)* on a speaker scales them from 0 (off) to 100 (full size). The rings stay inside the room the speaker stands in. Multiroom groups are joined by a thread.
 
+A running extractor and an air conditioner show moving air: faint streaks into the vent of an *Exhaust fan (ceiling)* (utility pack) while its entity is on (a `fan` by its speed, or a `switch` or `light`), and streaks from a split indoor unit: blue when cooling, orange when heating, white for fan only, by its fan mode. Pack authors mark such items with `air` ([packs](packs.md)). In the tablet level there are fewer streaks, and the wall tablet at night shows none.
+
 ## Car
 
 A card over the parking spot shows the charge ring, range, charging power, plug, inside temperature and buttons for lock, climate and charging.
@@ -43,7 +45,7 @@ A card over the parking spot shows the charge ring, range, charging power, plug,
 
 A `robot_vacuum` on the plan used to drive lanes that the view invented inside the room it reports. When the robot's integration puts its map on a camera (`vacuum_position`, `charger`, `path`, as NarwalIntegration's map card does), NextFloor shows the truth instead: the robot stands where it says it is, facing where it faces, and the floor keeps the pad it has really driven. The dock is drawn where the robot reports it.
 
-The camera is found by itself: any `camera` whose attributes carry `vacuum_position` will do, so nothing has to be chosen. What the view cannot know is how the robot's grid lies on your plan, because the robot counts in its own cells and the plan counts in metres.
+The camera is found by itself: any `camera` whose attributes carry `vacuum_position` will do, so nothing has to be chosen. What the view cannot know is how the robot's grid lies on your plan, because the robot counts in its own cells and the plan counts in metres. If the map sits on another device, or two robots each have their own, pick the camera on the robot's device form (*Map camera*); left empty, the automatic lookup stays as it is. Each robot keeps its own calibration; a robot without one uses the plan's.
 
 ### Calibrate
 
