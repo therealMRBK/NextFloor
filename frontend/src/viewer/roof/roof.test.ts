@@ -175,3 +175,18 @@ test("a chimney stands on the roof near the ridge and rises above it, in every s
     assert.ok(topOf(part.solid) > topOf(before.solid), `${shape} rises above the ridge`);
   }
 });
+
+test("a roof colour repaints the top faces only, and no colour leaves the roof as it was (#317)", () => {
+  const top = new Color(ROOF_TOP);
+  const count = (buf: GeoBuffer, c: Color) => buf.c.filter((_, i) => i % 3 === 0 && buf.c[i] === c.r && buf.c[i + 1] === c.g && buf.c[i + 2] === c.b).length;
+  const sections = house({ type: "custom", pitch: 35, overhang: 0.4, sections: [section(), section({ id: "t", shape: "flat", x0: 10, x1: 14 })] });
+  for (const b of [house({ type: "gable", pitch: 35, overhang: 0.4 }), house({ type: "flat", pitch: 35, overhang: 0.4 }), sections]) {
+    const [plain] = buildRoof(b);
+    const [painted] = buildRoof(b, new Map(), "#8a3b2a");
+    assert.deepEqual(buildRoof(b, new Map(), null)[0].solid.c, plain.solid.c);
+    assert.ok(count(plain.solid, top) > 0);
+    assert.equal(count(painted.solid, top), 0);
+    assert.equal(count(painted.solid, new Color("#8a3b2a")), count(plain.solid, top));
+    assert.equal(painted.solid.c.length, plain.solid.c.length);
+  }
+});

@@ -1061,6 +1061,7 @@ export class NextFloorViewer {
         for (const m of [(o as Mesh).material ?? []].flat()) m.needsUpdate = true;
       });
     }
+    if (this.building?.settings.roof_color) this.buildRoofMesh();
     this.aimMeshSun();
     this.sunShadow?.markDirty();
     if (this.theme === "real") loadRealTextures(() => this.invalidate());
@@ -2134,7 +2135,7 @@ export class NextFloorViewer {
       this.scene.remove(this.roof.group);
       this.roof = null;
     }
-    const geos = this.building ? buildRoof(this.building, this.roofWindows) : [];
+    const geos = this.building ? buildRoof(this.building, this.roofWindows, this.theme === "real" ? this.building.settings.roof_color : null) : [];
     if (!geos.length) return;
     const group = new Group();
     const solid = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide }), this.themeUniform);

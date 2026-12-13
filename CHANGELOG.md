@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Roof colour in the realistic look** (thanks @tichris0, #317): *Settings → Roof colour (realistic look)* sets the colour of the roof. Left empty, the roof looks exactly as before; the other looks are unchanged. Chimneys, solar modules and roof windows keep their own colours.
+
 ## [0.39.1] - 2026-12-10
 
 ### Fixed

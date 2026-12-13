@@ -104,6 +104,7 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
         ? selectField(host, t("roof_ridge"), s.roof.ridge === "short" ? "short" : "long", [["long", t("roof_ridge_long")], ["short", t("roof_ridge_short")]], (ridge) => setRoof({ ridge: ridge === "short" ? "short" : null }), { wide: true })
         : nothing}
       ${gable ? numberField(host, t("roof_pitch"), s.roof.pitch, (v) => setRoof({ pitch: clamp(v, 5, 60) }), 1, 5) : nothing}
+      ${s.roof.type !== "none" ? colorField(host, t("roof_color"), s.roof_color, "#8a3b2a", (v) => set({ roof_color: v })) : nothing}
       ${s.roof.type !== "none" ? numberField(host, t("roof_overhang"), s.roof.overhang, (v) => setRoof({ overhang: clamp(v, 0, 2) }), 0.05, 0) : nothing}
       ${host.hass ? entityField(host, t("weather_entity"), s.weather_entity ?? null, weatherEntity(host.hass, null), entityOptions(host.hass, (id) => id.startsWith("weather.")), (v) => set({ weather_entity: v })) : nothing}
       ${checkField(host, t("weather_animations"), s.weather_animations !== false, (on) => set({ weather_animations: on }), { title: t("weather_animations_hint") })}

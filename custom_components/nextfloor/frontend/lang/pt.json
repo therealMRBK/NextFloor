@@ -38,6 +38,7 @@
   "floor_gloss_matte": "Fosco",
   "floor_gloss_glossy": "Brilhante",
   "door_color": "Cor das portas interiores (aspeto realista)",
+  "roof_color": "Cor do telhado (aspeto realista)",
   "shutter_box": "Caixa do estore",
   "shutter_box_all": "Caixas dos estores da casa",
   "shutter_box_house": "Como na casa",

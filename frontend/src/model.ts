@@ -846,6 +846,8 @@ export interface BuildingSettings {
   wall_paint_inside?: string | null;
   /** Colour of the room doors and their frames in the realistic look ("#rrggbb"; null = the look's own) (#264). */
   door_color?: string | null;
+  /** Colour of the roof in the realistic look ("#rrggbb"; null = the look's own grey) (#317). */
+  roof_color?: string | null;
   /** Where the boxes of outside blinds sit when an opening does not say (null = outside) (#262). */
   shutter_box?: Opening["shutter_box"];
   /** Material of the walls in realistic / natural looks: outside, and inside where a room has no material of its own. */
