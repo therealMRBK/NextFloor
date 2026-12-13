@@ -1513,6 +1513,8 @@
   "spray_reach": "Portata dell'acqua (m)",
   "spray_hint": "Finché la valvola è aperta o l'interruttore acceso, l'irrigatore spruzza acqua ad archi intorno a sé.",
   "furn_robot_room": "Stanza attuale (sensore)",
+  "furn_robot_camera": "Camera della mappa (facoltativo)",
+  "furn_robot_camera_hint": "Se la mappa del robot è su un altro dispositivo, scegli qui la camera (o il tracker) con vacuum_position. In automatico NextFloor la cerca da sé. Con due robot, ognuno ha la sua camera.",
   "robot_hint": "Mentre il robot pulisce in Home Assistant, percorre corsie in 3D nella stanza che segnala (un sensore «stanza attuale», confrontato con il nome della stanza o dell'area), altrimenti nella stanza della sua base. Il percorso è simulato: di solito Home Assistant non conosce la posizione esatta. Torna alla base quando rientra.",
   "furn_lamp_pendant": "Lampada a sospensione",
   "furn_ceiling_fan": "Ventilatore da soffitto",

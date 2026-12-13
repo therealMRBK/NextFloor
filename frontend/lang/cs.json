@@ -1513,6 +1513,8 @@
   "spray_reach": "Dosah vody (m)",
   "spray_hint": "Dokud je ventil otevřený nebo vypínač zapnutý, rozstřikovač stříká vodu v obloucích kolem sebe.",
   "furn_robot_room": "Aktuální místnost (snímač)",
+  "furn_robot_camera": "Kamera s mapou (volitelné)",
+  "furn_robot_camera_hint": "Pokud je mapa robota na jiném zařízení, vyberte zde kameru (nebo tracker) s vacuum_position. Automaticky ji NextFloor hledá sám. Se dvěma roboty má každý vlastní kameru.",
   "robot_hint": "Když robot uklízí v Home Assistant, jezdí v 3D v pásech po místnosti, kterou hlásí (snímač „aktuální místnost“, porovnávaný s názvem místnosti nebo oblasti), jinak po místnosti své stanice. Trasa je simulována – Home Assistant obvykle nezná přesnou polohu. Po dokončení se vrací do stanice.",
   "furn_lamp_pendant": "Závěsná lampa",
   "furn_ceiling_fan": "Stropní ventilátor",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entity, hassOf } from "../entities/fixtures.ts";
-import { calibrationFrom, calibrationFromRooms, gridMapper, gridPlaces, gridRooms, gridTurn, mapCamera, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, gridMapper, gridPlaces, gridRooms, gridTurn, mapCamera, mapCameraFor, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
 
 /** Two decimals, so a test can compare pairs without float noise. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -254,4 +254,12 @@ test("a tracker with the robot's map coordinates in millimetres is a position so
   const moved = readVacuum(hassOf([entity("device_tracker.roomba", "kitchen", { map_x_mm: 5000, map_y_mm: 2400 })]), "device_tracker.roomba", cal)!;
   assert.deepEqual(pair2([moved.pose!.x, moved.pose!.z]), [5, 2.4]);
   assert.deepEqual(gridPlaces(hass, "device_tracker.roomba").at, [5000, 2000]);
+});
+
+test("a camera picked on the robot beats the automatic lookup, empty keeps it (#311)", () => {
+  const hass = hassOf([entity("camera.map", "idle", { vacuum_position: { x: 1, y: 2, a: 0 } }), entity("camera.other", "streaming", { vacuum_position: { x: 5, y: 6, a: 0 } })]);
+  assert.equal(mapCameraFor(hass, null), "camera.map");
+  assert.equal(mapCameraFor(hass, ""), "camera.map");
+  assert.equal(mapCameraFor(hass, "camera.other"), "camera.other");
+  assert.deepEqual(readVacuum(hass, mapCameraFor(hass, "camera.other"), null)?.pose?.x, 5);
 });

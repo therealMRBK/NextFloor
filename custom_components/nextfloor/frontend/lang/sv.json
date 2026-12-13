@@ -1651,6 +1651,8 @@
   "spray_reach": "Vattnets räckvidd (m)",
   "spray_hint": "Så länge ventilen är öppen eller brytaren på kastar spridaren vatten i bågar runt sig.",
   "furn_robot_room": "Aktuellt rum (sensor)",
+  "furn_robot_camera": "Kartkamera (valfritt)",
+  "furn_robot_camera_hint": "Om robotens karta ligger på en annan enhet, välj kameran (eller trackern) med vacuum_position här. Automatiskt letar NextFloor själv. Med två robotar får varje sin egen kamera.",
   "robot_hint": "Medan roboten städar i Home Assistant kör den banor i 3D genom rummet den rapporterar (en sensor ”aktuellt rum”, matchad mot rums- eller områdesnamn), annars genom rummet med dess docka. Spåret är simulerat – Home Assistant vet oftast inte den exakta positionen. Den kör tillbaka till dockan när den återvänder.",
   "furn_lamp_pendant": "Pendellampa",
   "furn_ceiling_fan": "Takfläkt",

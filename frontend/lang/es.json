@@ -1513,6 +1513,8 @@
   "spray_reach": "Alcance del agua (m)",
   "spray_hint": "Mientras la válvula esté abierta o el interruptor encendido, el aspersor lanza agua en arcos a su alrededor.",
   "furn_robot_room": "Estancia actual (sensor)",
+  "furn_robot_camera": "Cámara del mapa (opcional)",
+  "furn_robot_camera_hint": "Si el mapa del robot está en otro dispositivo, elige aquí la cámara (o el tracker) con vacuum_position. En automático NextFloor la busca. Con dos robots, cada uno tiene su cámara.",
   "robot_hint": "Mientras el robot limpia en Home Assistant, recorre carriles en 3D por la estancia que indica (un sensor de «estancia actual», comparado por nombre de estancia o área); si no, por la estancia de su base. El recorrido es simulado: Home Assistant normalmente no conoce la posición exacta. Vuelve a la base cuando regresa.",
   "furn_lamp_pendant": "Lámpara colgante",
   "furn_ceiling_fan": "Ventilador de techo",

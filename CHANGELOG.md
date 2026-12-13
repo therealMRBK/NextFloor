@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Pick the robot's map camera yourself** (#311): a robot vacuum's device form has a new optional *Map camera* field. Use it when the robot's map sits on a camera (or tracker) of another device, or when two robots each have their own camera. Left empty, NextFloor finds the camera by itself exactly as before.
+
 ## [0.39.2] - 2026-12-13
 
 ### Added

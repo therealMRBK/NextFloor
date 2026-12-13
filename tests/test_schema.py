@@ -104,6 +104,12 @@ def test_furniture_screen_sources() -> None:
         FURNITURE_SCHEMA({**item, "screen_sources": ["binary_sensor.a"] * 5})
 
 
+def test_furniture_robot_map_camera() -> None:
+    item = {"id": "f", "type": "robot_vacuum", "x": 1, "z": 1, "rotation": 0, "w": 1, "d": 1, "h": 1, "variant": None}
+    assert FURNITURE_SCHEMA(item)["map_camera"] is None
+    assert FURNITURE_SCHEMA({**item, "map_camera": "camera.map"})["map_camera"] == "camera.map"
+
+
 def test_furniture_tap_action() -> None:
     item = {"id": "f1", "type": "table", "x": 1, "z": 1, "rotation": 0, "w": 0.5, "d": 0.5, "h": 0.8, "variant": None}
     assert FURNITURE_SCHEMA(item)["tap"] is None

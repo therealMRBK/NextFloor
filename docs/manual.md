@@ -128,7 +128,7 @@ Built in and free; they only need the devices you already have.
 
 ### Robot vacuum on the plan
 
-The camera is found by itself — any `camera` whose attributes carry `vacuum_position` will do, so nothing has to be chosen. What the view cannot know is how the robot's grid lies on your plan: the robot counts in its own cells, the plan counts in metres.
+The camera is found by itself — any `camera` whose attributes carry `vacuum_position` will do, so nothing has to be chosen. What the view cannot know is how the robot's grid lies on your plan: the robot counts in its own cells, the plan counts in metres. If the map sits on another device, or two robots each have their own, pick the camera on the robot's device form (*Map camera*); left empty, the automatic lookup stays as it is. The calibration is still one per plan.
 
 To tie the two together, select the robot's dock in the plan and press *Calibrate from where the robot is now*: let the robot drive at least 1.5 m away, then tap it where it stands on the plan. The dock is the anchor — the plan knows where it stands, the camera knows where it and the robot lie in the robot's grid — so one tap is enough, and everything else (the pose, the trail, the dock) follows.
 

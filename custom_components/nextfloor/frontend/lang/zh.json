@@ -922,6 +922,8 @@
  "furn_robot_vacuum": "扫地机器人",
  "furn_entity_vacuum": "扫地机器人",
  "furn_robot_room": "当前房间（传感器）",
+ "furn_robot_camera": "地图摄像头（可选）",
+ "furn_robot_camera_hint": "如果扫地机的地图在另一个设备上，请在此选择带有 vacuum_position 的摄像头（或追踪器）。自动时由 NextFloor 自行查找。有两台机器人时，各自使用自己的摄像头。",
  "robot_hint": "机器人在 Home Assistant 中清扫时，会在 3D 中于其报告的房间内（“当前房间”传感器，按房间或区域名称匹配）按路线行驶，否则在其底座所在房间内行驶。下方标定过机器人自己的地图后，会显示它真正走过的轨迹；没标定时路线是编的。返回时它会开回基站。",
  "robot_cal_none": "还没标定——没有把机器人的网格绑到平面图上，路线只能继续是编的。",
  "robot_cal_done": "已标定：地图一格 = {m} m。",

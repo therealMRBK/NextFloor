@@ -74,6 +74,9 @@ export function mapCamera(hass: HomeAssistant): string | null {
   return null;
 }
 
+/** The map camera of one robot: the one picked on its device, else the automatic lookup. */
+export const mapCameraFor = (hass: HomeAssistant, picked?: string | null): string | null => (picked ? picked : mapCamera(hass));
+
 /** Whether a value is one grid point: `[x, y]`, or `{x, y}` as the robot writes its own position. */
 const isPoint = (v: unknown): boolean => (Array.isArray(v) ? typeof v[0] === "number" : !!v && typeof v === "object");
 

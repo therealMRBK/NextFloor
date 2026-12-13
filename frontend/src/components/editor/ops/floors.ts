@@ -97,6 +97,7 @@ const AUTO_LINKS = ["entity", "power", "fan_entity", "room_sensor"] as const;
 /** Links that are simply empty while null. */
 const PLAIN_LINKS = [
   "door_left",
+  "map_camera",
   "door_right",
   "soc",
   "charge",

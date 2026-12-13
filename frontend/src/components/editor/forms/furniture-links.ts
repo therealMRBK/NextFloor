@@ -13,7 +13,7 @@ import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
 import { onLookFields } from "../on-look-fields.ts";
 import { lightEffectSource } from "../../../light-effects.ts";
-import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCamera, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCameraFor, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
 
 /** What the forms of a piece of furniture make the editor do. */
 export interface FurnitureLinkActions {
@@ -82,8 +82,8 @@ const linkBlock = (...rows: (TemplateResult | typeof nothing)[]): TemplateResult
  * render a frame, so asking for the picture is what makes the position current; the wait is for that frame to
  * arrive, and short enough not to be noticed when it does not change anything.
  */
-async function currentPlaces(host: EditorHost): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
-  const camera = host.hass ? mapCamera(host.hass) : null;
+async function currentPlaces(host: EditorHost, picked?: string | null): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
+  const camera = host.hass ? mapCameraFor(host.hass, picked) : null;
   if (!host.hass || !camera) return { at: null, dock: null };
   const stamp = () => {
     const attributes = host.hass?.states[camera]?.attributes ?? {};
@@ -116,7 +116,7 @@ function nudgeRow(host: EditorHost, cal: VacuumCalibration): TemplateResult {
 function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
   const t = host.t;
   const cal = host.doc.settings.vacuum_map ?? null;
-  const places = host.hass ? gridPlaces(host.hass, mapCamera(host.hass)) : { at: null, dock: null };
+  const places = host.hass ? gridPlaces(host.hass, mapCameraFor(host.hass, item.map_camera)) : { at: null, dock: null };
   const cells = cal ? Math.hypot(cal.gb[0] - cal.ga[0], cal.gb[1] - cal.ga[1]) : 0;
   const metres = cal && cells > 0 ? Math.hypot(cal.b[0] - cal.a[0], cal.b[1] - cal.a[1]) / cells : 0;
   const pick = () => {
@@ -124,7 +124,7 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     // robot stands still, which is what the hint asks of it
     host.pickPoint((point) => {
       if (!point) return;
-      void currentPlaces(host).then((fresh) => {
+      void currentPlaces(host, item.map_camera).then((fresh) => {
         if (!fresh.at || !fresh.dock) return;
         const dock: Place = { plan: [item.x, item.z], grid: fresh.dock };
         const res = calibrationFrom(dock, { plan: point, grid: fresh.at }, cal?.mirror ?? false);
@@ -133,7 +133,7 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     });
   };
   // the robot's named rooms against the rooms of the floor it stands on: no driving, no tapping (#109)
-  const camera = host.hass ? mapCamera(host.hass) : null;
+  const camera = host.hass ? mapCameraFor(host.hass, item.map_camera) : null;
   const robotRooms = host.hass ? gridRooms(host.hass, camera) : [];
   const floor = host.doc.floors.find((f) => f.furniture.some((f2) => f2.id === item.id));
   const fromRooms = () => {
@@ -361,6 +361,9 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       : nothing}
     ${item.type === "robot_vacuum"
       ? linkBlock(entityField(host, t("furn_robot_room"), item.room_sensor ?? null, robotRoomSensor(hass, furnitureEntities(hass, host.doc.floors).get(item.id)?.entity ?? null, null), kindOptions(isNumeric), (v) => actions.update({ room_sensor: v })))
+      : nothing}
+    ${item.type === "robot_vacuum"
+      ? linkBlock(entityField(host, t("furn_robot_camera"), item.map_camera ?? null, mapCameraFor(hass, null), kindOptions((id) => id.startsWith("camera.") || id.startsWith("device_tracker.")), (v) => actions.update({ map_camera: v === "none" ? null : v })), hint(t("furn_robot_camera_hint"), "nf-wide"))
       : nothing}
     ${item.type === "robot_vacuum" && hasLink ? robotMapBlock(host, item) : nothing}
     ${item.type === "fridge_smart"
