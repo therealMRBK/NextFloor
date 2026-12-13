@@ -20,7 +20,7 @@ import type { PlacementInfo } from "../plugins/api.ts";
 import { onPluginsChanged, pluginTap } from "../plugins/registry.ts";
 import { alertColor, alertSources, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert, type AlertSources } from "../alerts.ts";
 import { iconPath, iconSvg, mdiIcon } from "../icons.ts";
-import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
+import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, carConsumers, nearestWallbox, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
 import { mapCredit, mapShown } from "../map-geo.ts";
 import { type CustomButton, type EntityRef } from "../model.ts";
 
@@ -1143,15 +1143,18 @@ export class NfView3d extends LitElement {
     // the advanced energy mode also needs the automatically found sensors of the sub-meters
     const livePic = energyPicture(hass, b, counted, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined);
     const liveCars = this.liveCars(hass, seen);
+    const carOwn = carConsumers(b, counted);
     // a charging car draws its power from the nearest wallbox (or the house) into the car
     for (const c of liveCars) {
       if (!c.car.home || (!c.car.charging && !c.car.plugged)) continue;
-      const near = b.floors.flatMap((f) => f.furniture.filter((m) => m.type === "wallbox").map((m) => ({ floorId: f.id, x: m.x, z: m.z, y: 1 })))
-        .sort((p, q) => Math.hypot(p.x - c.at.x, p.z - c.at.z) - Math.hypot(q.x - c.at.x, q.z - c.at.z))[0];
+      const box = nearestWallbox(b, c.at);
+      const near = box ? { floorId: box.floorId, x: box.x, z: box.z, y: 1 } : undefined;
       // a wallbox close to the car: its charging cable hangs down to the car, plugged in or charging
-      const cable = near && near.floorId === c.at.floorId && Math.hypot(near.x - c.at.x, near.z - c.at.z) < 9;
+      const cable = !!box?.cable;
       const from = near ?? houseHub(b);
       if (!from || (!c.car.charging && !cable)) continue;
+      // without a cable the car's own house arc already draws its flow: no second one on top (#316)
+      if (!cable && carOwn.has(c.spot)) continue;
       livePic.arcs.push({
         key: `car:${c.spot}`,
         from,
@@ -2935,7 +2938,7 @@ export class NfView3d extends LitElement {
     const hass = this.hass;
     if (!hass || this._travel || Date.now() - this.curvesAt < 600_000) return;
     this.curvesAt = Date.now();
-    const balance = (h: HomeAssistant) => energySummary(h, b, findConsumers(h, b), deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
+    const balance = (h: HomeAssistant) => energySummary(h, b, withoutFedCars(b, findConsumers(h, b)), deviceSensors(b, (f) => this.furnitureLinks?.get(f.id)?.power ?? null));
     const ids = statesRead(hass, balance);
     const to = Date.now();
     const from = to - 24 * 3600_000;

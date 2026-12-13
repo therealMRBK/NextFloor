@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { energyPicture } from "./live/energy-flow.ts";
 import { canHangOff, withoutFedCars, deviceMeter, deviceSensors, subMeterLabel, energySummary, findConsumers, meterParent, meterPosition, powerSensorFor, proposeEnergySensors, readPower, subMeterIds, suggestGridSpot } from "./energy.ts";
 import { emptyBuilding, newFloor, type Building, type Furniture } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
@@ -319,18 +320,38 @@ test("a charging battery lowers the house's consumption, a discharging one raise
   assert.equal(energySummary(reversed, b, []).consumption, 649);
 });
 
-test("a car in a spot next to a live wallbox gets no arc of its own from its charging sensor (#316)", () => {
-  const wallbox = piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" });
-  const spot = piece("parking", { id: "sp", x: 3, z: 1, entity: "device_tracker.car", car: { tracker: "device_tracker.car" } });
-  const b = house(wallbox, spot);
-  const consumers = [
-    { id: "sensor.wallbox_power", powerEntity: "sensor.wallbox_power", floorId: "g", x: 2, z: 1, power: 7000, wallbox: true },
-    { id: "device_tracker.car", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 },
-  ];
-  assert.deepEqual(withoutFedCars(b, consumers).map((c) => c.id), ["sensor.wallbox_power"]);
+const power = (id: string, w: string) => sensor(id, w, { device_class: "power", unit_of_measurement: "W" });
+const wbConsumer = (id: string, x: number, w = 7000) => ({ id, powerEntity: id, floorId: "g", x, z: 1, power: w, wallbox: true });
+
+test("a car next to a live wallbox is drawn and counted once, not a second time from its charging sensor (#316)", () => {
+  const b = house(piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" }), piece("parking", { id: "sp", x: 3, z: 1, entity: "device_tracker.car", car: { tracker: "device_tracker.car" } }));
+  const hass = hassOf([power("sensor.wallbox_power", "7000"), power("sensor.car_charging_power", "7000")]);
+  const consumers = [wbConsumer("sensor.wallbox_power", 2), { id: "device_tracker.car", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 }];
+  assert.equal(energySummary(hass, b, consumers).consumption, 14000, "before: counted twice");
+  const counted = withoutFedCars(b, consumers);
+  assert.deepEqual(counted.map((c) => c.id), ["sensor.wallbox_power"]);
+  assert.deepEqual(energyPicture(hass, b, counted).arcs.filter((a) => a.key.startsWith("use:")).map((a) => a.key), ["use:sensor.wallbox_power"]);
+  assert.equal(energySummary(hass, b, counted).consumption, 7000);
   // no live wallbox (no power sensor): the car keeps its own consumer
   assert.equal(withoutFedCars(b, consumers.slice(1)).length, 1);
   // a wallbox far from the spot does not feed it
-  const far = house(piece("parking", { id: "sp", x: 30, z: 1, entity: "device_tracker.car" }));
+  const far = house(piece("wallbox", { id: "wb", x: 2, z: 1 }), piece("parking", { id: "sp", x: 30, z: 1, entity: "device_tracker.car" }));
   assert.equal(withoutFedCars(far, consumers).length, 2);
+});
+
+test("with several wallboxes only the nearest one (the cable's) decides whether the car is fed", () => {
+  const spot = piece("parking", { id: "sp", x: 3, z: 1, entity: "device_tracker.car" });
+  const car = { id: "device_tracker.car", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 };
+  // nearest wallbox has no sensor, a live one stands further away: the cable comes from the silent one, the car keeps its arc
+  const b = house(piece("wallbox", { id: "near", x: 3.5, z: 1 }), piece("wallbox", { id: "live", x: 8, z: 1, power: "sensor.wb2" }), spot);
+  assert.equal(withoutFedCars(b, [wbConsumer("sensor.wb2", 8), car]).length, 2);
+  // the nearest one is live: the car goes
+  const c = house(piece("wallbox", { id: "near", x: 3.5, z: 1, power: "sensor.wb1" }), piece("wallbox", { id: "far", x: 8, z: 1 }), spot);
+  assert.deepEqual(withoutFedCars(c, [wbConsumer("sensor.wb1", 3.5), car]).map((x) => x.id), ["sensor.wb1"]);
+});
+
+test("a spot linked by a power sensor only (no presence entity) is not counted next to a live wallbox either", () => {
+  const b = house(piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" }), piece("parking", { id: "sp", x: 3, z: 1, car: { tracker: "device_tracker.car" }, power: "sensor.car_charging_power" }));
+  const spotOnly = { id: "sensor.car_charging_power", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 };
+  assert.deepEqual(withoutFedCars(b, [wbConsumer("sensor.wallbox_power", 2), spotOnly]).map((c) => c.id), ["sensor.wallbox_power"]);
 });

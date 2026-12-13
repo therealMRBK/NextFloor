@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **One energy arc to the car, not two** (#316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car); the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
+- **One energy arc to the car, not two** (#316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and without a consumption or grid sensor the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car), using the wallbox the cable comes from; the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
 
 ## [0.39.1] - 2026-12-10
 
