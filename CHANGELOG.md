@@ -13,6 +13,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Raffstore slats turn and sit on the facade** (thanks @MadMonkey87, #325): the slats of a venetian blind outside now follow the cover's tilt position as it changes (before, they kept the angle of the moment the plan was opened), and hang close to the facade instead of floating a hand's width in front of it. Roller shutters keep their place; venetian blinds inside the room also follow the tilt now.
+- **Unequal leaves in the plan** (thanks @savek-cc, #271, #301, D#215): the 2D plan and the printed plan now draw a double door's two leaves where they meet (*Where the leaves meet*), the main leaf at the hinge side as in the 3D view, for example a 1.00 m leaf beside a narrow fixed one. They used to show two equal halves. In the 2D plan, the post of a two-sash window now stands where its sashes meet, too, instead of in the middle.
 
 ## [0.39.2] - 2026-12-13
 
