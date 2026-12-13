@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { box } from "../../../entities/fixtures.ts";
+import { wallAxisLine } from "./items.ts";
 import { snapToPlan } from "./snapping.ts";
 
 const options = (extra = {}) => ({ rooms: [box("a", 0, 0, 4, 3)], grid: 0.1, reach: 0.2, ...extra });
@@ -61,4 +62,31 @@ test("lines run on only when asked, and not from the walls at the corner being d
   assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ extend: false })).point, [5.1, 1]);
   assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ skip: { roomId: "a", index: 2 } })).point, [5.1, 1]);
   assert.deepEqual(snapToPlan([5.06, 1.03], slanted({ skip: { roomId: "a", index: 0 } })).point, [5.015, 0.985], "other corners of the same room keep their lines");
+});
+
+// #252: a free wall's end is a corner too: its height (z) and its x line up a new wall, though no room corner is there
+const wall = (id: string, a: [number, number], b: [number, number]) => ({ id, a, b });
+const upper = wall("up", [0, 0], [0, 3]);
+
+test("a free wall's free end gives the line through it to line up with (#252)", () => {
+  const snapped = snapToPlan([-1.04, 3.08], { rooms: [], walls: [upper], grid: 0.1, reach: 0.2 });
+  assert.deepEqual(snapped.point, [-1, 3]);
+  assert.deepEqual(snapped.guides, { z: 3 });
+});
+
+test("near the end itself it lands on it, and a dragged wall's own ends are skipped (#252)", () => {
+  assert.deepEqual(snapToPlan([0.05, 3.05], { rooms: [], walls: [upper], grid: 0.1, reach: 0.2 }).guides, { point: [0, 3] });
+  assert.deepEqual(snapToPlan([0.04, 3.08], { rooms: [], walls: [upper], skipWall: { id: "up", end: "b" }, grid: 0.1, reach: 0.2 }).guides, { x: 0 });
+});
+
+test("dragging one end of a wall still lines up with its own fixed end (#252)", () => {
+  const dragged = wall("w", [0, 0], [3, 0]);
+  const snapped = snapToPlan([3, 0.04], { rooms: [], walls: [dragged], skipWall: { id: "w", end: "b" }, grid: 0.1, reach: 0.2 });
+  assert.deepEqual(snapped.guides, { z: 0 });
+});
+
+test("a wall drawn by its face is snapped to along the line the user sees, not its middle (#252)", () => {
+  const face = { id: "f", a: [1.12, 0] as [number, number], b: [1.12, 3] as [number, number], thickness: 0.24, axis: "left" as const };
+  const [a, b] = wallAxisLine(face, 0.12);
+  assert.deepEqual(snapToPlan([1, 3.03], { rooms: [], walls: [{ id: "f", a, b }], grid: 0.1, reach: 0.2 }).point, [1, 3]);
 });

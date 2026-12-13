@@ -394,11 +394,12 @@ export const editorStyles = css`
   .nf-dim {
     fill: var(--nf-accent);
     font: 600 11.5px var(--nf-font);
+    font-weight: var(--nf-dim-weight, 600);
     text-anchor: middle;
     font-variant-numeric: tabular-nums;
     paint-order: stroke;
     stroke: var(--nf-bg);
-    stroke-width: 3px;
+    stroke-width: var(--nf-dim-stroke, 3px);
   }
   .nf-vertex circle:not(.nf-hit) {
     fill: var(--nf-bg);
@@ -454,10 +455,11 @@ export const editorStyles = css`
   }
   .nf-dim {
     font: 600 10px var(--nf-font);
+    font-weight: var(--nf-dim-weight, 600);
     fill: var(--nf-text);
     paint-order: stroke;
     stroke: rgba(10, 16, 32, 0.85);
-    stroke-width: 3px;
+    stroke-width: var(--nf-dim-stroke, 3px);
   }
   .nf-note rect {
     fill: #ffe58a;
