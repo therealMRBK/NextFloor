@@ -2717,6 +2717,7 @@
  "wall_paint_room": "Color de les parets a l’interior (aquesta habitació)",
  "floor_color": "To del terra (aspecte realista)",
  "door_color": "Color de les portes interiors (aspecte realista)",
+ "roof_color": "Color de la teulada (aspecte realista)",
  "shutter_box": "Calaix de la persiana",
  "shutter_box_all": "Calaixos de persiana de la casa",
  "shutter_box_house": "Com a la casa",

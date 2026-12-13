@@ -1057,11 +1057,11 @@ export class NextFloorViewer {
   private lookChanged(): void {
     if ((this.theme === "real") !== this.realCompiled) {
       this.realCompiled = !this.realCompiled;
+      if (this.building?.settings.roof_color) this.buildRoofMesh();
       this.scene.traverse((o) => {
         for (const m of [(o as Mesh).material ?? []].flat()) m.needsUpdate = true;
       });
     }
-    if (this.building?.settings.roof_color) this.buildRoofMesh();
     this.aimMeshSun();
     this.sunShadow?.markDirty();
     if (this.theme === "real") loadRealTextures(() => this.invalidate());
@@ -2135,10 +2135,13 @@ export class NextFloorViewer {
       this.scene.remove(this.roof.group);
       this.roof = null;
     }
-    const geos = this.building ? buildRoof(this.building, this.roofWindows, this.theme === "real" ? this.building.settings.roof_color : null) : [];
+    const color = this.theme === "real" ? this.building?.settings.roof_color : null;
+    const geos = this.building ? buildRoof(this.building, this.roofWindows, color) : [];
     if (!geos.length) return;
     const group = new Group();
-    const solid = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide }), this.themeUniform);
+    // a painted roof (#317) is drawn as it is: the look's colour map would turn blue-leaning colours (slate, anthracite) grey
+    const solid = new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide });
+    if (!color) themed(solid, this.themeUniform);
     const lines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.own), depthWrite: false }), this.themeUniform, true);
     // canopies: faint see-through panels that do not hide what is below
     const glass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false }), this.themeUniform, false, true);
