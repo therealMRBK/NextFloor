@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Lighter dimension labels through your theme** (thanks @TobyLE-HA, #318): the length labels in the plan editor can now be made thinner or less outlined from a Home Assistant theme with the variables `--nf-dim-weight` (default `600`) and `--nf-dim-stroke` (default `3px`). Nothing changes unless you set them; see the drawing guide.
+
 ### Fixed
 
 - **One energy arc to the car, not two** (#316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and without a consumption or grid sensor the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car), using the wallbox the cable comes from; the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
