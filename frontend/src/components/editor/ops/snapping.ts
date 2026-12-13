@@ -1,7 +1,7 @@
 // Where a point drawn in the plan lands: on a corner of another room, on another room's wall (so walls can meet in a T), or on the
 // grid, lined up with other corners along each axis. Drawing can also land on where a slanting wall would run on (#252).
 
-import type { Room, Vec2 } from "../../../model.ts";
+import type { FreeWall, Room, Vec2 } from "../../../model.ts";
 import type { Guides } from "../canvas/draft.ts";
 
 const thousandths = (v: number) => Math.round(v * 1000) / 1000;
@@ -12,6 +12,10 @@ export interface SnapOptions {
   grid: number;
   /** How close a point must be to something to snap to it, in metres. */
   reach: number;
+  /** Free-standing walls: their ends are corners to snap and line up with too (#252). */
+  walls?: readonly Pick<FreeWall, "id" | "a" | "b">[];
+  /** The end of a free wall being dragged: that end is not something to snap to (its other end is). */
+  skipWall?: { id: string; end: "a" | "b" };
   /** A room (or one corner of it) that is being moved and so is not something to snap to. */
   skip?: { roomId: string; index?: number };
   /** Also snap to where the slanting walls would run on, and where those lines cross (drawing and dragging corners, #252). */
@@ -138,7 +142,10 @@ function onRunOn(corners: readonly Vec2[], p: Vec2, o: SnapOptions): Snapped | n
 }
 
 export function snapToPlan(p: Vec2, o: SnapOptions): Snapped {
-  const corners = o.rooms.flatMap((room) => room.points.filter((_, i) => !(o.skip && room.id === o.skip.roomId && (o.skip.index === undefined || o.skip.index === i))));
+  const corners = [
+    ...o.rooms.flatMap((room) => room.points.filter((_, i) => !(o.skip && room.id === o.skip.roomId && (o.skip.index === undefined || o.skip.index === i)))),
+    ...(o.walls ?? []).flatMap((w) => [w.a, w.b].filter((_, i) => !(o.skipWall && w.id === o.skipWall.id && o.skipWall.end === (i ? "b" : "a")))),
+  ];
   const corner = nearestCorner(corners, p, o.reach);
   if (corner) return { point: [corner[0], corner[1]], guides: { point: corner } };
   const wall = nearestOnWall(o.rooms, p, o);

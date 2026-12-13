@@ -8,6 +8,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **One energy arc to the car, not two** (#316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and without a consumption or grid sensor the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car), using the wallbox the cable comes from; the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
 
+- **Guide lines from the ends of walls** (thanks @FasteryXD, #252): every point you place in the editor (walls, rectangles, roofs, outdoor areas, routes, measuring) now snaps to the ends of free-standing walls, and the horizontal and vertical line through such an end shows as a guide, so a new wall can line up with the height or position of another wall's end. Before, only room corners did that. Walls drawn by their face use the line you see. Alt still switches it off.
+
 ## [0.39.1] - 2026-12-10
 
 ### Fixed
