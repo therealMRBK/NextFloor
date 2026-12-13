@@ -76,6 +76,17 @@ Das Schloss *Grundriss* verhindert, dass Räume, Wände, Öffnungen und Außenfl
 - *Ansicht als Start der Etage / des Raums* merkt sich die aktuelle 3D-Kamera.
 - **Rechtsklick** (oder langes Tippen) auf eine Stelle heftet eine [Notiz](plan-tools.md#notizen) an.
 
+## Dünnere Maßangaben
+
+Die Längenangaben im Editor sind fett mit einer dünnen Kontur. Ein Home-Assistant-Theme kann beides mit zwei Variablen ändern (Standard: `600` und `3px`, ohne Eintrag bleibt alles wie bisher):
+
+```yaml
+# in deinem Theme
+nextfloor-dim-example:
+  nf-dim-weight: "400"
+  nf-dim-stroke: "1px"
+```
+
 ## Weiter
 
 [Einrichten →](furnish.md)

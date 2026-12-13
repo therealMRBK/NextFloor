@@ -270,6 +270,60 @@ export function findConsumers(hass: HomeAssistant, building: Building): Consumer
   return consumers;
 }
 
+/** The same place on a floor, as the energy flow compares positions (to 0.1 m). */
+const spotKey = (floorId: string, x: number, z: number) => `${floorId}:${x.toFixed(1)}:${z.toFixed(1)}`;
+
+/** How far a wallbox's charging cable reaches to a car (m). */
+const CABLE_REACH = 9;
+
+/**
+ * The wallbox a parked car charges from: the nearest one (any floor, as the cable is drawn), and whether its cable reaches
+ * the car (same floor, within reach). Without a wallbox: null.
+ */
+export function nearestWallbox(building: Building, at: { floorId: string; x: number; z: number }): { floorId: string; x: number; z: number; cable: boolean } | null {
+  const all = building.floors.flatMap((f) => f.furniture.filter((m) => m.type === "wallbox").map((m) => ({ floorId: f.id, x: m.x, z: m.z })));
+  const near = all.sort((p, q) => Math.hypot(p.x - at.x, p.z - at.z) - Math.hypot(q.x - at.x, q.z - at.z))[0];
+  return near ? { ...near, cable: near.floorId === at.floorId && Math.hypot(near.x - at.x, near.z - at.z) < CABLE_REACH } : null;
+}
+
+/**
+ * The consumers that stand for a parked car: the spot's car entity (or the placed one), or the power sensor linked to the spot
+ * itself (it sits at the spot's position), by parking spot id. A wallbox's own consumer is never one.
+ */
+export function carConsumers(building: Building, consumers: Consumer[]): Map<string, Consumer[]> {
+  const wallboxes = new Set(building.floors.flatMap((f) => f.furniture.filter((m) => m.type === "wallbox").map((m) => spotKey(f.id, m.x, m.z))));
+  const out = new Map<string, Consumer[]>();
+  for (const f of building.floors)
+    for (const spot of f.furniture) {
+      if (spot.type !== "parking") continue;
+      const ids = [spot.entity, spot.car?.device, spot.car?.tracker].filter((id): id is string => !!id && id !== "none");
+      const at = spotKey(f.id, spot.x, spot.z);
+      const mine = consumers.filter((c) => !c.wallbox && !wallboxes.has(spotKey(c.floorId, c.x, c.z)) && (ids.includes(c.id) || spotKey(c.floorId, c.x, c.z) === at));
+      if (mine.length) out.set(spot.id, mine);
+    }
+  return out;
+}
+
+/**
+ * The consumers without the cars a live wallbox already feeds: a parking spot's car (or a placed car entity) often has a
+ * charging-power sensor of its own, and the wallbox in front of it reports the same current. The house then feeds the wallbox
+ * once; the car keeps its card and its wallbox-to-car cable, only its own house arc and its share of the totals go (#316).
+ * "Fed" means the wallbox the cable comes from (the nearest, in reach) reports power itself; a wallbox at 0 W still counts as live.
+ */
+export function withoutFedCars(building: Building, consumers: Consumer[]): Consumer[] {
+  const live = new Set(consumers.filter((c) => c.wallbox || building.floors.some((f) => f.id === c.floorId && f.furniture.some((m) => m.type === "wallbox" && spotKey(f.id, m.x, m.z) === spotKey(c.floorId, c.x, c.z)))).map((c) => spotKey(c.floorId, c.x, c.z)));
+  if (!live.size) return consumers;
+  const drop = new Set<Consumer>();
+  for (const f of building.floors)
+    for (const spot of f.furniture) {
+      if (spot.type !== "parking") continue;
+      const box = nearestWallbox(building, { floorId: f.id, x: spot.x, z: spot.z });
+      if (!box?.cable || !live.has(spotKey(box.floorId, box.x, box.z))) continue;
+      for (const c of carConsumers(building, consumers).get(spot.id) ?? []) drop.add(c);
+    }
+  return consumers.filter((c) => !drop.has(c));
+}
+
 const total = (values: (number | null)[]): number | null => {
   const numbers = values.filter((v): v is number => v !== null);
   return numbers.length ? numbers.reduce((sum, v) => sum + v, 0) : null;

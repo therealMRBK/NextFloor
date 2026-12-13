@@ -80,7 +80,8 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     floor: themed(solid(), look, false, false, "floor"),
     pattern: patternMaterial(textures.pattern),
     wall: themed(foldable(solid(), "solid"), look, false, false, "wall"),
-    glassWall: foldable(solid({ transparent: true, depthWrite: false }), "glass"),
+    // in the realistic look the glass walls are the walls themselves, with the outside / inside colours and materials (#308)
+    glassWall: themed(foldable(solid({ transparent: true, depthWrite: false }), "glass"), look, false, false, "wall", true),
     // the result is the floor colour times the vertex colour: white leaves the floor as it is
     shadow: deepenedShadow(solid({ blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }), look),
     lines: themed(foldable(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(theme, own), depthWrite: false })), look, true),

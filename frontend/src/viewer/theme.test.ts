@@ -130,3 +130,12 @@ test("the shadow and realistic code is compiled only while the realistic look is
   for (const code of ["texture(uNfShadowMap", "texture(uNfSkyMap", "vec3 nfReal(", "nfReal(nfRaw"]) assert.ok(gated(real.frag, code), code);
   assert.ok(plain.frag.includes("float nfSunShadow(vec3 p, vec3 n) { return 1.0; }"));
 });
+
+test("a green floor colour (a heat map's low end, #310) keeps the room's floor material in the realistic look", () => {
+  const source = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+  themed(new MeshBasicMaterial(), { value: 4 }, false, false, "floor").onBeforeCompile(source as never, undefined as never);
+  const shader = source.fragmentShader;
+  const floorBranch = shader.slice(shader.indexOf("} else if (kind == 0) {"), shader.indexOf("// the floor's gloss (#298)"));
+  assert.ok(floorBranch.includes("fm == 6"), "found the floor branch");
+  assert.ok(!floorBranch.includes("uTexGrass") && !floorBranch.includes("nfGrass"), "floors never pick the grass");
+});

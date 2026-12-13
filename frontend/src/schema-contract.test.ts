@@ -30,6 +30,8 @@ function plans() {
   if (ground.furniture[1]) Object.assign(ground.furniture[1], { tap: { action: "toggle" }, double_tap: { action: "service", target: "scene.turn_on", data: { entity_id: "scene.film" } }, hold: { action: "none" } });
   // a placed device's pin in its own colour and animation while on (#229)
   if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker", light_kelvin: 6000 });
+  // a robot vacuum with its own map camera and calibration (#311)
+  ground.furniture.push({ id: "robot-own-map", type: "robot_vacuum", x: 2, z: 2, rotation: 0, w: 0.36, d: 0.36, h: 0.1, variant: null, map_camera: "camera.robot_map", vacuum_map: { a: [1, 1], ga: [0, 0], b: [3, 1], gb: [100, 0], mirror: false } } as (typeof ground.furniture)[number]);
   // a sit/stand desk whose height follows an entity (#214)
   ground.furniture.push({ id: "desk-live", type: "desk", x: 1, z: 1, rotation: 0, w: 1.4, d: 0.7, h: 0.75, variant: null, height_entity: "sensor.desk_height" } as (typeof ground.furniture)[number]);
   ground.walls = [...(ground.walls ?? []), { ...newFreeWall(...wallOnSide([20, 1], [24, 1], 0.3, "left")), id: "wall_face_a", thickness: 0.3, axis: "left" }, { ...newFreeWall(...wallOnSide([20, 1], [20, 4], 0.12, "right")), id: "wall_face_b", axis: "right" }];
@@ -52,6 +54,7 @@ function plans() {
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";
+  base.settings.roof_color = "#8a3b2a";
   const door = ground.openings.find((o) => o.type === "door");
   if (door) door.color = "#7a5c3e";
   base.settings.own_look = { dark: "#3b2a1e", light: "#c9b79c", lines: "#f0c080", background: "#17120e", glass: "#88bbdd" };

@@ -86,6 +86,7 @@
     }
    ],
    "door_color": "#ffffff",
+   "roof_color": "#8a3b2a",
    "own_look": {
     "dark": "#3b2a1e",
     "light": "#c9b79c",
@@ -1455,6 +1456,37 @@
       "variant": null,
       "entity": "light.flur",
       "power": null
+     },
+     {
+      "id": "robot-own-map",
+      "type": "robot_vacuum",
+      "x": 2,
+      "z": 2,
+      "rotation": 0,
+      "w": 0.36,
+      "d": 0.36,
+      "h": 0.1,
+      "variant": null,
+      "map_camera": "camera.robot_map",
+      "vacuum_map": {
+       "a": [
+        1,
+        1
+       ],
+       "ga": [
+        0,
+        0
+       ],
+       "b": [
+        3,
+        1
+       ],
+       "gb": [
+        100,
+        0
+       ],
+       "mirror": false
+      }
      },
      {
       "id": "desk-live",

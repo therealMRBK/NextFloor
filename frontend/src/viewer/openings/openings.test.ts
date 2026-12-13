@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glazingBars, leafSplit, newFloor, type Opening } from "../../model.ts";
+import { glazingBars, leafMeet, leafSplit, newFloor, type Opening } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
 import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "../openings.ts";
 import { slidingPanes } from "./windows.ts";
@@ -362,6 +362,15 @@ test("a venetian blind can hang inside the room: its slats lie on the room side,
   assert.ok(meanZ("inside") > 0, "the roller blind inside stays where it was");
 });
 
+test("a Raffstore's slats turn with the tilt and hang close to the facade (#325)", () => {
+  const zs = (slats: number) => positions(build({ blind: "venetian" }, { cover: 0.7, slats }).blinds).filter((_, i) => i % 3 === 2);
+  const spread = (slats: number) => Math.max(...zs(slats)) - Math.min(...zs(slats));
+  assert.ok(spread(1) > spread(0) + 0.05, "level slats are deeper than shut ones");
+  // the room lies on the positive side of the wall along z = 0, so the outside is negative: level slats start within 2 cm of the face of the wall
+  const wallOut = -infosFor({ blind: "venetian" })[0].faceOut;
+  assert.ok(wallOut - Math.max(...zs(1)) < 0.02, "the slats do not float away from the facade");
+});
+
 test("a door colour paints the frame and leaf of a room door, not its handles, a window or a front door (#264)", () => {
   const rooms = [room, { ...room, id: "b", points: [[6, 0], [10, 0], [10, 5], [6, 5]] as [number, number][] }];
   const base = { room_id: "a", width: 0.9, type: "door", sill: 0, height: 2, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null };
@@ -416,6 +425,10 @@ test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
   assert.equal(leafSplit({}), 0.5);
   assert.equal(leafSplit({ split: 0.6 }), 0.6);
   assert.equal(leafSplit({ split: 0.05 }), 0.2);
+  // where two leaves meet along the span, from its start: the main leaf hangs at the hinge side
+  assert.equal(leafMeet(2, true, {}), 1);
+  assert.equal(+leafMeet(1.5, true, { split: 0.6 }).toFixed(6), 0.9);
+  assert.equal(+leafMeet(1.5, false, { split: 0.6 }).toFixed(6), 0.6);
   // windows: each bar adds a pane of glass per sash and frame pieces; the old look stays as it was
   const win = { leaves: 2 as const };
   assert.equal(triangles(build({ ...win, rows: 1, transom: null, split: null }).glass), triangles(build(win).glass));
