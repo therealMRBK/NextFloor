@@ -8,6 +8,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Metal-clad chimney** (thanks @savek-cc, #302, D#215): a roof chimney can now have the shape *Metal-clad*, a rectangular chimney head in silver-grey metal sheet with a thin cover plate and a short flue pipe, as on many houses. Width, depth and height are set like a brick chimney's. Older versions of NextFloor reject a plan that has this shape.
 - **Pick the robot's map camera yourself** (#311): a robot vacuum's device form has a new optional *Map camera* field. Use it when the robot's map sits on a camera (or tracker) of another device, or when two robots each have their own camera. Each robot keeps its own calibration. Left empty, NextFloor finds the camera by itself exactly as before (and skips cameras picked on other robots). Robot headings also read the `angle` key.
+- **Underfloor heating with several circuits** (thanks @savek-cc, #300, D#215): a large room with one thermostat per heating circuit names all of them in the room form (*… and another heating circuit* below the first). Its floor glows warm while any of them heats, and the room panel lists every circuit, the icon lit on those that heat. A room with one circuit is stored as before, and an older NextFloor still shows the first circuit.
 
 ### Fixed
 
