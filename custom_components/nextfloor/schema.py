@@ -342,6 +342,21 @@ _PIN_OFFSET = vol.Any(
     vol.Schema({vol.Optional(k): vol.All(vol.Coerce(float), vol.Range(min=-5, max=5)) for k in ("x", "y", "z")}),
 )
 
+# two places, each known in the plan (metres) and in a robot's map grid, tie the grid to the plan
+_GRID_POINT = vol.All([vol.All(vol.Coerce(float), vol.Range(min=-100000, max=100000))], vol.Length(min=2, max=2))
+VACUUM_MAP_SCHEMA = vol.Schema(
+    {
+        vol.Required("a"): _GRID_POINT,
+        vol.Required("ga"): _GRID_POINT,
+        vol.Required("b"): _GRID_POINT,
+        vol.Required("gb"): _GRID_POINT,
+        # the robot's grid runs the other way round than the plan does (its y grows along plan -z)
+        vol.Optional("mirror", default=False): bool,
+    },
+    extra=vol.PREVENT_EXTRA,
+)
+
+
 FURNITURE_SCHEMA = vol.Schema(
     {
         vol.Required("id"): _ID,
@@ -403,6 +418,10 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("status", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # robot vacuum: sensor naming the room it cleans right now (None = automatic)
         vol.Optional("room_sensor", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        # robot vacuum: its map camera (None = found automatically)
+        vol.Optional("map_camera", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        # robot vacuum: its own map calibration (None = the plan's settings.vacuum_map)
+        vol.Optional("vacuum_map", default=None): vol.Any(None, VACUUM_MAP_SCHEMA),
         # ask before switching the linked entity
         vol.Optional("confirm", default=False): bool,
         # lights: the room panel shows only the switch
@@ -866,21 +885,8 @@ FLOOR_SCHEMA = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
-# two places, each known in the plan (metres) and in a robot's map grid, tie the grid to the plan
 _COORD = vol.All(vol.Coerce(float), vol.Range(min=-100000, max=100000))
 _POINT = vol.All([_COORD], vol.Length(min=2, max=2))
-VACUUM_MAP_SCHEMA = vol.Schema(
-    {
-        vol.Required("a"): _POINT,
-        vol.Required("ga"): _POINT,
-        vol.Required("b"): _POINT,
-        vol.Required("gb"): _POINT,
-        # the robot's grid runs the other way round than the plan does (its y grows along plan -z)
-        vol.Optional("mirror", default=False): bool,
-    },
-    extra=vol.PREVENT_EXTRA,
-)
-
 # a real map under the plan (tiles loaded by the browser): where the plan's anchor point lies on Earth
 MAP_SCHEMA = vol.Schema(
     {
