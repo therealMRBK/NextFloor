@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Guide lines from the ends of walls** (thanks @FasteryXD, #252): when you draw or drag a wall or a corner, the horizontal and vertical line through the end of any free-standing wall now shows as a guide and the point snaps onto it, so a new wall can line up with the height or position of another wall's end. Before, only room corners did that. Alt still switches it off.
+
 ## [0.39.1] - 2026-12-10
 
 ### Fixed
