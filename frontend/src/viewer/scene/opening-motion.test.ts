@@ -60,3 +60,12 @@ test("the second blind of a split window counts and moves on its own (#106)", ()
   assert.equal(stepOpening({ ...rightDown, cover2: 0.999 }, rightDown, 0.5).state.cover2, 1);
   assert.equal("cover2" in stepOpening({ ...closed, cover: 0 }, { ...closed, cover: 0 }, 0.5).state, false);
 });
+
+test("a Raffstore's slat angle follows the cover's tilt, also when the blind itself stands still (#325)", () => {
+  const venetian = { ...closed, cover: 0.8, slats: 0 };
+  assert.equal(atTarget(venetian, { ...venetian, slats: 1 }), false);
+  assert.equal(stepOpening(venetian, { ...venetian, slats: 1 }, 1).state.slats, 1);
+  const eased = stepOpening(venetian, { ...venetian, slats: 1 }, 0.25);
+  assert.ok(eased.moving && eased.state.slats! > 0 && eased.state.slats! < 1);
+  assert.equal(stepOpening(venetian, { ...closed, cover: 0.8 }, 0.5).state.slats, undefined, "a cover without tilt drops the angle");
+});
