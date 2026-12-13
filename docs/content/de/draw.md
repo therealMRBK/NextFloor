@@ -30,7 +30,7 @@ Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu 
 > [!TIP]
 > **＋ Bereich im Raum** nimmt Home-Assistant-Bereiche dazu, die Teil des Raums sind, aber keine eigenen Wände haben, etwa eine Leseecke oder eine Küchenzeile. Ihre Geräte gehören dann zum Raum.
 
-*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht.
+*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht. Hat der Raum mehrere Heizkreise, nennst du unter *… und noch ein Heizkreis* den Thermostat jedes Kreises; der Boden glüht, solange einer davon heizt.
 
 ## Wände
 

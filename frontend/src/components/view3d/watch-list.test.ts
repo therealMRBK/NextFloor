@@ -51,3 +51,11 @@ test("a robot's position tracker is watched, so every coordinate change redraws 
   // without a robot in the plan nothing of the sort is watched
   assert.equal(watchedEntities({ ...base, hass: tracker }).includes("device_tracker.roomba"), false);
 });
+
+test("every heating circuit of a room's floor heating is watched", () => {
+  const b = building();
+  Object.assign(b.floors[0].rooms[0], { floor_heating: "climate.living_a", floor_heating_more: ["climate.living_b", "none", "climate.living_c"] });
+  const ids = watchedEntities(inputs({ building: b }));
+  for (const id of ["climate.living_a", "climate.living_b", "climate.living_c"]) assert.ok(ids.includes(id), id);
+  assert.equal(ids.includes("none"), false);
+});

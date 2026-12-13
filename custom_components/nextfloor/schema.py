@@ -71,8 +71,12 @@ ROOM_SCHEMA = vol.Schema(
             ],
             vol.Length(max=20),
         ),
-        # underfloor heating: the entity whose heating makes the floor glow
+        # underfloor heating: the entity whose heating makes the floor glow, and the further heating circuits of a
+        # larger room (it glows while any of them heats); a list of its own, so floor_heating stays one entity
         vol.Optional("floor_heating"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        vol.Optional("floor_heating_more"): vol.Any(
+            None, vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=12))
+        ),
         vol.Required("points"): vol.All([_POINT], vol.Length(min=3, max=MAX_POINTS)),
         vol.Required("floor_material"): vol.All(str, vol.Length(max=32)),
         # tone of the floor material in the realistic look (None = the material's own, #263)
