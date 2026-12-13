@@ -290,6 +290,8 @@ export interface Furniture extends LightEffectConfig {
   room_sensor?: EntityRef;
   /** Robot vacuum: the map camera (or tracker) of this robot; null = found automatically (#311). */
   map_camera?: string | null;
+  /** Robot vacuum: its own map calibration; null = the plan's `settings.vacuum_map` (#311). */
+  vacuum_map?: VacuumCalibration | null;
   /** Ask before switching the linked entity. */
   confirm?: boolean;
   /** Its marker in 3D: automatic (null), always shown, shown without watts, or hidden. */

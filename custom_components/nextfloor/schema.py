@@ -405,6 +405,8 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("room_sensor", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # robot vacuum: its map camera (None = found automatically)
         vol.Optional("map_camera", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        # robot vacuum: its own map calibration (None = the plan's settings.vacuum_map)
+        vol.Optional("vacuum_map", default=None): vol.Any(None, VACUUM_MAP_SCHEMA),
         # ask before switching the linked entity
         vol.Optional("confirm", default=False): bool,
         # lights: the room panel shows only the switch

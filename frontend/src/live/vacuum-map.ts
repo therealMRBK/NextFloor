@@ -63,19 +63,19 @@ function positionOf(attributes: Record<string, unknown> | undefined): [number, n
  * The entity whose attributes describe a robot map: it reports where the robot is or where it docks, so it can
  * be found without being configured.
  */
-export function mapCamera(hass: HomeAssistant): string | null {
+export function mapCamera(hass: HomeAssistant, skip: readonly string[] = []): string | null {
   for (const [id, st] of Object.entries(hass.states)) {
-    if (!id.startsWith("camera.")) continue;
+    if (!id.startsWith("camera.") || skip.includes(id)) continue;
     // where the robot is, or where it docks: either says this camera carries a robot's map
     if (positionOf(st.attributes) ?? dockOf(st.attributes)) return id;
   }
   // no map camera: a tracker with the robot's coordinates (Roomba+) is a position source on its own
-  for (const [id, st] of Object.entries(hass.states)) if (id.startsWith("device_tracker.") && positionOf(st.attributes)) return id;
+  for (const [id, st] of Object.entries(hass.states)) if (id.startsWith("device_tracker.") && !skip.includes(id) && positionOf(st.attributes)) return id;
   return null;
 }
 
-/** The map camera of one robot: the one picked on its device, else the automatic lookup. */
-export const mapCameraFor = (hass: HomeAssistant, picked?: string | null): string | null => (picked ? picked : mapCamera(hass));
+/** The map camera of one robot: the one picked on its device, else the automatic lookup (which leaves out cameras picked on any robot, `taken`). */
+export const mapCameraFor = (hass: HomeAssistant, picked?: string | null, taken: readonly string[] = []): string | null => (picked ? picked : mapCamera(hass, taken));
 
 /** Whether a value is one grid point: `[x, y]`, or `{x, y}` as the robot writes its own position. */
 const isPoint = (v: unknown): boolean => (Array.isArray(v) ? typeof v[0] === "number" : !!v && typeof v === "object");
@@ -130,13 +130,13 @@ export function readVacuum(hass: HomeAssistant, camera: string | null, cal: Vacu
   // a mirrored map turns the other way, so a facing reads the other way too
   const facingSign = cal?.mirror === true ? -1 : 1;
 
-  const position = attributes.vacuum_position as { a?: unknown } | undefined;
+  const position = attributes.vacuum_position as { a?: unknown; angle?: unknown } | undefined;
   const at = positionOf(attributes);
   const pose = at
     ? (() => {
         const [x, z] = toPlan(at);
         // the robot reports its facing in degrees, 0 = +x and 90 = +y; a heading of 0 faces +z here
-        const facing = num(position?.a) * facingSign;
+        const facing = num(position?.a ?? position?.angle) * facingSign;
         if (!Number.isFinite(facing)) return { x, z, heading: 0 };
         const angle = (facing * Math.PI) / 180 + turn;
         return { x, z, heading: Math.atan2(Math.cos(angle), Math.sin(angle)) };

@@ -108,6 +108,9 @@ def test_furniture_robot_map_camera() -> None:
     item = {"id": "f", "type": "robot_vacuum", "x": 1, "z": 1, "rotation": 0, "w": 1, "d": 1, "h": 1, "variant": None}
     assert FURNITURE_SCHEMA(item)["map_camera"] is None
     assert FURNITURE_SCHEMA({**item, "map_camera": "camera.map"})["map_camera"] == "camera.map"
+    assert FURNITURE_SCHEMA(item)["vacuum_map"] is None
+    cal = {"a": [1, 1], "ga": [0, 0], "b": [3, 1], "gb": [100, 0]}
+    assert FURNITURE_SCHEMA({**item, "vacuum_map": cal})["vacuum_map"]["gb"] == [100, 0]
 
 
 def test_furniture_tap_action() -> None:
