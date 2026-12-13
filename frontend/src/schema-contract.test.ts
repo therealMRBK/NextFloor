@@ -8,6 +8,7 @@ import { newFenceLine, newFreeWall, wallOnSide } from "./components/editor/ops/i
 import { applyWallJoins, wallJoins } from "./geometry/wall-joins.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
+import { floorHeatingFields } from "./live/floor-heating.ts";
 import { normalizeBuilding, type Building, type RoofSection } from "./model.ts";
 import { proposeDormer, roofSectionsFromRooms } from "./roof-sections.ts";
 
@@ -21,6 +22,8 @@ function plans() {
   const rooms = base.floors[0].rooms;
   if (rooms[0]) rooms[0].floor_offset = 0.305;
   if (rooms[1]) rooms[1].floor_offset = -0.2;
+  // underfloor heating with one thermostat per heating circuit
+  if (rooms[0]) Object.assign(rooms[0], floorHeatingFields(["climate.floor_a", "climate.floor_b", "valve.floor_c"]));
   // what 0.31.2 writes: walls drawn by a face and joined (#125), a gate moved by a relay (#134), the own look's glass (D#82),
   // reversed solar sensors, a pipe that branches off another (D#118)
   const ground = base.floors[0];

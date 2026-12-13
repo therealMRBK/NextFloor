@@ -86,6 +86,11 @@ export interface Room {
   floor_offset?: number | null;
   /** Underfloor heating: the thermostat, valve or switch of the room's floor heating; its floor glows warm while it heats. */
   floor_heating?: string | null;
+  /**
+   * Further heating circuits of the room's floor heating (a large room with one thermostat per circuit); the floor glows while any of
+   * them or `floor_heating` heats. A field of its own, so `floor_heating` stays one entity and older versions keep reading it.
+   */
+  floor_heating_more?: string[] | null;
   /** Announcements: the room's speaker (null = automatic, "none" = the room never speaks). */
   announce_speaker?: string | null;
   /** Announcements to several rooms leave this room out from `from` to `to` ("HH:MM", may run over midnight). */
