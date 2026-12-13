@@ -155,7 +155,7 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     } else alert(t(res.reason === "rooms" ? "robot_cal_rooms_none" : "robot_cal_rooms_bad", { n: res.matched.length }));
   };
   return linkBlock(
-    hint(places.at && places.dock ? (cal ? t("robot_cal_done", { m: metres.toFixed(2) }) : t("robot_cal_none")) : t(places.at ? "robot_cal_nodock" : "robot_cal_need"), "nf-wide"),
+    hint(cal ? t("robot_cal_done", { m: metres.toFixed(2) }) : places.at && places.dock ? t("robot_cal_none") : t(places.at ? "robot_cal_nodock" : "robot_cal_need"), "nf-wide"),
     robotRooms.length >= 2
       ? html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !floor} @click=${fromRooms}>${t("robot_cal_rooms", { n: robotRooms.length })}</button>`
       : nothing,
