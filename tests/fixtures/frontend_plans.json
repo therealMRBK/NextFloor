@@ -86,6 +86,7 @@
     }
    ],
    "door_color": "#ffffff",
+   "roof_color": "#8a3b2a",
    "own_look": {
     "dark": "#3b2a1e",
     "light": "#c9b79c",

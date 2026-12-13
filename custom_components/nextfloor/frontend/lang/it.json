@@ -38,6 +38,7 @@
   "floor_gloss_matte": "Opaco",
   "floor_gloss_glossy": "Lucido",
   "door_color": "Colore delle porte interne (aspetto realistico)",
+  "roof_color": "Colore del tetto (aspetto realistico)",
   "shutter_box": "Cassonetto della tapparella",
   "shutter_box_all": "Cassonetti delle tapparelle della casa",
   "shutter_box_house": "Come per la casa",

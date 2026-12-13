@@ -38,6 +38,7 @@
   "floor_gloss_matte": "Mate",
   "floor_gloss_glossy": "Brillante",
   "door_color": "Color de las puertas interiores (aspecto realista)",
+  "roof_color": "Color del tejado (aspecto realista)",
   "shutter_box": "Cajón de la persiana",
   "shutter_box_all": "Cajones de persiana de la casa",
   "shutter_box_house": "Como en la casa",

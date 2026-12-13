@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Roof colour in the realistic look** (thanks @tichris0, #317): *Settings → Roof colour (realistic look)* sets the colour of the roof. Left empty, the roof looks exactly as before; the other looks are unchanged. Chimneys, solar modules and roof windows keep their own colours.
 - **Lighter dimension labels through your theme** (thanks @TobyLE-HA, #318): the length labels in the plan editor can now be made thinner or less outlined from a Home Assistant theme with the variables `--nf-dim-weight` (default `600`) and `--nf-dim-stroke` (default `3px`). Nothing changes unless you set them; see the drawing guide.
 
 ### Fixed
