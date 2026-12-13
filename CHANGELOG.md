@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **Raffstore slats turn and sit on the facade** (thanks @MadMonkey87, #325): the slats of a venetian blind outside now follow the cover's tilt position as it changes (before, they kept the angle of the moment the plan was opened), and hang close to the facade instead of floating a hand's width in front of it. Roller shutters and blinds inside are unchanged.
+- **Raffstore slats turn and sit on the facade** (thanks @MadMonkey87, #325): the slats of a venetian blind outside now follow the cover's tilt position as it changes (before, they kept the angle of the moment the plan was opened), and hang close to the facade instead of floating a hand's width in front of it. Roller shutters keep their place; venetian blinds inside the room also follow the tilt now.
 
 ## [0.39.2] - 2026-12-13
 
