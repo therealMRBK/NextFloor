@@ -76,6 +76,17 @@ The *Floor plan* lock stops rooms, walls, openings and outdoor areas from moving
 - *View as this floor's / room's start* remembers the current 3D camera for later.
 - **Right-click** (or long-press) a spot to pin a [note](plan-tools.md#notes).
 
+## Lighter dimension labels
+
+The length labels in the editor use a bold font with a thin outline. A Home Assistant theme can change both with two variables (defaults: `600` and `3px`, so nothing changes unless you set them):
+
+```yaml
+# in your theme
+nextfloor-dim-example:
+  nf-dim-weight: "400"
+  nf-dim-stroke: "1px"
+```
+
 ## Next
 
 [Furnish →](furnish.md)

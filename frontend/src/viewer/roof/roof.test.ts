@@ -175,3 +175,35 @@ test("a chimney stands on the roof near the ridge and rises above it, in every s
     assert.ok(topOf(part.solid) > topOf(before.solid), `${shape} rises above the ridge`);
   }
 });
+
+test("a roof colour repaints the top faces only, and no colour leaves the roof as it was (#317)", () => {
+  const top = new Color(ROOF_TOP);
+  const count = (buf: GeoBuffer, c: Color) => buf.c.filter((_, i) => i % 3 === 0 && buf.c[i] === c.r && buf.c[i + 1] === c.g && buf.c[i + 2] === c.b).length;
+  const sections = house({ type: "custom", pitch: 35, overhang: 0.4, sections: [section(), section({ id: "t", shape: "flat", x0: 10, x1: 14 })] });
+  for (const b of [house({ type: "gable", pitch: 35, overhang: 0.4 }), house({ type: "flat", pitch: 35, overhang: 0.4 }), sections]) {
+    const [plain] = buildRoof(b);
+    const [painted] = buildRoof(b, new Map(), "#8a3b2a");
+    assert.deepEqual(buildRoof(b, new Map(), null)[0].solid.c, plain.solid.c);
+    assert.ok(count(plain.solid, top) > 0);
+    assert.equal(count(painted.solid, top), 0);
+    assert.equal(count(painted.solid, new Color("#8a3b2a")), count(plain.solid, top));
+    assert.equal(painted.solid.c.length, plain.solid.c.length);
+  }
+});
+
+test("the roof colour also reaches a dormer section and a slope with an open roof window (#317)", () => {
+  const top = new Color(ROOF_TOP);
+  const painted = new Color("#37404a");
+  const n = (g: GeoBuffer, c: Color) => g.c.filter((_, i) => i % 3 === 0 && g.c[i] === c.r && g.c[i + 1] === c.g && g.c[i + 2] === c.b).length;
+  const dormer = section({ id: "dormer", x0: 4, x1: 6, z0: 0, z1: 2.5, axis: "z", eave_a: 4, eave_b: 4, base: 3.5, dormer: true, overhang: 0.15 });
+  const plain = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  const open = house({ type: "gable", pitch: 35, overhang: 0.4 });
+  open.settings.roof.windows = [{ id: "w", face: roofFaces(plain)[1].key, u: 2, v: 1, w: 2, h: 2, open: true }];
+  for (const b of [house({ type: "custom", pitch: 35, overhang: 0.4, sections: [section({ id: "main" }), dormer] }), open]) {
+    const before = buildRoof(b).reduce((sum, p) => sum + n(p.solid, top), 0);
+    const after = buildRoof(b, new Map(), "#37404a");
+    assert.ok(before > 0);
+    assert.equal(after.reduce((sum, p) => sum + n(p.solid, top), 0), 0);
+    assert.equal(after.reduce((sum, p) => sum + n(p.solid, painted), 0), before);
+  }
+});

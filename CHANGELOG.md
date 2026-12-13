@@ -4,6 +4,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.2] - 2026-12-13
+
+### Added
+
+- **Roof colour in the realistic look** (thanks @tichris0, #317): *Settings → Roof colour (realistic look)* sets the colour of the roof. Left empty, the roof looks exactly as before; the other looks are unchanged. Chimneys, solar modules and roof windows keep their own colours.
+- **Lighter dimension labels through your theme** (thanks @TobyLE-HA, #318): the length labels in the plan editor can now be made thinner or less outlined from a Home Assistant theme with the variables `--nf-dim-weight` (default `600`) and `--nf-dim-stroke` (default `3px`). Nothing changes unless you set them; see the drawing guide.
+
+### Fixed
+
+- **One energy arc to the car, not two** (thanks @MaxdeWinter, #316): when a wallbox has a live power sensor and a parking spot is linked to a car that reports its own charging power, the house was drawn feeding the wallbox and the car at once, and without a consumption or grid sensor the car's charging power also counted twice in the house total. The flow is now drawn once (house to wallbox, then the charging cable to the car), using the wallbox the cable comes from; the car keeps its charge level, doors and card. A car without a wallbox in front of it behaves as before.
+- **Guide lines from the ends of walls** (thanks @FasteryXD, #252): every point you place in the editor (walls, rectangles, roofs, outdoor areas, routes, measuring) now snaps to the ends of free-standing walls, and the horizontal and vertical line through such an end shows as a guide, so a new wall can line up with the height or position of another wall's end. Before, only room corners did that. Walls drawn by their face use the line you see. Alt still switches it off.
+
 ## [0.39.1] - 2026-12-10
 
 ### Fixed

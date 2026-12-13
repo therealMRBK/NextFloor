@@ -38,6 +38,7 @@
   "floor_gloss_matte": "Matt",
   "floor_gloss_glossy": "Blank",
   "door_color": "Färg på innerdörrar (realistiskt utseende)",
+  "roof_color": "Takets färg (realistiskt utseende)",
   "shutter_box": "Rullgardinslåda",
   "shutter_box_all": "Rullgardinslådor i huset",
   "shutter_box_house": "Som för huset",

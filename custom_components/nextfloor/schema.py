@@ -923,6 +923,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("wall_material_inside", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         # colour of the room doors and their frames in the realistic look (None = the look's own, #264)
         vol.Optional("door_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        # colour of the roof in the realistic look (None = the look's own, #317)
+        vol.Optional("roof_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         # where the boxes of outside blinds sit when an opening does not say (None = outside, #262)
         vol.Optional("shutter_box"): vol.Any(None, vol.In(["outside", "inside", "built_in"])),
         vol.Optional("weather_animations", default=True): bool,
