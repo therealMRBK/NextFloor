@@ -165,7 +165,8 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
       faceOut: roomOnLeft ? wall.right : wall.left,
       sill,
       top,
-      ...(follow ? { topAt: roofAt } : {}),
+      // where the roof dips under the sill the glass stays a 10 cm sliver instead of turning inside out
+      ...(follow ? { topAt: (u: number) => Math.max(sill + 0.1, roofAt(u)) } : {}),
       hingeAtStart: (o.hinge === "left") === startIsLeft,
       exterior: wall.exterior,
     };

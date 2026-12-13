@@ -506,3 +506,14 @@ test("a glass wall under a roof slope follows it with its top edge instead of st
   assert.ok(follow.high > 2.2 && follow.info.top > 2.3, "it is not capped to the lowest point of the roof or to the height of 2.4 m");
   assert.ok(follow.info.topAt!(0) < follow.info.topAt!(3));
 });
+
+test("a glass wall that follows a roof dropping below its sill keeps a sliver of glass instead of turning inside out (#183)", () => {
+  // the roof's underside runs from 0.8 m at the start of the wall to 1.4 m at its end; the sill is at 1.2 m
+  const roofUnder = (x: number) => 0.5 + 0.2 * x;
+  const full = { id: "o", room_id: "a", edge: 0, offset: 3, width: 3, type: "window", sill: 1.2, height: 1.2, style: "glass_wall", panes: 2, to_roof: true, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null } as Opening;
+  const geo = buildFloorGeometry({ ...newFloor("f", "F", 0), height: 3, rooms: [room], openings: [full] }, 0.3, 0.1, [], [], roofUnder);
+  const parts = buildOpeningParts(geo.openings, new Map([["o", CLOSED]]), 5);
+  const ys = positions(parts.glass).filter((_, i) => i % 3 === 1);
+  assert.ok(ys.length > 0);
+  assert.ok(Math.min(...ys) >= geo.openings[0].sill - 1e-6, `glass reaches below the sill: ${Math.min(...ys)} < ${geo.openings[0].sill}`);
+});
