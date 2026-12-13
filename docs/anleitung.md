@@ -172,7 +172,7 @@ Eingebaut und kostenlos; sie brauchen nur die Geräte, die du schon hast.
 
 ### Saugroboter im Plan
 
-Die Kamera findet sich selbst — jede `camera`, deren Attribute `vacuum_position` tragen, genügt; es muss nichts ausgewählt werden. Was die Ansicht nicht wissen kann, ist, wie das Raster des Roboters auf dem Plan liegt: Der Roboter zählt in eigenen Zellen, der Plan in Metern.
+Die Kamera findet sich selbst — jede `camera`, deren Attribute `vacuum_position` tragen, genügt; es muss nichts ausgewählt werden. Was die Ansicht nicht wissen kann, ist, wie das Raster des Roboters auf dem Plan liegt: Der Roboter zählt in eigenen Zellen, der Plan in Metern. Liegt die Karte an einem anderen Gerät, oder haben zwei Roboter je eine eigene, wählst du die Kamera im Formular des Roboters (*Karten-Kamera*); leer bleibt die automatische Suche, wie sie ist. Jeder Roboter behält seine eigene Kalibrierung; ohne eigene gilt die des Plans.
 
 Wähle im Plan die Station des Roboters und drücke *Von der jetzigen Position des Roboters kalibrieren*: Lass den Roboter mindestens 1,5 m wegfahren und tippe ihn dann im Plan an, wo er steht. Die Station ist der Anker — der Plan weiß, wo sie steht, die Kamera weiß, wo sie und der Roboter in ihrem Raster liegen —, also genügt ein Tipp, und alles Weitere (Position, Blickrichtung, Spur, Station) folgt.
 
