@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canHangOff, deviceMeter, deviceSensors, subMeterLabel, energySummary, findConsumers, meterParent, meterPosition, powerSensorFor, proposeEnergySensors, readPower, subMeterIds, suggestGridSpot } from "./energy.ts";
+import { canHangOff, withoutFedCars, deviceMeter, deviceSensors, subMeterLabel, energySummary, findConsumers, meterParent, meterPosition, powerSensorFor, proposeEnergySensors, readPower, subMeterIds, suggestGridSpot } from "./energy.ts";
 import { emptyBuilding, newFloor, type Building, type Furniture } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -317,4 +317,20 @@ test("a charging battery lowers the house's consumption, a discharging one raise
   assert.equal(energySummary(reversed, b, []).consumption, 709);
   b.energy.battery_invert = true;
   assert.equal(energySummary(reversed, b, []).consumption, 649);
+});
+
+test("a car in a spot next to a live wallbox gets no arc of its own from its charging sensor (#316)", () => {
+  const wallbox = piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" });
+  const spot = piece("parking", { id: "sp", x: 3, z: 1, entity: "device_tracker.car", car: { tracker: "device_tracker.car" } });
+  const b = house(wallbox, spot);
+  const consumers = [
+    { id: "sensor.wallbox_power", powerEntity: "sensor.wallbox_power", floorId: "g", x: 2, z: 1, power: 7000, wallbox: true },
+    { id: "device_tracker.car", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 },
+  ];
+  assert.deepEqual(withoutFedCars(b, consumers).map((c) => c.id), ["sensor.wallbox_power"]);
+  // no live wallbox (no power sensor): the car keeps its own consumer
+  assert.equal(withoutFedCars(b, consumers.slice(1)).length, 1);
+  // a wallbox far from the spot does not feed it
+  const far = house(piece("parking", { id: "sp", x: 30, z: 1, entity: "device_tracker.car" }));
+  assert.equal(withoutFedCars(far, consumers).length, 2);
 });

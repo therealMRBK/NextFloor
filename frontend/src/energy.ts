@@ -270,6 +270,26 @@ export function findConsumers(hass: HomeAssistant, building: Building): Consumer
   return consumers;
 }
 
+/**
+ * The consumers without the cars a live wallbox already feeds: a parking spot's car (or a placed car entity) often has a
+ * charging-power sensor of its own, and the wallbox in front of it reports the same current. The house then feeds the wallbox
+ * once; the car keeps its card and its wallbox-to-car cable, only its own house arc and its share of the totals go (#316).
+ */
+export function withoutFedCars(building: Building, consumers: Consumer[]): Consumer[] {
+  const wallboxes = building.floors.flatMap((f) => f.furniture.filter((m) => m.type === "wallbox").map((m) => ({ floorId: f.id, x: m.x, z: m.z })));
+  const live = consumers.filter((c) => c.wallbox || wallboxes.some((w) => w.floorId === c.floorId && w.x === c.x && w.z === c.z));
+  if (!live.length) return consumers;
+  const fed = new Set<string>();
+  for (const f of building.floors)
+    for (const spot of f.furniture) {
+      if (spot.type !== "parking") continue;
+      // the same reach as the charging cable drawn from the nearest wallbox to the car (view3d)
+      if (!live.some((w) => w.floorId === f.id && Math.hypot(w.x - spot.x, w.z - spot.z) < 9)) continue;
+      for (const id of [spot.entity, spot.car?.device, spot.car?.tracker]) if (id && id !== "none") fed.add(id);
+    }
+  return consumers.filter((c) => c.wallbox || !fed.has(c.id) || live.includes(c));
+}
+
 const total = (values: (number | null)[]): number | null => {
   const numbers = values.filter((v): v is number => v !== null);
   return numbers.length ? numbers.reduce((sum, v) => sum + v, 0) : null;
