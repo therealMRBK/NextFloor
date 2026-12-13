@@ -110,7 +110,8 @@ export function pushSolar(b: Building, parts: RoofGeometry[]): void {
 
 /**
  * Chimneys: upright from inside the roof to `h` above its upper side. Brick and wide ones get a cap and their black flues on
- * top, a round one a flue in its middle, a steel pipe a rain cap held a little above it.
+ * top, a round one a flue in its middle, a steel pipe a rain cap held a little above it, a metal-clad one a thin cover
+ * plate with a short flue pipe through it.
  */
 export function pushChimneys(b: Building, parts: RoofGeometry[]): void {
   const chimneys = b.settings.roof?.chimneys ?? [];
@@ -141,6 +142,18 @@ export function pushChimneys(b: Building, parts: RoofGeometry[]): void {
       const hat = circle(r * 1.9, 12);
       prism(hat, y1 + 0.1, y1 + 0.13, CHIMNEY_STEEL, CHIMNEY_STEEL_TOP);
       outline(hat, y1 + 0.13);
+      continue;
+    }
+    if (shape === "clad") {
+      // the shaft in metal sheet, a thin flat cover plate a little wider, and one short flue pipe through its middle
+      const body = rect(w / 2, d / 2);
+      prism(body, y0, y1, CHIMNEY_STEEL, CHIMNEY_STEEL_TOP);
+      const plate = rect(w / 2 + 0.03, d / 2 + 0.03);
+      prism(plate, y1, y1 + 0.02, CHIMNEY_STEEL_TOP, CHIMNEY_STEEL_TOP);
+      outline(plate, y1 + 0.02);
+      const r = Math.min(w, d) * 0.15;
+      prism(circle(r, 12), y1 + 0.02, y1 + 0.14, CHIMNEY_STEEL, CHIMNEY_STEEL_TOP);
+      prism(circle(r * 0.75, 12), y1 + 0.14, y1 + 0.141, CHIMNEY_FLUE, CHIMNEY_FLUE);
       continue;
     }
     if (shape === "round") {

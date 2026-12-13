@@ -68,7 +68,7 @@ import { floorCounts, floorInfoText, personsInRooms, powerText } from "../presen
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
-import { mapCamera, readVacuum } from "../live/vacuum-map.ts";
+import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
@@ -1649,9 +1649,11 @@ export class NfView3d extends LitElement {
   /** Robot vacuums (docks with a vacuum entity): where they rest and what they do. */
   private robotInfos(hass: HomeAssistant, b: Building): RobotInfo[] {
     const out: RobotInfo[] = [];
-    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan
-    const camera = mapCamera(hass);
-    const live = readVacuum(hass, camera, b.settings.vacuum_map ?? null);
+    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan.
+    // A robot with a camera picked on its device uses that one and its own calibration (else the plan's);
+    // the others share the automatic camera, which skips every picked one.
+    const taken = b.floors.flatMap((fl) => fl.furniture.filter((f) => f.type === "robot_vacuum" && f.map_camera).map((f) => f.map_camera as string));
+    const autoCamera = mapCameraFor(hass, null, taken);
     let liveTaken = false;
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
@@ -1669,14 +1671,16 @@ export class NfView3d extends LitElement {
         const reported = mode === "cleaning" ? robotRoom(hass, rooms, entity, robotRoomSensor(hass, entity, f.room_sensor)) : null;
         const room = reported ?? rooms.find((r) => pointInPolygon(rest, r.points));
         const obstacles = mode === "cleaning" && room ? robotObstacles(b.floors, floor, room.points) : [];
-        // the first robot vacuum takes the map the camera describes: it shows where that robot really is
+        // a robot with a picked camera takes its own map; of the others the first takes the automatic one: it shows where that robot really is
         // and where it has been, instead of the lanes this view invents for the room
         // a robot map is only as current as the last frame something asked of the camera: while it cleans, a
         // pose from minutes ago would nail it to the wrong spot for good, so an old one is not used at all
+        const camera = f.map_camera || autoCamera;
+        const live = readVacuum(hass, camera, f.vacuum_map ?? b.settings.vacuum_map ?? null);
         const seenAt = camera ? Date.parse(hass.states[camera]?.last_updated ?? "") : Number.NaN;
         const fresh = !Number.isFinite(seenAt) || Date.now() - seenAt < 2 * 60 * 1000;
-        const own = entity?.startsWith("vacuum.") && live && !liveTaken && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
-        if (own) liveTaken = true;
+        const own = entity?.startsWith("vacuum.") && live && (!!f.map_camera || !liveTaken) && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
+        if (own && !f.map_camera) liveTaken = true;
         // when it stopped cleaning: its pad fades ten minutes later, so a finished clean does not lie on the
         // floor all day — the timeline is where the day stays
         const stoppedAt = entity ? Date.parse(hass.states[entity]?.last_changed ?? "") : Number.NaN;
