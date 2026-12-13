@@ -1323,10 +1323,10 @@ export class NfEditor extends LitElement {
   // ------------------------------------------------------------------ snapping
 
   /** The place in the plan a point lands on: corners and walls of other rooms and the ends of free walls, then the grid. `free` skips all of that; `extend` adds where slanting walls run on (#252). */
-  private snap(p: Vec2, skip?: { roomId: string; index?: number }, free = false, extend = false, skipWall?: string): Vec2 {
+  private snap(p: Vec2, skip?: { roomId: string; index?: number }, free = false, extend = false, skipWall?: { id: string; end: "a" | "b" }): Vec2 {
     this._guides = {};
     if (free) return p;
-    const snapped = snapToPlan(p, { rooms: this.floor?.rooms ?? [], walls: this.floor?.walls, skipWall, grid: this._doc.settings.grid, reach: SNAP_PX / this._view.scale, skip, extend });
+    const snapped = snapToPlan(p, { rooms: this.floor?.rooms ?? [], walls: this.floor?.walls?.map((w) => ({ id: w.id, ...(([a, b]) => ({ a, b }))(wallAxisLine(w, this._doc.settings.wall_interior)) })), skipWall, grid: this._doc.settings.grid, reach: SNAP_PX / this._view.scale, skip, extend });
     this._guides = snapped.guides;
     return snapped.point;
   }
@@ -1803,7 +1803,7 @@ export class NfEditor extends LitElement {
         let next: Pick<FreeWall, "a" | "b">;
         if (drag.end) {
           // the grip sits on the drawn line (the middle, or the face the wall was drawn by): that line's end follows the pointer
-          const to = this.snap(world, undefined, fine, false, drag.id);
+          const to = this.snap(world, undefined, fine, false, { id: drag.id, end: drag.end });
           const interior = this._doc.settings.wall_interior;
           const [axisA, axisB] = wallAxisLine(wall, interior);
           const [a, b] = drag.end === "a" ? wallFromAxis(to, axisB, wall, interior) : wallFromAxis(axisA, to, wall, interior);
