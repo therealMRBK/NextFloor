@@ -8,6 +8,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Phone 3D view** (thanks @FrancYescO, #345): the heat pump now scrolls with the energy card on narrow stages. On phones the energy card starts folded when a heat pump is present, unless you already chose a size. In the panel, use the floor tabs above the model instead of duplicate floor labels over it.
+
 - **Glass wall with a parapet under a slope** (thanks @Shorty-13, #183): on a glass wall whose top follows the roof, the bottom rail at the sill no longer runs on past the slanted glass where the roof comes down to the sill. It now ends where the slope meets the sill, like the glass. Glass walls without the setting, or without a slope, look as before.
 - **Realistic look: shader compile** (#307): the shadow lookups of the realistic 3D look now use an explicit level, which avoids the ANGLE/Direct3D warning "gradient instruction used in a loop with varying iteration", and the look's shaders are prepared together before the first picture while the last frame stays up. The look itself is unchanged. `localStorage.nfDebug = "1"` prints how long the preparation took.
 

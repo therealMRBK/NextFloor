@@ -463,7 +463,7 @@ export class NfView3d extends LitElement {
   /** The floating cards show (the viewer's choice, kept in the browser). */
   private declare _liveCardOn: boolean;
   /** The house card folded to its ring by the small corner button; remembered in this browser. */
-  private declare _houseFolded: boolean;
+  private declare _houseFolded: boolean | null;
   /** The cars' cards folded to their rings by the small corner button (#147); remembered in this browser. */
   private declare _carsFolded: boolean;
 
@@ -516,7 +516,8 @@ export class NfView3d extends LitElement {
     this._liveEnergy = null;
     this._liveCards = [];
     this._liveCardOn = storedValue("nextfloor.cards") !== "0";
-    this._houseFolded = storedValue("nextfloor.house_card_folded") === "1";
+    const houseFold = storedValue("nextfloor.house_card_folded");
+    this._houseFolded = houseFold === null ? null : houseFold === "1";
     this._carsFolded = storedValue("nextfloor.car_card_folded") === "1";
     this.selectedFurniture = null;
     this.selectedDevice = null;
@@ -3034,11 +3035,15 @@ export class NfView3d extends LitElement {
 
   private renderLive(where: "float" | "stack" | "all"): ReturnType<typeof renderLhCards> {
     const act = (domain: string, service: string, entity: string, data?: Record<string, unknown>) => this.hass?.callService(domain, service, { entity_id: entity, ...data });
-    return renderLhCards(this.hass, this.roomId || this.panelOpen ? [] : this._liveCards, act, { folded: this._houseFolded, toggle: () => this.toggleHouseFold() }, { folded: this._carsFolded, toggle: () => this.toggleCarFold() }, where);
+    return renderLhCards(this.hass, this.roomId || this.panelOpen ? [] : this._liveCards, act, { folded: this.houseFolded, toggle: () => this.toggleHouseFold() }, { folded: this._carsFolded, toggle: () => this.toggleCarFold() }, where);
+  }
+
+  private get houseFolded(): boolean {
+    return this._houseFolded ?? (this._phoneStage && this._stacked && this._liveCards.some((c) => c.kind === "heatpump"));
   }
 
   private toggleHouseFold(): void {
-    this._houseFolded = !this._houseFolded;
+    this._houseFolded = !this.houseFolded;
     try {
       localStorage.setItem("nextfloor.house_card_folded", this._houseFolded ? "1" : "0");
     } catch {
@@ -3578,6 +3583,12 @@ export class NfView3d extends LitElement {
         white-space: nowrap;
         backdrop-filter: blur(6px);
         box-shadow: var(--nf-shadow);
+      }
+      /* The panel already has floor tabs. Keep the labels measurable for rotation (#345). */
+      @container nf (max-width: 519px) {
+        :host([floor-tabs]) .nf-pin-floor {
+          visibility: hidden;
+        }
       }
       .nf-pin-floor {
         display: grid;

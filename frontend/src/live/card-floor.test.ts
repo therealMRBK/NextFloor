@@ -63,3 +63,10 @@ test("narrow stage: the house and car cards go into the stack, the others float,
   assert.deepEqual(lhCardsIn(cards, "float").map((x) => x.i), [2, 4]);
   assert.deepEqual(lhCardsIn(cards, "all").map((x) => x.i), [0, 1, 2, 3, 4]);
 });
+
+test("heat pumps share the scrollable stack with energy on narrow stages (#345)", () => {
+  const cards = [{ kind: "house" }, { kind: "heatpump" }] as LiveCard[];
+  assert.deepEqual(lhCardsIn(cards, "stack").map(({ i }) => i), [0, 1]);
+  assert.deepEqual(lhCardsIn(cards, "float"), []);
+  assert.deepEqual(lhCardsIn(cards, "all").map(({ i }) => i), [0, 1]);
+});
