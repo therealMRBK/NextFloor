@@ -30,7 +30,7 @@ Describe each room in the side panel: name, **Area** (the link to your Home Assi
 > [!TIP]
 > **＋ Area within the room** adds Home Assistant areas that are part of the room but have no walls of their own, such as a reading corner or a kitchenette. Their devices then belong to the room.
 
-*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow.
+*Underfloor heating* names the thermostat, valve or switch whose heating makes the floor glow. A room with several heating circuits names each circuit's thermostat in *… and another heating circuit*; the floor glows while any of them heats.
 
 ## Walls
 
@@ -44,7 +44,7 @@ Walls come from the room edges. Each edge has a height, a thickness, a scissors 
 
 ## Doors and windows
 
-Choose *Doors & windows*, tap a wall and pick the kind: door, front door, double door, window, double window, terrace door, French doors, garage door or glass wall. Set the width, the position from the corner, the sill and the height, and swap the hinge side or opening direction. The style *Automatic* picks a front door outside and a room door inside. Windows and glass doors can also have *Panes per leaf* (glazing bars), a *Transom bar* at a chosen height and, with two leaves, *Where the leaves meet* for unequal sashes. A window can also be a *Triangular window (gable)*: a fixed triangular pane with its base on the sill, and *Tip position* sets where the point is (0 = left, 1 = right, 0.5 = middle). The pane is fixed, so it has no sash, hinge or sensor.
+Choose *Doors & windows*, tap a wall and pick the kind: door, front door, double door, window, double window, terrace door, French doors, garage door or glass wall. Set the width, the position from the corner, the sill and the height, and swap the hinge side or opening direction. The style *Automatic* picks a front door outside and a room door inside. Windows and glass doors can also have *Panes per leaf* (glazing bars), a *Transom bar* at a chosen height and, with two leaves, *Where the leaves meet* for unequal sashes. A window can also be a *Triangular window (gable)*: a fixed triangular pane with its base on the sill, and *Tip position* sets where the point is (0 = left, 1 = right, 0.5 = middle). The pane is fixed, so it has no sash, hinge or sensor. A glass wall under a roof slope or a sloping wall can have *Top follows the roof*: the glass then reaches up under the slope and follows it with a slanted top edge instead of ending as a rectangle at its height.
 
 More on doors and windows lives in [Outside, roof and energy](outside.md#doors-and-windows-more) (smart locks, light wells) and in [Connect devices](devices.md#blinds) (blinds).
 

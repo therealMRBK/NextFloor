@@ -134,6 +134,7 @@ async def test_opening_fields_get_defaults(hass: HomeAssistant, hass_ws_client) 
         "mark": None,
         "confirm": False,
         "panes": None,
+        "to_roof": None,
         "rows": None,
         "transom": None,
         "split": None,

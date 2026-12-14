@@ -66,6 +66,7 @@ An opening sits on one edge of a room: edge `0` runs from the first corner to th
 | `sill` | Bottom of a window above the floor, in m (0 = terrace door) | window 0.9, else 0 |
 | `leaves` | `1` or `2` (double door, French window) | 1 |
 | `style` | Doors: `front`, `interior`; windows: `glass_wall` | automatic |
+| `to_roof` | Glass walls: `true` lets the top of the glass follow the roof slope or sloping wall above it instead of ending at `height` | off |
 
 Everything else (hinge side, swing, contacts, blinds) is easiest to set afterwards in the editor: select the door or window and pick its kind at the top of its form.
 

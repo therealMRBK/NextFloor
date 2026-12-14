@@ -27,6 +27,7 @@ import { type CustomButton, type EntityRef } from "../model.ts";
 import { ownLook, stageFor, type OwnLook, type Theme } from "../themes.ts";
 import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../heatmap.ts";
 import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
+import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { getPacks, hasMovingParts, householdKind, mountBase, packItem, packsVersion } from "../packs.ts";
@@ -68,7 +69,7 @@ import { floorCounts, floorInfoText, personsInRooms, powerText } from "../presen
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
-import { mapCamera, readVacuum } from "../live/vacuum-map.ts";
+import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
@@ -204,6 +205,7 @@ export class NfView3d extends LitElement {
     _narrowStage: { state: true },
     _shortStage: { state: true },
     _stackH: { state: true },
+    _tlLow: { state: true },
     _stacked: { state: true },
     _tinyStage: { state: true },
     _phoneStage: { state: true },
@@ -369,6 +371,8 @@ export class NfView3d extends LitElement {
   /** The stage is low (a small card): the floor pictures leave room for the buttons below them. */
   private declare _shortStage: boolean;
   private declare _stackH: number;
+  /** Wide stage: the bottom edge (px from the stage top) of the top-left cards when they reach into the centred floor pictures, else 0 (#84). */
+  private declare _tlLow: number;
   /** The top stack is in use (a narrow stage): the house and car cards become items of it (#255). */
   private declare _stacked: boolean;
   /** A very small stage (a dashboard card under about 340 px): the floor pictures and the live cards would only cover the picture (#203). */
@@ -572,6 +576,7 @@ export class NfView3d extends LitElement {
     this._narrowStage = false;
     this._shortStage = false;
     this._stackH = 0;
+    this._tlLow = 0;
     this._stacked = false;
     this._tinyStage = false;
     this._phoneStage = false;
@@ -618,6 +623,9 @@ export class NfView3d extends LitElement {
     this.stopPlugins = null;
     this.listenToAnnouncements(false);
     this.resizeObs?.disconnect();
+    this.tlObs?.disconnect();
+    this.tlObs = null;
+    this.tlEl = null;
     this.stackObs?.disconnect();
     this.stackObs = null;
     this.resizeObs = null;
@@ -742,10 +750,42 @@ export class NfView3d extends LitElement {
         if (stacked !== this._stacked) this._stacked = stacked;
         const h = stacked ? stack.offsetHeight : 0;
         if (h !== this._stackH) this._stackH = h;
+        this.measureTopLeft();
       });
+      this.observeTopLeft();
       this.stackObs.observe(stack);
       this.stackObs.observe(stage);
     }
+  }
+
+  private tlObs: ResizeObserver | null = null;
+  private tlEl: Element | null = null;
+
+  /** Follows the top-left column's size; the node is replaced when the clock or forecast come and go, so it is re-attached after each render. */
+  private observeTopLeft(): void {
+    const el = this.renderRoot.querySelector(".nf-topleft");
+    if (el === this.tlEl || typeof ResizeObserver !== "function") return;
+    this.tlObs ??= new ResizeObserver(() => this.measureTopLeft());
+    this.tlObs.disconnect();
+    this.tlEl = el;
+    if (el) this.tlObs.observe(el);
+  }
+
+  /** Wide stage: the floor pictures are centred at the left edge, so a tall top-left column (clock, energy, forecast) can run into them; then they start below it (#84). */
+  private measureTopLeft(): void {
+    const root = this.renderRoot;
+    const stage = root.querySelector<HTMLElement>(".nf-stage");
+    const tl = root.querySelector<HTMLElement>(".nf-topleft");
+    const th = root.querySelector<HTMLElement>(".nf-thumbs");
+    let low = 0;
+    const sh = stage?.clientHeight ?? 0;
+    if (stage && tl && th && sh && !this._stacked) {
+      const bottom = tl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 8;
+      // a short stage puts the pictures at 52 px, a tall one centres them
+      const start = this._shortStage ? 52 : (sh - th.scrollHeight) / 2;
+      if (bottom > start) low = Math.round(bottom);
+    }
+    if (low !== this._tlLow) this._tlLow = low;
   }
 
   private async start(): Promise<void> {
@@ -839,6 +879,8 @@ export class NfView3d extends LitElement {
   protected updated(changed: PropertyValues): void {
     // card and panel drop the blur of their own chips while the view is low (#249)
     if (changed.has("_low")) this.dispatchEvent(new CustomEvent("low-change", { detail: this._low, bubbles: true, composed: true }));
+    if (this.stackObs) this.observeTopLeft();
+    if (changed.has("building") || changed.has("_forecast") || changed.has("_thumbs") || changed.has("_thumbsCompact") || changed.has("clock") || changed.has("_stacked") || changed.has("_alerts") || changed.has("roomId") || changed.has("_shortStage")) this.measureTopLeft();
     if (changed.has("announcements") || (changed.has("hass") && this.announcements && !this.stopAnnouncements)) this.listenToAnnouncements(this.announcements && !!this.hass && this.isConnected);
     if (changed.has("hass") && this.live?.el) this.live.el.hass = this.hass;
     // a plugin window's content (a Home Assistant card) gets every new hass
@@ -1362,14 +1404,9 @@ export class NfView3d extends LitElement {
         }
     }
     v.setRoomInfo(info);
-    // underfloor heating: the floor of a room glows warm while its heating runs (under the heat map, which shows values)
+    // underfloor heating: the floor of a room glows warm while any of its heating circuits runs (under the heat map, which shows values)
     if (!tint) {
-      for (const floor of b.floors)
-        for (const room of floor.rooms) {
-          const st = room.floor_heating ? hass.states[room.floor_heating] : undefined;
-          const heats = st && (st.entity_id.startsWith("climate.") ? st.attributes.hvac_action === "heating" : st.state === "on" || st.state === "open");
-          if (heats) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
-        }
+      for (const floor of b.floors) for (const room of floor.rooms) if (floorHeats(hass.states, room)) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);
     }
     if (this._alerts.length) {
       tint ??= new Map();
@@ -1649,9 +1686,11 @@ export class NfView3d extends LitElement {
   /** Robot vacuums (docks with a vacuum entity): where they rest and what they do. */
   private robotInfos(hass: HomeAssistant, b: Building): RobotInfo[] {
     const out: RobotInfo[] = [];
-    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan
-    const camera = mapCamera(hass);
-    const live = readVacuum(hass, camera, b.settings.vacuum_map ?? null);
+    // the robot's own map: a camera that describes one, and the two places that tie its grid to the plan.
+    // A robot with a camera picked on its device uses that one and its own calibration (else the plan's);
+    // the others share the automatic camera, which skips every picked one.
+    const taken = b.floors.flatMap((fl) => fl.furniture.filter((f) => f.type === "robot_vacuum" && f.map_camera).map((f) => f.map_camera as string));
+    const autoCamera = mapCameraFor(hass, null, taken);
     let liveTaken = false;
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
@@ -1669,14 +1708,16 @@ export class NfView3d extends LitElement {
         const reported = mode === "cleaning" ? robotRoom(hass, rooms, entity, robotRoomSensor(hass, entity, f.room_sensor)) : null;
         const room = reported ?? rooms.find((r) => pointInPolygon(rest, r.points));
         const obstacles = mode === "cleaning" && room ? robotObstacles(b.floors, floor, room.points) : [];
-        // the first robot vacuum takes the map the camera describes: it shows where that robot really is
+        // a robot with a picked camera takes its own map; of the others the first takes the automatic one: it shows where that robot really is
         // and where it has been, instead of the lanes this view invents for the room
         // a robot map is only as current as the last frame something asked of the camera: while it cleans, a
         // pose from minutes ago would nail it to the wrong spot for good, so an old one is not used at all
+        const camera = f.map_camera || autoCamera;
+        const live = readVacuum(hass, camera, f.vacuum_map ?? b.settings.vacuum_map ?? null);
         const seenAt = camera ? Date.parse(hass.states[camera]?.last_updated ?? "") : Number.NaN;
         const fresh = !Number.isFinite(seenAt) || Date.now() - seenAt < 2 * 60 * 1000;
-        const own = entity?.startsWith("vacuum.") && live && !liveTaken && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
-        if (own) liveTaken = true;
+        const own = entity?.startsWith("vacuum.") && live && (!!f.map_camera || !liveTaken) && (fresh || (mode !== "cleaning" && mode !== "returning")) ? live : null;
+        if (own && !f.map_camera) liveTaken = true;
         // when it stopped cleaning: its pad fades ten minutes later, so a finished clean does not lie on the
         // floor all day — the timeline is where the day stays
         const stoppedAt = entity ? Date.parse(hass.states[entity]?.last_changed ?? "") : Number.NaN;
@@ -3150,8 +3191,8 @@ export class NfView3d extends LitElement {
     const showCamBm = !this.furnish && !this.roomId && !this.panelOpen && ui?.show_cam_bookmarks !== false;
     const sidebar = showSide ? renderTabletSidebar(this.hass, this.building, ui, !this.clean && this.building?.settings.forecast?.corner === "top_right") : nothing;
     return html`<div
-      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""} ${this._stackH ? "nf-stacked" : ""} ${this.clock?.startsWith("bottom") ? "nf-bclock" : ""} ${sidebar === nothing ? "" : `nf-side-${ui?.sidebar}`}"
-      style=${style + (this._stackH ? `;--nf-stack-h:${this._stackH}px` : "")}
+      class="nf-stage ${this.roomLabels ? "" : "nf-no-room-names"} ${this.deviceLabels ? "" : "nf-no-device-names"} ${this._low ? "nf-low" : ""} ${this.panelOpen ? "nf-panel-open" : ""} ${this._alerts.length ? "nf-has-alerts" : ""} ${this._narrowStage ? "nf-narrow" : ""} ${this._stackH ? "nf-stacked" : ""} ${this._tlLow ? "nf-tl-low" : ""} ${this.clock?.startsWith("bottom") ? "nf-bclock" : ""} ${sidebar === nothing ? "" : `nf-side-${ui?.sidebar}`}"
+      style=${style + (this._stackH ? `;--nf-stack-h:${this._stackH}px` : "") + (this._tlLow ? `;--nf-tl-bottom:${this._tlLow}px` : "")}
       @pointerdown=${() => (this.lastActivity = Date.now())}
     >
       ${this._error ? html`<p class="nf-error">${this._error}</p>` : nothing} <div class="nf-top-stack">${this.renderTopLeft()} ${this.clock === "top_right" ? this.renderClock() : nothing} ${this.renderToday()} ${this._stacked ? this.renderLive("stack") : nothing}</div> ${this.renderLive(this._stacked ? "float" : "all")} ${showLegend ? this.renderLegend() : nothing} ${this.renderMapCredit()}
@@ -3671,8 +3712,17 @@ export class NfView3d extends LitElement {
         max-height: calc(100% - 140px);
         overflow-y: auto;
         scrollbar-width: none;
-        /* level with the top-left stack and after it in the page, so on a small screen the floors lie over a weather card or clock there (#84) */
+        /* above the top-left cards: where the two meet the floors win (#84); a wide stage moves them below those cards (.nf-tl-low) */
         z-index: 3;
+      }
+      /* wide stage, the top-left cards reach down to the pictures: they start below the cards instead of lying over a forecast (#84) */
+      .nf-stage.nf-tl-low .nf-thumbs {
+        top: var(--nf-tl-bottom);
+        transform: none;
+        max-height: max(96px, calc(100% - var(--nf-tl-bottom) - 140px));
+      }
+      .nf-stage.nf-tl-low .nf-thumbs.nf-thumbs-short {
+        max-height: max(96px, calc(100% - var(--nf-tl-bottom) - 150px));
       }
       .nf-thumb {
         position: relative;

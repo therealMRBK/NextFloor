@@ -48,6 +48,8 @@ NextFloor stores the house as one JSON document. *Editor → Backup → Import* 
 | `area_id` | The Home Assistant area (its id, e.g. `living_room`), so the room finds its devices | none |
 | `floor_material` | `wood`, `oak`, `tiles`, `carpet`, `stone` or `concrete` | `wood` |
 | `ceiling` | Own ceiling height in m | the floor's height |
+| `floor_heating` | Underfloor heating: the thermostat (`climate.…`), valve or switch of the room's floor heating; the floor glows warm in 3D while it heats | none |
+| `floor_heating_more` | Further heating circuits of the same room, a list of up to 12 entities like `floor_heating` (`["climate.living_b", "climate.living_c"]`); the floor glows while any of them or `floor_heating` heats | none |
 
 ## Doors and windows (`openings`)
 
@@ -63,6 +65,7 @@ An opening sits on one edge of a room: edge `0` runs from the first corner to th
 | `sill` | Bottom of a window above the floor, in m (0 = terrace door) | window 0.9, else 0 |
 | `leaves` | `1` or `2` (double door, French window) | 1 |
 | `style` | Doors: `front`, `interior`; windows: `glass_wall` | automatic |
+| `to_roof` | Glass walls: `true` lets the top of the glass follow the roof slope or sloping wall above it instead of ending at `height` | off |
 
 Everything else (hinge side, swing, contacts, blinds) is easiest to set afterwards in the editor: select the door or window and pick its kind at the top of its form.
 

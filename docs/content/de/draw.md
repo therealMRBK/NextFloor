@@ -30,7 +30,7 @@ Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu 
 > [!TIP]
 > **＋ Bereich im Raum** nimmt Home-Assistant-Bereiche dazu, die Teil des Raums sind, aber keine eigenen Wände haben, etwa eine Leseecke oder eine Küchenzeile. Ihre Geräte gehören dann zum Raum.
 
-*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht.
+*Fußbodenheizung* nennt den Thermostat, das Ventil oder den Schalter, bei dessen Heizen der Boden glüht. Hat der Raum mehrere Heizkreise, nennst du unter *… und noch ein Heizkreis* den Thermostat jedes Kreises; der Boden glüht, solange einer davon heizt.
 
 ## Wände
 
@@ -44,7 +44,7 @@ Wände entstehen aus den Raumkanten. Jede Kante hat Höhe, Dicke, eine Schere zu
 
 ## Türen und Fenster
 
-*Tür & Fenster* wählen, eine Wand antippen und die Art aussuchen: Tür, Haustür, Doppeltür, Fenster, Doppelfenster, Terrassentür, Balkontür, Garagentor oder Glaswand. Breite, Mitte von der Ecke, Brüstung und Höhe einstellen, Anschlag oder Öffnungsrichtung wechseln. Der Stil *Automatisch* nimmt außen eine Haustür, innen eine Zimmertür. Fenster und Glastüren haben außerdem *Scheiben pro Flügel* (Sprossen), einen *Kämpfer* in frei gewählter Höhe und bei zwei Flügeln eine *Flügelteilung* für ungleiche Flügel. Ein Fenster kann auch ein *Dreieckfenster (Giebel)* sein: eine feste dreieckige Scheibe mit der Basis auf der Brüstung; die *Spitze* legt fest, wo der Punkt liegt (0 = links, 1 = rechts, 0,5 = Mitte). Die Scheibe ist fest: ohne Flügel, Anschlag und Sensor.
+*Tür & Fenster* wählen, eine Wand antippen und die Art aussuchen: Tür, Haustür, Doppeltür, Fenster, Doppelfenster, Terrassentür, Balkontür, Garagentor oder Glaswand. Breite, Mitte von der Ecke, Brüstung und Höhe einstellen, Anschlag oder Öffnungsrichtung wechseln. Der Stil *Automatisch* nimmt außen eine Haustür, innen eine Zimmertür. Fenster und Glastüren haben außerdem *Scheiben pro Flügel* (Sprossen), einen *Kämpfer* in frei gewählter Höhe und bei zwei Flügeln eine *Flügelteilung* für ungleiche Flügel. Ein Fenster kann auch ein *Dreieckfenster (Giebel)* sein: eine feste dreieckige Scheibe mit der Basis auf der Brüstung; die *Spitze* legt fest, wo der Punkt liegt (0 = links, 1 = rechts, 0,5 = Mitte). Die Scheibe ist fest: ohne Flügel, Anschlag und Sensor. Eine Glaswand unter einer Dachschräge oder schrägen Wand kann *Oberkante folgt dem Dach* haben: das Glas reicht dann bis unter die Schräge und endet in einer schrägen Oberkante statt in einem Rechteck auf der eingestellten Höhe.
 
 Mehr zu Türen und Fenstern steht unter [Außen, Dach und Energie](outside.md#tueren-und-fenster-mehr) (Smart Lock, Lichtschacht) und unter [Geräte verbinden](devices.md#rolllaeden) (Rollläden).
 

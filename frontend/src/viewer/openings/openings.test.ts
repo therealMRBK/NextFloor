@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glazingBars, leafSplit, newFloor, type Opening } from "../../model.ts";
+import { glazingBars, leafMeet, leafSplit, newFloor, type Opening } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
 import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "../openings.ts";
 import { slidingPanes } from "./windows.ts";
@@ -362,6 +362,15 @@ test("a venetian blind can hang inside the room: its slats lie on the room side,
   assert.ok(meanZ("inside") > 0, "the roller blind inside stays where it was");
 });
 
+test("a Raffstore's slats turn with the tilt and hang close to the facade (#325)", () => {
+  const zs = (slats: number) => positions(build({ blind: "venetian" }, { cover: 0.7, slats }).blinds).filter((_, i) => i % 3 === 2);
+  const spread = (slats: number) => Math.max(...zs(slats)) - Math.min(...zs(slats));
+  assert.ok(spread(1) > spread(0) + 0.05, "level slats are deeper than shut ones");
+  // the room lies on the positive side of the wall along z = 0, so the outside is negative: level slats start within 2 cm of the face of the wall
+  const wallOut = -infosFor({ blind: "venetian" })[0].faceOut;
+  assert.ok(wallOut - Math.max(...zs(1)) < 0.02, "the slats do not float away from the facade");
+});
+
 test("a door colour paints the frame and leaf of a room door, not its handles, a window or a front door (#264)", () => {
   const rooms = [room, { ...room, id: "b", points: [[6, 0], [10, 0], [10, 5], [6, 5]] as [number, number][] }];
   const base = { room_id: "a", width: 0.9, type: "door", sill: 0, height: 2, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null };
@@ -416,6 +425,10 @@ test("panes per leaf, a transom bar and unequal sashes (#271)", () => {
   assert.equal(leafSplit({}), 0.5);
   assert.equal(leafSplit({ split: 0.6 }), 0.6);
   assert.equal(leafSplit({ split: 0.05 }), 0.2);
+  // where two leaves meet along the span, from its start: the main leaf hangs at the hinge side
+  assert.equal(leafMeet(2, true, {}), 1);
+  assert.equal(+leafMeet(1.5, true, { split: 0.6 }).toFixed(6), 0.9);
+  assert.equal(+leafMeet(1.5, false, { split: 0.6 }).toFixed(6), 0.6);
   // windows: each bar adds a pane of glass per sash and frame pieces; the old look stays as it was
   const win = { leaves: 2 as const };
   assert.equal(triangles(build({ ...win, rows: 1, transom: null, split: null }).glass), triangles(build(win).glass));
@@ -471,4 +484,55 @@ test("a triangular window: glass in a triangle, tip where asked (#219)", () => {
   assert.ok(ph.filter((_, i) => i % 3 === 1 && fold(cutGlass)[(i - 1) / 3] < 0).every((y) => y <= 1.15 + 1e-6), "the always-shown part lies below the cut");
   assert.ok(Math.abs(tipX({ apex: 0.5 }) - tipX({ apex: null })) < 1e-6, "null = the middle");
   assert.ok(Math.abs(tipX({ apex: 0 }) - tipX({ apex: 1 })) > 0.5, "the tip moves along the width");
+});
+
+test("a glass wall under a roof slope follows it with its top edge instead of stopping at its height (#183)", () => {
+  // the roof's underside rises along the wall: 1.9 m at the start of the glass wall, 2.5 m at its end
+  const roofUnder = (x: number) => 1.6 + 0.2 * x;
+  const glassTops = (extra: Partial<Opening>) => {
+    const full = { id: "o", room_id: "a", edge: 0, offset: 3, width: 3, type: "window", sill: 0, height: 2.4, style: "glass_wall", panes: 0, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null, ...extra } as Opening;
+    const geo = buildFloorGeometry({ ...newFloor("f", "F", 0), height: 3, rooms: [room], openings: [full] }, 0.3, 0.1, [], [], roofUnder);
+    const info = geo.openings[0];
+    const parts = buildOpeningParts(geo.openings, new Map([["o", CLOSED]]), 5);
+    const p = positions(parts.glass);
+    // the highest glass vertex at the low end and at the high end of the wall (x runs along the wall)
+    const topNear = (x: number) => Math.max(...p.filter((_, i) => i % 3 === 1 && Math.abs(p[i - 1] - x) < 0.3));
+    return { info, low: topNear(1.5 + 0.1), high: topNear(4.5 - 0.1) };
+  };
+  const plain = glassTops({});
+  assert.ok(Math.abs(plain.low - plain.high) < 1e-6, "without the option the glass is a rectangle");
+  const follow = glassTops({ to_roof: true });
+  assert.ok(follow.high - follow.low > 0.4, `the top rises with the roof: ${follow.low} to ${follow.high}`);
+  assert.ok(follow.high > 2.2 && follow.info.top > 2.3, "it is not capped to the lowest point of the roof or to the height of 2.4 m");
+  assert.ok(follow.info.topAt!(0) < follow.info.topAt!(3));
+});
+
+test("a glass wall that follows a roof dropping below its sill has no glass where the roof is below the sill, and none above the roof (#183)", () => {
+  // the roof's underside runs from 0.8 m at the start of the wall to 1.4 m at its end; the sill is at 1.2 m
+  const roofUnder = (x: number) => 0.5 + 0.2 * x;
+  const full = { id: "o", room_id: "a", edge: 0, offset: 3, width: 3, type: "window", sill: 1.2, height: 1.2, style: "glass_wall", panes: 2, to_roof: true, hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null } as Opening;
+  const geo = buildFloorGeometry({ ...newFloor("f", "F", 0), height: 3, rooms: [room], openings: [full] }, 0.3, 0.1, [], [], roofUnder);
+  const parts = buildOpeningParts(geo.openings, new Map([["o", CLOSED]]), 5);
+  for (const g of [parts.glass, parts.frames]) {
+    const p = positions(g);
+    assert.ok(p.length > 0);
+    // (the 3 cm sill rail under a roof that is lower than the sill stays: it is part of the frame)
+    for (let i = 0; i < p.length; i += 3) if (g === parts.glass || roofUnder(p[i]) > 1.2) assert.ok(p[i + 1] <= roofUnder(p[i]) + 0.05, `a part pokes through the roof: y ${p[i + 1]} at x ${p[i]}`);
+  }
+  const ys = positions(parts.glass).filter((_, i) => i % 3 === 1);
+  assert.ok(Math.min(...ys) >= geo.openings[0].sill - 1e-6, `glass reaches below the sill: ${Math.min(...ys)}`);
+});
+
+test("a glass wall that follows the roof reaches the roof, not 2 cm short of it, and has no blind through the roof (#183)", () => {
+  const roofUnder = (x: number) => 1.6 + 0.4 * x;
+  const full = { id: "o", room_id: "a", edge: 0, offset: 3, width: 3, type: "window", sill: 0, height: 2.4, style: "glass_wall", panes: 0, to_roof: true, blind: "roller", hinge: "left", leaves: 1, swing: "in", cover: null, contact: null, contact2: null, tilt: null } as Opening;
+  const geo = buildFloorGeometry({ ...newFloor("f", "F", 0), height: 3, rooms: [room], openings: [full] }, 0.3, 0.1, [], [], roofUnder);
+  const info = geo.openings[0];
+  assert.ok(roofUnder(1.5 + 1.5) - info.topAt!(1.5) < 0.003, "the glass line meets the roof");
+  assert.equal(triangles(buildOpeningParts(geo.openings, new Map([["o", { ...CLOSED, cover: 0.5 }]]), 5).blinds), 0);
+  // the roof crosses the wall height (3 m) at x = 3.5: the wall's top line must still run over the glass
+  const p = Array.from(geo.lines.getAttribute("position").array);
+  let over = 0;
+  for (let i = 0; i + 5 < p.length; i += 6) if (Math.abs(p[i + 2]) < 0.5 && p[i] > 1.6 && p[i + 3] < 4.4 && p[i + 1] > 2.2 && p[i + 4] > 2.2 && p[i] !== p[i + 3]) over++;
+  assert.ok(over > 0, "the glass has a top line");
 });

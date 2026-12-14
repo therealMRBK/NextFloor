@@ -8,6 +8,7 @@ import { newFenceLine, newFreeWall, wallOnSide } from "./components/editor/ops/i
 import { applyWallJoins, wallJoins } from "./geometry/wall-joins.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
+import { floorHeatingFields } from "./live/floor-heating.ts";
 import { normalizeBuilding, type Building, type RoofSection } from "./model.ts";
 import { proposeDormer, roofSectionsFromRooms } from "./roof-sections.ts";
 
@@ -21,6 +22,8 @@ function plans() {
   const rooms = base.floors[0].rooms;
   if (rooms[0]) rooms[0].floor_offset = 0.305;
   if (rooms[1]) rooms[1].floor_offset = -0.2;
+  // underfloor heating with one thermostat per heating circuit
+  if (rooms[0]) Object.assign(rooms[0], floorHeatingFields(["climate.floor_a", "climate.floor_b", "valve.floor_c"]));
   // what 0.31.2 writes: walls drawn by a face and joined (#125), a gate moved by a relay (#134), the own look's glass (D#82),
   // reversed solar sensors, a pipe that branches off another (D#118)
   const ground = base.floors[0];
@@ -30,12 +33,16 @@ function plans() {
   if (ground.furniture[1]) Object.assign(ground.furniture[1], { tap: { action: "toggle" }, double_tap: { action: "service", target: "scene.turn_on", data: { entity_id: "scene.film" } }, hold: { action: "none" } });
   // a placed device's pin in its own colour and animation while on (#229)
   if (ground.placements[0]) Object.assign(ground.placements[0], { on_color: "#22d3ee", on_effect: "flicker", light_kelvin: 6000 });
+  // a robot vacuum with its own map camera and calibration (#311)
+  ground.furniture.push({ id: "robot-own-map", type: "robot_vacuum", x: 2, z: 2, rotation: 0, w: 0.36, d: 0.36, h: 0.1, variant: null, map_camera: "camera.robot_map", vacuum_map: { a: [1, 1], ga: [0, 0], b: [3, 1], gb: [100, 0], mirror: false } } as (typeof ground.furniture)[number]);
   // a sit/stand desk whose height follows an entity (#214)
   ground.furniture.push({ id: "desk-live", type: "desk", x: 1, z: 1, rotation: 0, w: 1.4, d: 0.7, h: 0.75, variant: null, height_entity: "sensor.desk_height" } as (typeof ground.furniture)[number]);
   ground.walls = [...(ground.walls ?? []), { ...newFreeWall(...wallOnSide([20, 1], [24, 1], 0.3, "left")), id: "wall_face_a", thickness: 0.3, axis: "left" }, { ...newFreeWall(...wallOnSide([20, 1], [20, 4], 0.12, "right")), id: "wall_face_b", axis: "right" }];
   applyWallJoins(ground, wallJoins(ground.walls, base.settings.wall_interior));
   // a fence line with a gate that follows a contact (#268)
   ground.outdoor.push({ ...newFenceLine([22, 6], [28, 6]), id: "fence_line", height: 1.4, gates: [{ id: "fence_line_gate", edge: 0, offset: 3, width: 1.2, kind: "single", contact: "binary_sensor.gartentor" }] });
+  // a raised terrace with a solid plinth (#162)
+  ground.outdoor.push({ id: "terrace_plinth", type: "terrace", points: [[30, 1], [34, 1], [34, 4], [30, 4]], offset: 0.6, plinth: true });
   const gate = ground.openings.find((o) => o.type === "garage") ?? ground.openings[0];
   if (gate) gate.cover = "switch.garage_relay";
   // a floor tone (#263), the room doors' colour and one door's own (#264)
@@ -46,6 +53,10 @@ function plans() {
   // a triangular window with its tip at one end (#219)
   const gableWin = ground.openings.find((o) => o.type === "window" && o !== win && o.leaves === 1 && o.sill >= 0.5);
   if (gableWin) Object.assign(gableWin, { shape: "triangle", apex: 0.25 });
+  // a glass wall whose top follows the roof (#183)
+  // (a new opening: the existing windows keep their own fields under test, such as the two-leaf one with a second contact)
+  const glassWall = ground.openings.find((o) => o.type === "window" && o !== win && o !== gableWin);
+  if (glassWall) ground.openings.push({ ...glassWall, id: "glass_wall_roof", style: "glass_wall", to_roof: true, contact: null, contact2: null, cover: null, leaves: 1 });
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";

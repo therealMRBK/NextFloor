@@ -4,6 +4,22 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.3] - 2026-12-14
+
+### Added
+
+- **Glass walls that follow the roof** (thanks @Shorty-13, #183): a glass wall has a new setting *Top follows the roof*. With it on, the glass reaches up under the roof slope (or a sloping wall) and ends in a slanted top edge instead of a rectangle at its set height. It works under a sloping wall or a roof slope that cuts into the room; where the roof comes down to the sill the glass ends, and a blind on such a glass wall is not drawn. The jambs, the top rail and the mullions follow the slope, and without a slope the glass reaches the top of the wall. Glass walls without the setting look as before. Windows and doors keep their rectangular shape for now.
+- **Metal-clad chimney** (thanks @savek-cc, #302, D#215): a roof chimney can now have the shape *Metal-clad*, a rectangular chimney head in silver-grey metal sheet with a thin cover plate and a short flue pipe, as on many houses. Width, depth and height are set like a brick chimney's. Older versions of NextFloor reject a plan that has this shape.
+- **Pick the robot's map camera yourself** (thanks @Shorty-13, #311): a robot vacuum's device form has a new optional *Map camera* field. Use it when the robot's map sits on a camera (or tracker) of another device, or when two robots each have their own camera. Each robot keeps its own calibration. Left empty, NextFloor finds the camera by itself exactly as before (and skips cameras picked on other robots). Robot headings also read the `angle` key.
+- **Underfloor heating with several circuits** (thanks @savek-cc, #300, D#215): a large room with one thermostat per heating circuit names all of them in the room form (*… and another heating circuit* below the first). Its floor glows warm while any of them heats, and the room panel lists every circuit, the icon lit on those that heat. A room with one circuit is stored as before, and an older NextFloor still shows the first circuit.
+- **Terrace with a solid plinth** (thanks @DonCanDo, #162): a raised terrace (*Height offset* above 0) has a new option *Solid plinth to the ground*. It draws side walls down to the terrain, so a podium at the height of the ground floor no longer floats above the lawn. Off by default: existing terraces look as before.
+
+### Fixed
+
+- **Raffstore slats turn and sit on the facade** (thanks @MadMonkey87, #325): the slats of a venetian blind outside now follow the cover's tilt position as it changes (before, they kept the angle of the moment the plan was opened), and hang close to the facade instead of floating a hand's width in front of it. Roller shutters keep their place; venetian blinds inside the room also follow the tilt now.
+- **Unequal leaves in the plan** (thanks @savek-cc, #271, #301, D#215): the 2D plan and the printed plan now draw a double door's two leaves where they meet (*Where the leaves meet*), the main leaf at the hinge side as in the 3D view, for example a 1.00 m leaf beside a narrow fixed one. They used to show two equal halves. In the 2D plan, the post of a two-sash window now stands where its sashes meet, too, instead of in the middle.
+- **Floor miniatures no longer cover the weather forecast** (thanks @eskahone, #84): on a wide screen the floor miniatures at the left edge could lie over the lower rows of a forecast in the top-left corner. When the cards in that corner (clock, energy bar, forecast) reach down to the miniatures, the miniatures now start below them. The miniatures as pictures or as small buttons stay a separate choice: *Start with the miniatures folded* in the card editor (`floor_thumbs_folded`), now also listed in the card documentation.
+
 ## [0.39.2] - 2026-12-13
 
 ### Added

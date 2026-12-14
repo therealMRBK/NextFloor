@@ -16,10 +16,13 @@ const FABRIC = 0xefe7d8;
 /** Spacing and depth of venetian slats (m). */
 const SLAT_STEP = 0.08;
 const SLAT_DEPTH = 0.085;
+/** Distance of the slats' centre line from the facade (m): level slats nearly touch it instead of floating (#325). */
+const SLAT_GAP = 0.05;
 
 export function blind(c: Ctx, box: NonNullable<Opening["shutter_box"]> = "outside"): void {
   const { info, state, frame, fold } = c;
-  if (state.cover === null) return;
+  // a glass wall that follows the roof has no straight top to hang a blind from
+  if (state.cover === null || info.topAt) return;
   const [W, S, T] = [info.width, info.sill, info.top];
   const kind = info.opening.blind ?? "roller";
   const outside = -info.faceOut;
@@ -35,7 +38,7 @@ export function blind(c: Ctx, box: NonNullable<Opening["shutter_box"]> = "outsid
     if (closed <= 0.01) continue;
     const bottom = T - closed * (T - S);
     if (kind === "inside") panel(c.blinds, frame, x0 + 0.01, x1 - 0.01, inside + 0.04, bottom, T - 0.02, new Color(FABRIC), fold);
-    else if (kind === "venetian") slats(c, x0, x1, outside - 0.07, bottom, T, state.slats ?? 0);
+    else if (kind === "venetian") slats(c, x0, x1, outside - SLAT_GAP, bottom, T, state.slats ?? 0);
     else if (kind === "venetian_inside") slats(c, x0, x1, inside + 0.06, bottom, T - 0.02, state.slats ?? 0);
     else panel(c.blinds, frame, x0, x1, outside - 0.07, bottom, T, new Color(SHUTTER), fold, 0.045);
   }

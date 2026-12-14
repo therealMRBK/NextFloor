@@ -71,8 +71,12 @@ ROOM_SCHEMA = vol.Schema(
             ],
             vol.Length(max=20),
         ),
-        # underfloor heating: the entity whose heating makes the floor glow
+        # underfloor heating: the entity whose heating makes the floor glow, and the further heating circuits of a
+        # larger room (it glows while any of them heats); a list of its own, so floor_heating stays one entity
         vol.Optional("floor_heating"): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        vol.Optional("floor_heating_more"): vol.Any(
+            None, vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=12))
+        ),
         vol.Required("points"): vol.All([_POINT], vol.Length(min=3, max=MAX_POINTS)),
         vol.Required("floor_material"): vol.All(str, vol.Length(max=32)),
         # tone of the floor material in the realistic look (None = the material's own, #263)
@@ -177,6 +181,8 @@ OPENING_SCHEMA = vol.Schema(
         ),
         # glass walls: how many panes the mullions make (None = about every 0.9 m, 0 = one single pane)
         vol.Optional("panes", default=None): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40))),
+        # glass walls: the top of the glass follows the roof slope above it (#183)
+        vol.Optional("to_roof", default=None): vol.Any(None, bool),
         # doors and windows: panes stacked per leaf, one horizontal bar at a fraction of the height, and where two
         # leaves meet as a fraction of the width (None = as before, #271)
         vol.Optional("rows", default=None): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=8))),
@@ -342,6 +348,21 @@ _PIN_OFFSET = vol.Any(
     vol.Schema({vol.Optional(k): vol.All(vol.Coerce(float), vol.Range(min=-5, max=5)) for k in ("x", "y", "z")}),
 )
 
+# two places, each known in the plan (metres) and in a robot's map grid, tie the grid to the plan
+_GRID_POINT = vol.All([vol.All(vol.Coerce(float), vol.Range(min=-100000, max=100000))], vol.Length(min=2, max=2))
+VACUUM_MAP_SCHEMA = vol.Schema(
+    {
+        vol.Required("a"): _GRID_POINT,
+        vol.Required("ga"): _GRID_POINT,
+        vol.Required("b"): _GRID_POINT,
+        vol.Required("gb"): _GRID_POINT,
+        # the robot's grid runs the other way round than the plan does (its y grows along plan -z)
+        vol.Optional("mirror", default=False): bool,
+    },
+    extra=vol.PREVENT_EXTRA,
+)
+
+
 FURNITURE_SCHEMA = vol.Schema(
     {
         vol.Required("id"): _ID,
@@ -403,6 +424,10 @@ FURNITURE_SCHEMA = vol.Schema(
         vol.Optional("status", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # robot vacuum: sensor naming the room it cleans right now (None = automatic)
         vol.Optional("room_sensor", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        # robot vacuum: its map camera (None = found automatically)
+        vol.Optional("map_camera", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        # robot vacuum: its own map calibration (None = the plan's settings.vacuum_map)
+        vol.Optional("vacuum_map", default=None): vol.Any(None, VACUUM_MAP_SCHEMA),
         # ask before switching the linked entity
         vol.Optional("confirm", default=False): bool,
         # lights: the room panel shows only the switch
@@ -623,6 +648,8 @@ _OUTDOOR_FIELDS = vol.Schema(
         # fences and pergolas: the closing edge is left out; pergola: X-bracing on the sides
         vol.Optional("open", default=False): bool,
         vol.Optional("bracing", default=False): bool,
+        # raised terrace: solid sides down to the ground (#162)
+        vol.Optional("plinth", default=False): bool,
         # the Home Assistant area of the garden, terrace or pool, and a pool's water temperature and pump
         vol.Optional("area_id"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Optional("temp_entity"): vol.Any(None, vol.All(str, vol.Length(max=255))),
@@ -766,7 +793,7 @@ ROOF_CHIMNEY_SCHEMA = vol.Schema(
         vol.Required("face"): vol.All(str, vol.Length(max=80)),
         vol.Required("u"): vol.All(vol.Coerce(float), vol.Range(min=-50, max=200)),
         vol.Required("v"): vol.All(vol.Coerce(float), vol.Range(min=-50, max=200)),
-        vol.Optional("shape", default=None): vol.Any(None, vol.In(["brick", "round", "wide", "steel"])),
+        vol.Optional("shape", default=None): vol.Any(None, vol.In(["brick", "round", "wide", "steel", "clad"])),
         vol.Optional("w", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=3))),
         vol.Optional("d", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=3))),
         vol.Optional("h", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5))),
@@ -866,21 +893,8 @@ FLOOR_SCHEMA = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
-# two places, each known in the plan (metres) and in a robot's map grid, tie the grid to the plan
 _COORD = vol.All(vol.Coerce(float), vol.Range(min=-100000, max=100000))
 _POINT = vol.All([_COORD], vol.Length(min=2, max=2))
-VACUUM_MAP_SCHEMA = vol.Schema(
-    {
-        vol.Required("a"): _POINT,
-        vol.Required("ga"): _POINT,
-        vol.Required("b"): _POINT,
-        vol.Required("gb"): _POINT,
-        # the robot's grid runs the other way round than the plan does (its y grows along plan -z)
-        vol.Optional("mirror", default=False): bool,
-    },
-    extra=vol.PREVENT_EXTRA,
-)
-
 # a real map under the plan (tiles loaded by the browser): where the plan's anchor point lies on Earth
 MAP_SCHEMA = vol.Schema(
     {

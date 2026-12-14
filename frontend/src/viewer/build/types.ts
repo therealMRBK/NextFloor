@@ -18,6 +18,8 @@ export interface OpeningInfo {
   faceOut: number;
   sill: number;
   top: number;
+  /** A glass wall that follows the roof (#183): the top of the glass at a distance along the opening; `top` is then its highest point. */
+  topAt?: (along: number) => number;
   /** True when the sash hinge is at the start of the opening (as seen along the axis). */
   hingeAtStart: boolean;
   exterior: boolean;

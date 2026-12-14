@@ -86,6 +86,11 @@ export interface Room {
   floor_offset?: number | null;
   /** Underfloor heating: the thermostat, valve or switch of the room's floor heating; its floor glows warm while it heats. */
   floor_heating?: string | null;
+  /**
+   * Further heating circuits of the room's floor heating (a large room with one thermostat per circuit); the floor glows while any of
+   * them or `floor_heating` heats. A field of its own, so `floor_heating` stays one entity and older versions keep reading it.
+   */
+  floor_heating_more?: string[] | null;
   /** Announcements: the room's speaker (null = automatic, "none" = the room never speaks). */
   announce_speaker?: string | null;
   /** Announcements to several rooms leave this room out from `from` to `to` ("HH:MM", may run over midnight). */
@@ -141,6 +146,8 @@ export interface Opening {
   shape?: "triangle" | null;
   /** Triangle windows: where the tip is, as a fraction of the width from the start (null = 0.5, the middle; 0 or 1 = a right angle). */
   apex?: number | null;
+  /** Glass walls: the top of the glass follows the roof or the sloping wall above it instead of stopping at `height` (#183); null = a rectangle. */
+  to_roof?: boolean | null;
   /** Two leaves or sashes: where they meet, as a fraction of the width from the main leaf's hinge side (null = 0.5, the middle) (#271). */
   split?: number | null;
   /**
@@ -288,6 +295,10 @@ export interface Furniture extends LightEffectConfig {
   status?: EntityRef;
   /** Robot vacuum: sensor naming the room it cleans right now (null = automatic, "none" = the dock's room). */
   room_sensor?: EntityRef;
+  /** Robot vacuum: the map camera (or tracker) of this robot; null = found automatically (#311). */
+  map_camera?: string | null;
+  /** Robot vacuum: its own map calibration; null = the plan's `settings.vacuum_map` (#311). */
+  vacuum_map?: VacuumCalibration | null;
   /** Ask before switching the linked entity. */
   confirm?: boolean;
   /** Its marker in 3D: automatic (null), always shown, shown without watts, or hidden. */
@@ -599,8 +610,11 @@ export interface RoofSettings {
   chimneys?: RoofChimney[];
 }
 
-/** Shapes of a chimney: brick (square), round, wide with two flues, or a thin steel flue pipe with a rain cap. */
-export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel"] as const;
+/**
+ * Shapes of a chimney: brick (square), round, wide with two flues, a thin steel flue pipe with a rain cap, or clad: a
+ * rectangular head clad in metal sheet under a flat cover plate.
+ */
+export const CHIMNEY_SHAPES = ["brick", "round", "wide", "steel", "clad"] as const;
 export type ChimneyShape = (typeof CHIMNEY_SHAPES)[number];
 
 /**
@@ -1129,6 +1143,8 @@ export interface OutdoorArea {
   slope_dir?: SlopeDir;
   /** Fences and pergolas: the closing edge (last point back to the first) is left out, so a fence can lean against the house. */
   open?: boolean;
+  /** Raised terrace or podium: solid sides down to the ground instead of a slab floating at the offset (#162). */
+  plinth?: boolean;
   /** Pergola: diagonal X-bracing on every side. */
   bracing?: boolean;
   /** This area is cut out of every other area that contains it whole (a wild patch or pond inside a lawn). A pool does this by itself unless this is false. */
@@ -1702,6 +1718,11 @@ export function glazingBars(o: Pick<Opening, "rows" | "transom">): number[] {
 /** Where two leaves or sashes meet, as a fraction of the width from the main leaf's side (0.5 by default, kept between 0.2 and 0.8). */
 export function leafSplit(o: Pick<Opening, "split">): number {
   return o.split != null && Number.isFinite(o.split) ? Math.min(0.8, Math.max(0.2, o.split)) : 0.5;
+}
+
+/** Where two leaves meet along a span of `span` m, from its start: the main leaf hangs at the hinge side and takes `leafSplit` of it. */
+export function leafMeet(span: number, hingeAtStart: boolean, o: Pick<Opening, "split">): number {
+  return span * (hingeAtStart ? leafSplit(o) : 1 - leafSplit(o));
 }
 
 /** The style an opening is drawn with: its own, or the automatic one for its wall. */

@@ -35,6 +35,21 @@ def test_room_start_view() -> None:
     assert room["start_view"]["radius"] == 4.0
 
 
+def test_floor_heating_with_several_circuits() -> None:
+    """A large room with one thermostat per heating circuit; a room with one keeps floor_heating alone, as before."""
+    one = ROOM_SCHEMA({**ROOM, "floor_heating": "climate.living_a"})
+    assert one["floor_heating"] == "climate.living_a"
+    assert "floor_heating_more" not in one
+    more = ["climate.living_b", "valve.living_c"]
+    room = ROOM_SCHEMA({**ROOM, "floor_heating": "climate.living_a", "floor_heating_more": more})
+    assert room["floor_heating_more"] == more
+    assert ROOM_SCHEMA({**ROOM, "floor_heating_more": None})["floor_heating_more"] is None
+    with pytest.raises(vol.Invalid):
+        ROOM_SCHEMA({**ROOM, "floor_heating_more": [f"climate.c{i}" for i in range(13)]})
+    with pytest.raises(vol.Invalid):
+        ROOM_SCHEMA({**ROOM, "floor_heating_more": "climate.living_b"})
+
+
 def test_map_defaults_and_limits() -> None:
     result = MAP_SCHEMA({"on": True, "lat": 50.1, "lon": 8.6})
     assert (result["zoom"], result["opacity"], result["url"]) == (18, 0.5, None)
@@ -102,6 +117,15 @@ def test_furniture_screen_sources() -> None:
     assert linked["screen_sources"] == ["binary_sensor.a"]
     with pytest.raises(vol.Invalid):
         FURNITURE_SCHEMA({**item, "screen_sources": ["binary_sensor.a"] * 5})
+
+
+def test_furniture_robot_map_camera() -> None:
+    item = {"id": "f", "type": "robot_vacuum", "x": 1, "z": 1, "rotation": 0, "w": 1, "d": 1, "h": 1, "variant": None}
+    assert FURNITURE_SCHEMA(item)["map_camera"] is None
+    assert FURNITURE_SCHEMA({**item, "map_camera": "camera.map"})["map_camera"] == "camera.map"
+    assert FURNITURE_SCHEMA(item)["vacuum_map"] is None
+    cal = {"a": [1, 1], "ga": [0, 0], "b": [3, 1], "gb": [100, 0]}
+    assert FURNITURE_SCHEMA({**item, "vacuum_map": cal})["vacuum_map"]["gb"] == [100, 0]
 
 
 def test_furniture_tap_action() -> None:
@@ -333,6 +357,18 @@ def test_a_roof_section_with_a_list_for_overhang_per_side_still_saves() -> None:
     base = {"id": "r", "x0": 0, "z0": 0, "x1": 4, "z1": 3, "eave_a": 2.5, "eave_b": 2.5, "base": 2.5}
     assert ROOF_SECTION_SCHEMA({**base, "overhang_sides": [0, 0, 0.05, 0]})["overhang_sides"] is None
     assert ROOF_SECTION_SCHEMA({**base, "overhang_sides": {"a": 0.05}})["overhang_sides"] == {"a": 0.05}
+
+
+def test_a_chimney_takes_every_shape_and_no_other() -> None:
+    """A metal-clad chimney head ("clad") saves like the other shapes; no shape means the brick one."""
+    from custom_components.nextfloor.schema import ROOF_CHIMNEY_SCHEMA
+
+    base = {"id": "c", "face": "main:a", "u": 1.5, "v": 2.0}
+    assert ROOF_CHIMNEY_SCHEMA(base)["shape"] is None
+    for shape in ("brick", "round", "wide", "steel", "clad"):
+        assert ROOF_CHIMNEY_SCHEMA({**base, "shape": shape})["shape"] == shape
+    with pytest.raises(vol.Invalid):
+        ROOF_CHIMNEY_SCHEMA({**base, "shape": "plastic"})
 
 
 def test_outdoor_area_opacity() -> None:
