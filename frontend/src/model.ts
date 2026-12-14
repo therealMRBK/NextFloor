@@ -146,6 +146,8 @@ export interface Opening {
   shape?: "triangle" | null;
   /** Triangle windows: where the tip is, as a fraction of the width from the start (null = 0.5, the middle; 0 or 1 = a right angle). */
   apex?: number | null;
+  /** Glass walls: the top of the glass follows the roof or the sloping wall above it instead of stopping at `height` (#183); null = a rectangle. */
+  to_roof?: boolean | null;
   /** Two leaves or sashes: where they meet, as a fraction of the width from the main leaf's hinge side (null = 0.5, the middle) (#271). */
   split?: number | null;
   /**
@@ -1141,6 +1143,8 @@ export interface OutdoorArea {
   slope_dir?: SlopeDir;
   /** Fences and pergolas: the closing edge (last point back to the first) is left out, so a fence can lean against the house. */
   open?: boolean;
+  /** Raised terrace or podium: solid sides down to the ground instead of a slab floating at the offset (#162). */
+  plinth?: boolean;
   /** Pergola: diagonal X-bracing on every side. */
   bracing?: boolean;
   /** This area is cut out of every other area that contains it whole (a wild patch or pond inside a lawn). A pool does this by itself unless this is false. */

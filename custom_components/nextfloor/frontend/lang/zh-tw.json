@@ -627,6 +627,8 @@
  "gate_contact": "觸點（開 = 開啟）",
  "fence_gates_hint": "門是圍欄上帶門柱和門扇的缺口。配上電機（cover、開關、input_boolean、鎖）和/或觸點後，它會在 3D 中開啟：花園門和雙開門向內擺動，推拉門沿圍欄滑動。",
  "outdoor_bracing": "X 形斜撐",
+ "outdoor_plinth": "實心基座直達地面",
+ "outdoor_plinth_hint": "架高的露台會有一直延伸到地面的側牆，而不是懸浮在地面上方。",
  "outdoor_cut": "從下方區域中挖除",
  "outdoor_cut_hint": "在此之前繪製、且完整包含此區域的每個區域都會在這裡挖出一個洞——例如草坪中的池塘或野花草地。",
  "outdoor_area_hint": "設定區域後，此表面就像房間：在 3D 中點按會開啟它及該區域的裝置，它會出現在房間欄中並顯示名稱。",

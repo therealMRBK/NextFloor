@@ -551,6 +551,25 @@
       "swing": "in",
       "style": null,
       "contact2": null
+     },
+     {
+      "id": "glass_wall_roof",
+      "room_id": "wohnen",
+      "edge": 0,
+      "offset": 4.3,
+      "width": 1.8,
+      "type": "window",
+      "sill": 0,
+      "height": 2.15,
+      "hinge": "right",
+      "cover": null,
+      "contact": null,
+      "tilt": null,
+      "leaves": 1,
+      "contact2": null,
+      "swing": "in",
+      "style": "glass_wall",
+      "to_roof": true
      }
     ],
     "furniture": [
@@ -1914,6 +1933,30 @@
         "contact": "binary_sensor.gartentor"
        }
       ]
+     },
+     {
+      "id": "terrace_plinth",
+      "type": "terrace",
+      "points": [
+       [
+        30,
+        1
+       ],
+       [
+        34,
+        1
+       ],
+       [
+        34,
+        4
+       ],
+       [
+        30,
+        4
+       ]
+      ],
+      "offset": 0.6,
+      "plinth": true
      }
     ],
     "ha_floor": null

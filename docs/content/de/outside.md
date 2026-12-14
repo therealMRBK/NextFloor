@@ -12,6 +12,7 @@ Rasen, Terrasse, Weg, Einfahrt, Pool, Beet, Wildfläche, Hecke, Zaun oder Pergol
 | Einstellung | Was sie tut |
 |---|---|
 | *Höhenversatz* | senkt oder hebt die Fläche |
+| *Sockel bis zum Boden* | Terrasse mit positivem Versatz: Seitenwände bis zum Gelände statt einer schwebenden Platte |
 | *Gefälle* | neigt sie |
 | *Umriss zeigen* | schaltet die leuchtende Kante |
 | *Aus den Flächen darunter ausschneiden* | macht ein Loch, für einen Teich |

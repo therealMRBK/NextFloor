@@ -52,6 +52,7 @@ export function renderOutdoorForm(host: EditorHost, area: OutdoorArea, actions: 
       ${numberField(host, t("outdoor_opacity"), Math.round((area.opacity ?? 1) * 100), (v) => set({ opacity: v >= 100 || !(v > 0) ? null : Math.max(10, Math.min(95, v)) / 100 }), 5, 10)}
       ${checkField(host, t("outdoor_outline"), area.outline !== false, (on) => set({ outline: on ? undefined : false }), { title: t("outdoor_outline_hint") })}
       ${(area.type === "fence" && !line) || area.type === "pergola" ? checkField(host, t("outdoor_open"), !!area.open, (on) => set({ open: on || undefined }), { title: t("outdoor_open_hint") }) : nothing}
+      ${area.type === "terrace" && (area.offset ?? 0) > 0 ? checkField(host, t("outdoor_plinth"), !!area.plinth, (on) => set({ plinth: on || undefined }), { title: t("outdoor_plinth_hint") }) : nothing}
       ${area.type === "pergola" ? checkField(host, t("outdoor_bracing"), !!area.bracing, (on) => set({ bracing: on || undefined })) : nothing}
       ${line ? nothing : checkField(host, t("outdoor_cut"), cutsOut(area), (on) => set({ cut: on === (area.type === "pool") ? undefined : on }), { title: t("outdoor_cut_hint") })}
     </div>
