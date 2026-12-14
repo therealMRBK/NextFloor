@@ -1143,6 +1143,8 @@ export interface OutdoorArea {
   slope_dir?: SlopeDir;
   /** Fences and pergolas: the closing edge (last point back to the first) is left out, so a fence can lean against the house. */
   open?: boolean;
+  /** Raised terrace or podium: solid sides down to the ground instead of a slab floating at the offset (#162). */
+  plinth?: boolean;
   /** Pergola: diagonal X-bracing on every side. */
   bracing?: boolean;
   /** This area is cut out of every other area that contains it whole (a wild patch or pond inside a lawn). A pool does this by itself unless this is false. */

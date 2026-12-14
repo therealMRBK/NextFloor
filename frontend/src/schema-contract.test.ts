@@ -41,6 +41,8 @@ function plans() {
   applyWallJoins(ground, wallJoins(ground.walls, base.settings.wall_interior));
   // a fence line with a gate that follows a contact (#268)
   ground.outdoor.push({ ...newFenceLine([22, 6], [28, 6]), id: "fence_line", height: 1.4, gates: [{ id: "fence_line_gate", edge: 0, offset: 3, width: 1.2, kind: "single", contact: "binary_sensor.gartentor" }] });
+  // a raised terrace with a solid plinth (#162)
+  ground.outdoor.push({ id: "terrace_plinth", type: "terrace", points: [[30, 1], [34, 1], [34, 4], [30, 4]], offset: 0.6, plinth: true });
   const gate = ground.openings.find((o) => o.type === "garage") ?? ground.openings[0];
   if (gate) gate.cover = "switch.garage_relay";
   // a floor tone (#263), the room doors' colour and one door's own (#264)
