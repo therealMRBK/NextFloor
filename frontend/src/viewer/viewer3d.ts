@@ -105,6 +105,8 @@ import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { TRAIL_HOLD_MS, trailGeometry, trailOpacity } from "./robot-trail.ts";
 import { inReach } from "./tap-reach.ts";
+import { precompile } from "./precompile.ts";
+import { browserStorage } from "../panel/prefs.ts";
 
 export type { RobotInfo } from "./robot.ts";
 export { inspectModel, ModelError, prepareModel, previewModel, type ModelInfo, type PrepareOptions } from "./models/prepare.ts";
@@ -415,6 +417,9 @@ export class NextFloorViewer {
   private theme: Theme = "neon";
   /** Whether the materials were last compiled with the realistic code (see realPass). */
   private realCompiled = false;
+  private compileKey = "";
+  private compiledRenderer: WebGLRenderer | null = null;
+  private compiling: WebGLRenderer | null = null;
   private own: Required<OwnLook> = { ...OWN_LOOK_DEFAULT };
   private readonly look = lookUniforms();
   private readonly themeUniform: ThemeUniform = { value: 0, look: this.look };
@@ -3453,6 +3458,20 @@ export class NextFloorViewer {
   private render(now: number): void {
     this.frame = 0;
     if (this.disposed) return;
+    // the programs of the look link in parallel and the last frame stays up meanwhile, instead of one blocking link per program on the first draw (#307)
+    const renderer = this.renderer;
+    if (this.compiling === renderer) return;
+    const compileKey = `${this.realCompiled}${this.floors.length > 0}`;
+    if (this.compileKey !== compileKey || this.compiledRenderer !== renderer) {
+      [this.compileKey, this.compiledRenderer, this.compiling] = [compileKey, renderer, renderer];
+      realPass.on = this.realCompiled;
+      const done = () => {
+        if (this.compiling === renderer) this.compiling = null;
+        this.invalidate();
+      };
+      precompile(renderer, this.scene, this.camera, done, browserStorage()?.getItem("nfDebug") === "1");
+      return;
+    }
     const frameMs = this.lastFrame ? now - this.lastFrame : 16;
     const dt = Math.min(100, frameMs);
     let orbiting = false;
