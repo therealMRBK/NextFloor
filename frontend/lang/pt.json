@@ -1125,6 +1125,8 @@
   "outdoor_type": "Tipo",
   "outdoor_height": "Altura (m)",
   "outdoor_offset": "Desvio de altura (m, − = mais baixo)",
+  "outdoor_plinth": "Plinto maciço até ao chão",
+  "outdoor_plinth_hint": "Um terraço elevado recebe paredes laterais até ao terreno em vez de flutuar acima do chão.",
   "outdoor_outline": "Mostrar o contorno",
   "outdoor_outline_hint": "Desmarcado, a área não desenha uma linha luminosa ao longo da borda, para terrenos grandes feitos de vários relvados.",
   "outdoor_corners_hint": "Cantos: um + numa aresta adiciona um canto, arrastar molda a área, × remove um canto.",

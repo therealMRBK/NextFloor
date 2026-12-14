@@ -1092,6 +1092,8 @@
  "gate_contact": "Contacte (actiu = obert)",
  "fence_gates_hint": "Un portal és una obertura a la tanca amb pals i fulla. Amb un motor (cover, interruptor, input_boolean, pany) i/o un contacte, s’obre en 3D: el portell i el portal doble s’obren cap a dins, un portal corredís llisca al llarg de la tanca.",
  "outdoor_bracing": "Creu de Sant Andreu",
+ "outdoor_plinth": "Sòcol massís fins a terra",
+ "outdoor_plinth_hint": "Una terrassa elevada rep parets laterals fins al terreny en lloc de flotar sobre el terra.",
  "outdoor_cut": "Retalla als espais circumdants",
  "outdoor_cut_hint": "Cada espai que conté completament aquest hi rep un forat: una piscina a la terrassa, un estany o una zona salvatge a la gespa. L’ordre de dibuix no importa. Una piscina es retalla sola.",
  "outdoor_area_hint": "L’àrea de Home Assistant d’aquesta superfície (jardí, terrassa, piscina): els seus dispositius i sensors surten a Exterior, i una xinxeta sobre la superfície l’obre.",

@@ -1125,6 +1125,8 @@
   "outdoor_type": "Type",
   "outdoor_height": "Hoogte (m)",
   "outdoor_offset": "Hoogteverschuiving (m, − = lager)",
+  "outdoor_plinth": "Massieve sokkel tot de grond",
+  "outdoor_plinth_hint": "Een verhoogd terras krijgt zijwanden tot op het terrein in plaats van boven de grond te zweven.",
   "outdoor_outline": "Omtrek tonen",
   "outdoor_outline_hint": "Uitgevinkt tekent het gebied geen gloeiende lijn langs de rand, voor grote percelen uit meerdere gazons.",
   "outdoor_corners_hint": "Hoeken: een + op een rand voegt een hoek toe, slepen vormt het gebied, × verwijdert een hoek.",

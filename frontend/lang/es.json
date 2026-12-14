@@ -1125,6 +1125,8 @@
   "outdoor_type": "Tipo",
   "outdoor_height": "Altura (m)",
   "outdoor_offset": "Desfase de altura (m, − = más bajo)",
+  "outdoor_plinth": "Zócalo macizo hasta el suelo",
+  "outdoor_plinth_hint": "Una terraza elevada recibe paredes laterales hasta el terreno en lugar de flotar sobre el suelo.",
   "outdoor_outline": "Mostrar el contorno",
   "outdoor_outline_hint": "Desmarcado, la zona no dibuja una línea brillante en su borde, para parcelas grandes hechas de varios céspedes.",
   "outdoor_corners_hint": "Esquinas: un + en un borde añade una esquina, arrastrar da forma a la zona, × quita una esquina.",
