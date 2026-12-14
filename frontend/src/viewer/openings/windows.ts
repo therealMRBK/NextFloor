@@ -31,13 +31,22 @@ export function glassWall(c: Ctx): void {
   // its rails and its glass reach the wall end — and run past it into the bisector of the bend, where the
   // next piece begins: two pieces whose ends stop at their own wall's middle stand a slot apart.
   const [xa, xb] = [c.first ? fw : -c.over[0], c.last ? W - fw : W + c.over[1]];
-  bar(xa, xb, S, S + 0.03);
   const pieces = (x0: number, x1: number) => {
     const n = roofAt ? Math.max(1, Math.ceil((x1 - x0) / 0.3)) : 1;
     return Array.from({ length: n }, (_, i): [number, number] => [x0 + ((x1 - x0) * i) / n, x0 + ((x1 - x0) * (i + 1)) / n]);
   };
-  if (!roofAt) bar(xa, xb, T - fw, T);
-  else {
+  if (!roofAt) {
+    bar(xa, xb, S, S + 0.03);
+    bar(xa, xb, T - fw, T);
+  } else {
+    // the sill rail only where the roof reaches it: the part of each piece with the roof above the sill, cut where the roof crosses it
+    for (let [a, b] of pieces(xa, xb)) {
+      const [ya, yb] = [topAt(a), topAt(b)];
+      if (Math.max(ya, yb) <= S + 0.03) continue;
+      if (ya <= S + 0.03) a += ((b - a) * (S + 0.03 - ya)) / (yb - ya);
+      else if (yb <= S + 0.03) b = a + ((b - a) * (S + 0.03 - ya)) / (yb - ya);
+      bar(a, b, S, S + 0.03);
+    }
     // the top rail: a slanted bar under each piece of the roof line, on the inside of the outline
     for (const [x0, x1] of pieces(xa, xb)) {
       const [y0, y1] = [topAt(x0), topAt(x1)];

@@ -516,9 +516,11 @@ test("a glass wall that follows a roof dropping below its sill has no glass wher
   for (const g of [parts.glass, parts.frames]) {
     const p = positions(g);
     assert.ok(p.length > 0);
-    // (the 3 cm sill rail under a roof that is lower than the sill stays: it is part of the frame)
     for (let i = 0; i < p.length; i += 3) if (g === parts.glass || roofUnder(p[i]) > 1.2) assert.ok(p[i + 1] <= roofUnder(p[i]) + 0.05, `a part pokes through the roof: y ${p[i + 1]} at x ${p[i]}`);
   }
+  // the sill rail (y 1.2 to 1.23) ends where the roof meets the sill (x = 3.5), it does not stick out past the slope
+  const fp = positions(parts.frames);
+  for (let i = 0; i < fp.length; i += 3) if (fp[i + 1] >= 1.2 - 1e-6 && fp[i + 1] <= 1.23 + 1e-6) assert.ok(fp[i] >= 3.5 - 0.02, `sill rail reaches past the slope: x ${fp[i]}`);
   const ys = positions(parts.glass).filter((_, i) => i % 3 === 1);
   assert.ok(Math.min(...ys) >= geo.openings[0].sill - 1e-6, `glass reaches below the sill: ${Math.min(...ys)}`);
 });
