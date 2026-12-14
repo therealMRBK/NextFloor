@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.4] - 2026-12-15
+
 ### Fixed
 
 - **Glass wall with a parapet under a slope** (thanks @Shorty-13, #183): on a glass wall whose top follows the roof, the bottom rail at the sill no longer runs on past the slanted glass where the roof comes down to the sill. It now ends where the slope meets the sill, like the glass. Glass walls without the setting, or without a slope, look as before.
@@ -1192,7 +1194,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.3...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...main
+[0.39.4]: https://github.com/therealMRBK/NextFloor/compare/v0.39.3...v0.39.4
 [0.29.0.3]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.2...v0.29.0.3
 [0.29.0.2]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.1...v0.29.0.2
 [0.29.0.1]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0...v0.29.0.1
