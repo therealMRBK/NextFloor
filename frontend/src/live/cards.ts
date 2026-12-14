@@ -318,9 +318,9 @@ export function placeLiveCard(card: { x0: number; x1: number; y: number; h: numb
   return settleLiveCard(card, placed, floor, height, floor);
 }
 
-/** On a narrow stage the house and car cards are items of the top stack (#255), the others float at their anchor; the index stays. */
+/** On a narrow stage the house, heat pump and car cards are items of the top stack (#255), the others float at their anchor; the index stays. */
 export function lhCardsIn(cards: readonly LiveCard[], where: "float" | "stack" | "all"): { c: LiveCard; i: number }[] {
-  return cards.map((c, i) => ({ c, i })).filter(({ c }) => where === "all" || (c.kind === "house" || c.kind === "car") === (where === "stack"));
+  return cards.map((c, i) => ({ c, i })).filter(({ c }) => where === "all" || (c.kind === "house" || c.kind === "car" || c.kind === "heatpump") === (where === "stack"));
 }
 
 const collides = (r: Box, placed: Box[]): Box | undefined => placed.find((p) => r.x0 < p.x1 + 6 && r.x1 > p.x0 - 6 && r.y0 < p.y1 + 6 && r.y1 > p.y0 - 6);
@@ -449,13 +449,17 @@ export const liveCardStyles = css`
     white-space: nowrap;
     will-change: transform;
   }
-  /* a narrow stage: the house and car cards are items of the top stack, full width, no thread (#255) */
+  /* a narrow stage: the house, heat pump and car cards are items of the top stack, full width, no thread (#255) */
   .nf-stage .nf-top-stack > .live-card {
     position: relative;
     visibility: visible;
     transform: none;
     width: 100%;
     box-sizing: border-box;
+  }
+  .nf-top-stack .live-card-heatpump .live-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .nf-stage .nf-top-stack > .live-card::after {
     display: none;
