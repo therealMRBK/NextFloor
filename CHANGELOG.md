@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Realistic look: shader compile** (#307): the shadow lookups of the realistic 3D look now use an explicit level, which avoids the ANGLE/Direct3D warning "gradient instruction used in a loop with varying iteration", and the look's shaders are prepared together before the first picture while the last frame stays up. The look itself is unchanged. `localStorage.nfDebug = "1"` prints how long the preparation took.
+
 ## [0.39.3] - 2026-12-14
 
 ### Added
