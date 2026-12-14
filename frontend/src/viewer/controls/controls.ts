@@ -247,7 +247,7 @@ export class OrbitControls {
       this.press.moved = true;
       clearTimeout(this.holdTimer);
       const [sx, sy] = this.local({ clientX: this.press.x, clientY: this.press.y });
-      const swipe = this.pointers.size === 1 && pointer.button === 0 && !e.shiftKey && this.events.swipeStart?.(sx, sy, e.clientX - this.press.x, e.clientY - this.press.y);
+      const swipe = this.pointers.size === 1 && pointer.button === 0 && !e.shiftKey && !e.ctrlKey && this.events.swipeStart?.(sx, sy, e.clientX - this.press.x, e.clientY - this.press.y);
       if (swipe) {
         this.swiping = { startY: this.press.y };
         this.velocity = { theta: 0, phi: 0 };
@@ -272,7 +272,7 @@ export class OrbitControls {
     }
     if (this.pointers.size === 1) {
       if (!(this.press && !this.press.moved)) {
-        if (pointer.button === 1 || pointer.button === 2 || e.shiftKey) panView(this.view, dx, dy, this.el.clientHeight, this.camera.fov);
+        if (pointer.button === 1 || pointer.button === 2 || e.shiftKey || e.ctrlKey) panView(this.view, dx, dy, this.el.clientHeight, this.camera.fov);
         else this.velocity = orbitView(this.view, dx, dy, this.el.clientHeight);
       }
       [pointer.x, pointer.y] = [e.clientX, e.clientY];
