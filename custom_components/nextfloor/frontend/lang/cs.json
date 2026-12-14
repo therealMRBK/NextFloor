@@ -2956,6 +2956,8 @@
   "glass_panes": "Tabulky skla",
   "glass_panes_auto": "automaticky (asi 0,9 m)",
   "glass_panes_hint": "0 = jedna tabule bez příček, prázdné = zhruba každých 0,9 m",
+  "glass_to_roof": "Horní hrana kopíruje střechu",
+  "glass_to_roof_hint": "Sklo sahá až pod střešní svah (nebo šikmou zeď) a kopíruje ho, místo aby končilo obdélníkem v nastavené výšce. Bez svahu sahá až k hornímu okraji zdi.",
   "outdoor_opacity": "Neprůhlednost (%)",
   "outdoor_opacity_hint": "100 = plné. Méně udělá plochu průhlednou, třeba příjezdovou cestu nad sklepem; obrys zůstane.",
   "device_temp": "Teplota zařízení",

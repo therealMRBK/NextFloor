@@ -21,7 +21,8 @@ const SLAT_GAP = 0.05;
 
 export function blind(c: Ctx, box: NonNullable<Opening["shutter_box"]> = "outside"): void {
   const { info, state, frame, fold } = c;
-  if (state.cover === null) return;
+  // a glass wall that follows the roof has no straight top to hang a blind from
+  if (state.cover === null || info.topAt) return;
   const [W, S, T] = [info.width, info.sill, info.top];
   const kind = info.opening.blind ?? "roller";
   const outside = -info.faceOut;

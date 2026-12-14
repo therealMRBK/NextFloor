@@ -20,24 +20,57 @@ export function glassWall(c: Ctx): void {
   const frameTop = new Color(FRAME_TOP);
   const bar = (x0: number, x1: number, y0: number, y1: number) => splitBox(c.frames, frame, { x0, x1, n0: mid - fd, n1: mid + fd, y0, y1 }, frameColor, frameTop, fold);
   // a pane over several edges has jambs only at its two outer ends; where two pieces meet, the glass runs on
-  if (c.first) bar(0, fw, S, T);
-  if (c.last) bar(W - fw, W, S, T);
+  // following the roof (#183): the top of the glass is a line, drawn in short straight pieces
+  const roofAt = info.topAt;
+  const topAt = (x: number) => (roofAt ? roofAt(Math.max(0, Math.min(W, x))) : T);
+  // where the roof comes down to the sill there is no glass: parts below `low` are left out, at a slope the glass ends where it meets the sill
+  const low = S + 0.03 + fw;
+  if (c.first && topAt(fw / 2) > low) bar(0, fw, S, topAt(fw / 2));
+  if (c.last && topAt(W - fw / 2) > low) bar(W - fw, W, S, topAt(W - fw / 2));
   // the 4 cm at each end is the rebate of a jamb. A piece of a pane that does not end here has no jamb, so
   // its rails and its glass reach the wall end — and run past it into the bisector of the bend, where the
   // next piece begins: two pieces whose ends stop at their own wall's middle stand a slot apart.
   const [xa, xb] = [c.first ? fw : -c.over[0], c.last ? W - fw : W + c.over[1]];
   bar(xa, xb, S, S + 0.03);
-  bar(xa, xb, T - fw, T);
+  const pieces = (x0: number, x1: number) => {
+    const n = roofAt ? Math.max(1, Math.ceil((x1 - x0) / 0.3)) : 1;
+    return Array.from({ length: n }, (_, i): [number, number] => [x0 + ((x1 - x0) * i) / n, x0 + ((x1 - x0) * (i + 1)) / n]);
+  };
+  if (!roofAt) bar(xa, xb, T - fw, T);
+  else {
+    // the top rail: a slanted bar under each piece of the roof line, on the inside of the outline
+    for (const [x0, x1] of pieces(xa, xb)) {
+      const [y0, y1] = [topAt(x0), topAt(x1)];
+      if (Math.max(y0, y1) < low) continue;
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len < 1e-6) continue;
+      const [co, si] = [(x0 - x1) / len, (y0 - y1) / len];
+      const edge: Frame = (u, n, v) => frame(x1 + u * co - v * si, n, y1 + u * si + v * co);
+      box(c.frames, edge, { x0: 0, x1: len, n0: mid - fd, n1: mid + fd, y0: 0, y1: fw }, frameColor, frameTop, Math.max(y0, y1) <= c.fold.cut + 1e-6 ? ALWAYS : c.fold.bucket);
+    }
+  }
   // a piece of a pane over several edges is part of one sheet: it gets no mullions of its own, and a pane
   // that is to be divided is placed as separate openings instead (their jambs are the divisions)
   const asked = info.opening.front ? 0 : info.opening.panes;
   const panes = Math.max(1, asked == null ? Math.max(1, Math.round((xb - xa) / 0.9)) : Math.round(asked));
   const paneWidth = (xb - xa) / panes;
-  for (let k = 1; k < panes; k++) bar(xa + k * paneWidth - 0.02, xa + k * paneWidth + 0.02, S + 0.03, T - fw);
+  for (let k = 1; k < panes; k++) if (topAt(xa + k * paneWidth) > low + 0.01) bar(xa + k * paneWidth - 0.02, xa + k * paneWidth + 0.02, S + 0.03, topAt(xa + k * paneWidth) - fw);
   for (let k = 0; k < panes; k++) {
     const x0 = xa + k * paneWidth + (k ? 0.02 : 0);
     const x1 = xa + (k + 1) * paneWidth - (k < panes - 1 ? 0.02 : 0);
-    panel(c.glass, frame, x0, x1, mid, S + 0.03, T - fw, GLASS, fold);
+    if (!roofAt) panel(c.glass, frame, x0, x1, mid, S + 0.03, T - fw, GLASS, fold);
+    else {
+      const bot = S + 0.03;
+      for (let [a, b] of pieces(x0, x1)) {
+        const [ya, yb] = [topAt(a) - fw, topAt(b) - fw];
+        if (Math.max(ya, yb) <= bot + 1e-3) continue;
+        // a piece the roof crosses the sill in: cut it where the roof meets the sill
+        const cross = (bot - ya) / (yb - ya);
+        if (ya < bot) a += (b - a) * cross;
+        else if (yb < bot) b = a + (b - a) * ((bot - ya) / (yb - ya));
+        flatPolygon(c, c.glass, [[a, bot], [b, bot], [b, Math.max(bot, topAt(b) - fw)], [a, Math.max(bot, topAt(a) - fw)]], mid, GLASS);
+      }
+    }
   }
 }
 

@@ -3094,6 +3094,8 @@
   "glass_panes": "Rutor",
   "glass_panes_auto": "automatiskt (cirka 0,9 m)",
   "glass_panes_hint": "0 = en enda ruta utan spröjsar, tomt = ungefär var 0,9 m",
+  "glass_to_roof": "Överkanten följer taket",
+  "glass_to_roof_hint": "Glaset når upp under taklutningen (eller den sluttande väggen) och följer den, i stället för att sluta rektangulärt vid inställd höjd. Utan lutning når det väggens överkant.",
   "outdoor_opacity": "Opacitet (%)",
   "outdoor_opacity_hint": "100 = helt täckande. Mindre gör ytan genomskinlig, som en uppfart ovanför en källare; konturen finns kvar.",
   "device_temp": "Enhetens temperatur",

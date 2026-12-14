@@ -132,7 +132,9 @@ function glassWallPanes(host: EditorHost, o: Opening, actions: OpeningActions): 
         }}
       />
     </label>
-    ${hint(host.t("glass_panes_hint"), "nf-wide")}`;
+    ${hint(host.t("glass_panes_hint"), "nf-wide")}
+    ${checkField(host, host.t("glass_to_roof"), !!o.to_roof, (on) => actions.update({ to_roof: on ? true : null }), { title: host.t("glass_to_roof_hint") })}
+    ${hint(host.t("glass_to_roof_hint"), "nf-wide")}`;
 }
 
 /** Panes per leaf, a transom bar and where two leaves meet (#271): windows (not glass walls) and glass doors. */

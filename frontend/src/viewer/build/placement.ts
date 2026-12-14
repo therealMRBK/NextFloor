@@ -139,7 +139,18 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const toRoom: Vec2 = roomOnLeft ? leftNormal : [-leftNormal[0], -leftNormal[1]];
     // sill and top count from the floor of the opening's room, which may lie on its own level (#57)
     const level = roomOffset(floor.rooms.find((r) => r.id === o.room_id));
-    const top = Math.min(wallTops(wall, floor.height, limits).lowestTop(s0, s0 + width) - 0.02, level + o.sill + o.height);
+    const tops = wallTops(wall, floor.height, limits);
+    // a glass wall that follows the roof (#183) reaches up to the underside above each point of it, so its top is the highest of those
+    const follow = !!o.to_roof && o.type === "window" && o.style === "glass_wall";
+    const roofAt = (u: number) => {
+      const s = s0 + Math.max(0, Math.min(width, u));
+      // 2 mm under the roof: the hole in the wall goes up to the highest point, the glass must meet the roof line
+      return tops.topAt(wall.a[0] + axis[0] * s, wall.a[1] + axis[1] * s) - 0.002;
+    };
+    const samples = Math.max(2, Math.ceil(width / 0.25) + 1);
+    const top = follow
+      ? Math.max(...Array.from({ length: samples }, (_, i) => roofAt((width * i) / (samples - 1))))
+      : Math.min(tops.lowestTop(s0, s0 + width) - 0.02, level + o.sill + o.height);
     const sill = Math.max(Math.min(0, level), Math.min(level + o.sill, top - 0.1));
     // looking at the wall from the room, "right" is (toRoom.z, -toRoom.x)
     const right: Vec2 = [toRoom[1], -toRoom[0]];
@@ -155,6 +166,7 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
       faceOut: roomOnLeft ? wall.right : wall.left,
       sill,
       top,
+      ...(follow ? { topAt: roofAt } : {}),
       hingeAtStart: (o.hinge === "left") === startIsLeft,
       exterior: wall.exterior,
     };
