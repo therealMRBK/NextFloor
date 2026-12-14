@@ -90,6 +90,7 @@ Die eigenen Optionen der Karte gewinnen. Eine Änderung im Editor erreicht jede 
 | `room_panel_facts` | alle | nur diese Werte im Raum-Kopf, eine Liste aus `temperature`, `humidity`, `power`, `windows`, `presence`, `battery`, `circuits`, `sun`, `air`, `comfort`, `energy`, `sun_year`, `curve` (`air` ist der Lüftungs- und Schimmelhinweis). Werte, die der Plan unter *Einstellungen* ausschaltet, bleiben aus. Hinweise mit Knopf (Beschatten, Fenster offen beim Heizen, Licht im leeren Raum) bleiben immer |
 | `room_buttons` | `false` | eine Reihe von Knöpfen, einer je Raum; `current` zeigt einen Knopf mit dem offenen Raum (sonst der Etage), Antippen listet die Räume |
 | `floor_thumbs` | an ohne Startetage | kleine Bilder der Etagen zum Wechseln |
+| `floor_thumbs_folded` | aus | startet mit eingeklappten Bildern, nur kleine Etagen-Knöpfe (der Pfeil klappt sie auf) |
 | `central` | `true` | der Stern mit dem Zentralmenü |
 | `central_open` | `false` | das Sternmenü steht von Anfang an offen, eine Größe größer |
 | `buttons` | | eigene Knöpfe im Zentralmenü: `label`, `icon`, `action` (`navigate`, `more_info`, `service`, `fire_dom_event`), `target`, `data` |
