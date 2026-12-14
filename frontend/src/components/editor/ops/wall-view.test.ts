@@ -80,3 +80,10 @@ test("a door or window moves by its offset from the edge's first corner, also wh
   // the front wall's left end (seen from inside) is its first corner [5,4]
   assert.deepEqual(openingAt(front, living, d, 0.5, 0.4), { offset: 0.95 });
 });
+
+test("a vertical-only drag in the wall view keeps an opening that reaches over the wall's end where it is (#184)", () => {
+  const { floor, living } = flat();
+  const back = wallFrame(floor, living, 0, 0.12);
+  const w = hole("w", "living", 0, 4.3, "window", 1.2, 0.9, 1.3);
+  assert.deepEqual(openingAt(back, living, w, 4.3 - 0.6, 1.1, [0.6, 4.6]), { offset: 4.3, sill: 1.1 });
+});

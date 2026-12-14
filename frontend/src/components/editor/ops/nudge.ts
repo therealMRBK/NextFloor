@@ -83,7 +83,7 @@ export function nudge(floor: Floor, target: NudgeTarget, dx: number, dz: number,
       }
       const half = Math.min(opening.width, length) / 2;
       // it may reach over the edge's ends into walls in line with it (#184)
-      const [lo, hi] = openingOffsetRange(walls, opening, host, length) ?? [half, length - half];
+      const [lo, hi] = openingOffsetRange(walls, opening, host) ?? [half, length - half];
       const offset = thousandths(Math.min(hi, Math.max(lo, opening.offset + along)));
       return {
         apply(f) {

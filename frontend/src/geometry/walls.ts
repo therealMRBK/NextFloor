@@ -546,9 +546,10 @@ export interface RunWall {
 /**
  * The walls that continue `wall` in one straight line (#184): a split edge's parts, collinear edges of a neighbouring room, a
  * sloping wall beside a full one. They touch end to end (within 3 cm) on the same centre line and are all exterior or all
- * interior. `wall` itself is first, at 0. A door or window may reach over their joints.
+ * interior. `wall` itself is first, at 0. A door or window may reach over their joints. With `crossTees` false the run stops at a
+ * joint where another wall ends (a partition butting into it).
  */
-export function collinearRun(walls: readonly Wall[], wall: Wall): RunWall[] {
+export function collinearRun(walls: readonly Wall[], wall: Wall, crossTees = true): RunWall[] {
   const len = (w: Wall) => norm(sub(w.b, w.a));
   const axis = unit(sub(wall.b, wall.a));
   const nl: Vec2 = [-axis[1], axis[0]];
@@ -561,6 +562,8 @@ export function collinearRun(walls: readonly Wall[], wall: Wall): RunWall[] {
     for (let guard = 0; guard < 16; guard++) {
       const next = candidates.find((w) => !used.has(w) && [w.a, w.b].some((p) => Math.abs(pos(p) - edge) < 0.03) && [w.a, w.b].some((p) => (pos(p) - edge) * side > 0.05));
       if (!next) break;
+      const joint = add(wall.a, scale(axis, edge));
+      if (!crossTees && walls.some((w) => w !== wall && w !== next && !used.has(w) && [w.a, w.b].some((p) => norm(sub(p, joint)) < 0.03))) break;
       used.add(next);
       const [sa, sb] = [pos(next.a), pos(next.b)];
       run.push({ wall: next, from: sa, dir: sb >= sa ? 1 : -1 });
@@ -569,6 +572,9 @@ export function collinearRun(walls: readonly Wall[], wall: Wall): RunWall[] {
   }
   return run;
 }
+
+/** Whether an opening may reach over a joint where another wall ends: only an exterior window (a partition butting into a facade) may. */
+export const crossesTees = (o: Pick<Opening, "type">, wall: Wall): boolean => o.type === "window" && wall.exterior;
 
 /** The part of the run's span x0..x1 (along its first wall) that lies on one of its walls, as distances from that wall's start; null when there is none. */
 export function runSpanOn(r: RunWall, x0: number, x1: number): [number, number] | null {
@@ -582,18 +588,23 @@ export function runSpanOn(r: RunWall, x0: number, x1: number): [number, number] 
  * The offsets an opening's centre may have on its edge (#184): it stays on the edge, but its ends may reach over the joints into
  * the walls in line with its wall (see collinearRun). Null when the opening is not found in the walls.
  */
-export function openingOffsetRange(walls: readonly Wall[], o: Pick<Opening, "wall" | "offset" | "width">, host: { room: Room; edge: number }, edgeLength: number): [number, number] | null {
+export function openingOffsetRange(walls: readonly Wall[], o: Pick<Opening, "wall" | "offset" | "width" | "type">, host: { room: Room; edge: number }): [number, number] | null {
   const hit = locateOpening(walls, o, host);
   if (!hit) return null;
-  const run = collinearRun(walls, hit.wall);
+  const points = host.room.points;
+  const [from, to] = [points[host.edge], points[(host.edge + 1) % points.length]];
+  const length = norm(sub(to, from)) || 1;
+  const run = collinearRun(walls, hit.wall, crossesTees(o, hit.wall));
   const ends = run.flatMap((r) => [r.from, r.from + r.dir * norm(sub(r.wall.b, r.wall.a))]);
   const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
   const half = Math.min(o.width, hi - lo) / 2;
   // the offset grows with s when the edge runs the way the wall does
-  const ahead = o.wall ? 1 : dot(unit(sub(host.room.points[(host.edge + 1) % host.room.points.length], host.room.points[host.edge])), unit(sub(hit.wall.b, hit.wall.a)));
+  const ahead = o.wall ? 1 : dot(unit(sub(to, from)), unit(sub(hit.wall.b, hit.wall.a)));
   const [x0, x1] = [o.offset + (lo + half - hit.s) * Math.sign(ahead), o.offset + (hi - half - hit.s) * Math.sign(ahead)].sort((p, q) => p - q);
+  // the whole edge stays reachable (the run only covers the wall under the opening, not e.g. the interior part of the edge): the run only adds reach past the ends
+  const edgeHalf = Math.min(o.width, length) / 2;
   const mm = (v: number) => Math.round(v * 1000) / 1000;
-  return [mm(Math.max(0, x0)), mm(Math.min(edgeLength, x1))];
+  return [mm(Math.max(0, Math.min(x0, edgeHalf))), mm(Math.min(length, Math.max(x1, length - edgeHalf)))];
 }
 
 /** Finds a position on a room edge in the generated walls: the wall, and the distance from wall.a. */

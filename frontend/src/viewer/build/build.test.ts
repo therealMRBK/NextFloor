@@ -402,3 +402,28 @@ test("an opening stops at the end of the walls in line with it: a corner is no j
   const { openings } = placeOpenings(floor, walls, bucketWalls(walls).wallBucket, roofLimits());
   near(openings[0].start[0], 2.8);
 });
+
+test("a door stays on its own wall where a partition butts into it, an exterior window reaches over (#184)", () => {
+  const floor = floorOf([room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)], [opening("door", "a", 0, 3.7, 1)]);
+  const walls = generateWalls(floor.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const { openings } = placeOpenings(floor, walls, bucketWalls(walls).wallBucket, roofLimits());
+  near(openings[0].start[0], 3);
+});
+
+test("a glass pane over a split edge cuts both wall parts, and a 3 cm overhang cuts the next wall too (#184)", () => {
+  const split = { ...room("a", 0, 0, 4, 3), wall_splits: [[2], null, null, null] };
+  const pane = { ...opening("window", "a", 0, 2.1, 1.5), style: "glass_wall", front: "pane", sill: 0, height: 2.2 } as Opening;
+  const f1 = floorOf([split], [pane]);
+  const w1 = generateWalls(f1.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const r1 = placeOpenings(f1, w1, bucketWalls(w1).wallBucket, roofLimits());
+  const lengths = [...r1.spans.values()].map((list) => list.reduce((sum, sp) => sum + sp.s1 - sp.s0, 0)).filter((x) => x > 0).sort();
+  assert.equal(lengths.length, 2);
+  near(lengths[0], 0.65, 1e-3);
+  near(lengths[1], 0.85, 1e-3);
+  const f2 = floorOf([room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)], [opening("window", "a", 0, 3.53, 1)]);
+  const w2 = generateWalls(f2.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const r2 = placeOpenings(f2, w2, bucketWalls(w2).wallBucket, roofLimits());
+  const over = [...r2.spans.entries()].find(([w]) => w.exterior && w.a[0] >= 3.99 && w.b[0] > 7.9 && Math.abs(w.a[1]) < 0.5);
+  assert.ok(over, "the wall in line has a hole");
+  near(over![1][0].s1 - over![1][0].s0, 0.03, 1e-3);
+});

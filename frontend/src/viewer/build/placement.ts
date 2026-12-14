@@ -1,6 +1,6 @@
 // Fold buckets of the walls, and the openings resolved onto their walls.
 
-import { collinearRun, locateOpening, openingHost, runSpanOn, wallsAcross, type Wall } from "../../geometry/walls.ts";
+import { collinearRun, crossesTees, locateOpening, openingHost, runSpanOn, wallsAcross, type Wall } from "../../geometry/walls.ts";
 import { pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
 import { SECTORS } from "./look.ts";
 import { unit } from "./outline.ts";
@@ -129,7 +129,7 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const axis = unit([wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]]);
     const length = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
     // the opening may reach over the joints into the walls that continue this one in line, e.g. into a sloping wall (#184)
-    const run = collinearRun(walls, wall);
+    const run = collinearRun(walls, wall, crossesTees(o, wall));
     const ends = run.flatMap((r) => [r.from, r.from + r.dir * Math.hypot(r.wall.b[0] - r.wall.a[0], r.wall.b[1] - r.wall.a[1])]);
     const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
     const width = Math.min(o.width, hi - lo);
@@ -185,8 +185,13 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     openings.push(info);
     // on its own wall the span stops at the wall's ends; what reaches over goes to the walls in line (wallsAcross below)
     spans.set(wall, [...(spans.get(wall) ?? []), { s0: Math.max(0, s0), s1: Math.min(length, s0 + width), sill, top, info }]);
+    // the walls in line with it get their part of the hole, also for a glass pane (#184)
+    for (const r of run.slice(1)) {
+      const part = runSpanOn(r, s0, s0 + width);
+      if (part) spans.set(r.wall, [...(spans.get(r.wall) ?? []), { s0: part[0], s1: part[1], sill, top, info }]);
+    }
     // a neighbour's wall right in front of it (rooms drawn a little apart) gets the same hole, or it closes the door from the other side (#247)
-    if (!o.front) for (const other of wallsAcross(walls, wall, s0, s0 + width)) spans.set(other.wall, [...(spans.get(other.wall) ?? []), { s0: other.s0, s1: other.s1, sill, top, info }]);
+    if (!o.front) for (const other of wallsAcross(walls, wall, s0, s0 + width).filter((x) => !run.some((r) => r.wall === x.wall))) spans.set(other.wall, [...(spans.get(other.wall) ?? []), { s0: other.s0, s1: other.s1, sill, top, info }]);
   }
   return { openings, spans };
 }
