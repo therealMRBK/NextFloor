@@ -1491,6 +1491,10 @@
       "h": 0.1,
       "variant": null,
       "map_camera": "camera.robot_map",
+      "map_dock": [
+       5120,
+       3300
+      ],
       "vacuum_map": {
        "a": [
         1,

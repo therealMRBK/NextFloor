@@ -55,6 +55,8 @@ The camera is found by itself: any `camera` whose attributes carry `vacuum_posit
 
 **From the robot's position:**
 
+If the map reports no dock (MQTT Vacuum Camera on a Valetudo robot without persistent maps), the robot's form offers *Dock = current position* while the robot stands in its dock, or *Enter the dock by hand* (x and y in the map's grid). NextFloor keeps that as the dock for the steps below.
+
 1. Select the robot's **dock** in the plan.
 2. Let the robot drive at least 1.5 m away.
 3. Press *Calibrate from where the robot is now* and tap the robot where it stands on the plan.
