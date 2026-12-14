@@ -309,8 +309,7 @@
       "leaves": 2,
       "contact2": "binary_sensor.wohnzimmer_terrasse_2",
       "swing": "in",
-      "style": "glass_wall",
-      "to_roof": true
+      "style": null
      },
      {
       "id": "o3",
@@ -552,6 +551,25 @@
       "swing": "in",
       "style": null,
       "contact2": null
+     },
+     {
+      "id": "glass_wall_roof",
+      "room_id": "wohnen",
+      "edge": 0,
+      "offset": 4.3,
+      "width": 1.8,
+      "type": "window",
+      "sill": 0,
+      "height": 2.15,
+      "hinge": "right",
+      "cover": null,
+      "contact": null,
+      "tilt": null,
+      "leaves": 1,
+      "contact2": null,
+      "swing": "in",
+      "style": "glass_wall",
+      "to_roof": true
      }
     ],
     "furniture": [

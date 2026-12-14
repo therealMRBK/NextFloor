@@ -52,8 +52,9 @@ function plans() {
   const gableWin = ground.openings.find((o) => o.type === "window" && o !== win && o.leaves === 1 && o.sill >= 0.5);
   if (gableWin) Object.assign(gableWin, { shape: "triangle", apex: 0.25 });
   // a glass wall whose top follows the roof (#183)
+  // (a new opening: the existing windows keep their own fields under test, such as the two-leaf one with a second contact)
   const glassWall = ground.openings.find((o) => o.type === "window" && o !== win && o !== gableWin);
-  if (glassWall) Object.assign(glassWall, { style: "glass_wall", to_roof: true });
+  if (glassWall) ground.openings.push({ ...glassWall, id: "glass_wall_roof", style: "glass_wall", to_roof: true, contact: null, contact2: null, cover: null, leaves: 1 });
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";

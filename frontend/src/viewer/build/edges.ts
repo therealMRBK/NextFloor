@@ -24,7 +24,7 @@ function pushOpeningLines(lines: LineBuffer, sp: Span, cut: number, hideStart = 
   const foldAt = (y: number) => (y > cut + 1e-6 ? bucket : ALWAYS);
   // just above the floor the opening stands on (below 0 in a lowered room)
   // a glass wall that follows the roof (#183) ends in the roof line, which the wall's top line already draws
-  const [top0, top1] = info.topAt ? [info.topAt(0), info.topAt(info.width)] : [sp.top, sp.top];
+  const [top0, top1] = info.topAt ? [Math.max(info.topAt(0), sp.sill + 0.01), Math.max(info.topAt(info.width), sp.sill + 0.01)] : [sp.top, sp.top];
   const bottom = sp.sill < 0 ? sp.sill + 0.004 : Math.max(sp.sill, 0.004);
   for (const n of [info.faceRoom, -info.faceOut]) {
     if (!hideStart) lines.segSplit(at(sp.s0, n, bottom), at(sp.s0, n, top0), EDGE_SOFT, cut, bucket);
@@ -71,7 +71,7 @@ export function pushEdgeLines(
     // the top line: not where an opening reaches the top; a wall below the cut height keeps its top line; under a roof it follows the slope in short steps
     const tops = wallTops(edge.wall, floor.height, limits);
     const { H, topAt } = tops;
-    for (const [p, q] of subtractSpans(edge, spansOf(edge.wall, (sp) => sp.top >= H - 0.021))) {
+    for (const [p, q] of subtractSpans(edge, spansOf(edge.wall, (sp) => sp.top >= H - 0.021 && !sp.info.topAt))) {
       if (!hasRoof && !tops.varies) {
         lines.seg([p[0], H, p[1]], [q[0], H, q[1]], EDGE_TOP, H <= cut + 1e-6 ? LOWER_OFFSET + bucket : bucket);
         continue;

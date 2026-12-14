@@ -23,8 +23,10 @@ export function glassWall(c: Ctx): void {
   // following the roof (#183): the top of the glass is a line, drawn in short straight pieces
   const roofAt = info.topAt;
   const topAt = (x: number) => (roofAt ? roofAt(Math.max(0, Math.min(W, x))) : T);
-  if (c.first) bar(0, fw, S, topAt(fw / 2));
-  if (c.last) bar(W - fw, W, S, topAt(W - fw / 2));
+  // where the roof comes down to the sill there is no glass: parts below `low` are left out, at a slope the glass ends where it meets the sill
+  const low = S + 0.03 + fw;
+  if (c.first && topAt(fw / 2) > low) bar(0, fw, S, topAt(fw / 2));
+  if (c.last && topAt(W - fw / 2) > low) bar(W - fw, W, S, topAt(W - fw / 2));
   // the 4 cm at each end is the rebate of a jamb. A piece of a pane that does not end here has no jamb, so
   // its rails and its glass reach the wall end — and run past it into the bisector of the bend, where the
   // next piece begins: two pieces whose ends stop at their own wall's middle stand a slot apart.
@@ -39,6 +41,7 @@ export function glassWall(c: Ctx): void {
     // the top rail: a slanted bar under each piece of the roof line, on the inside of the outline
     for (const [x0, x1] of pieces(xa, xb)) {
       const [y0, y1] = [topAt(x0), topAt(x1)];
+      if (Math.max(y0, y1) < low) continue;
       const len = Math.hypot(x1 - x0, y1 - y0);
       if (len < 1e-6) continue;
       const [co, si] = [(x0 - x1) / len, (y0 - y1) / len];
@@ -51,12 +54,23 @@ export function glassWall(c: Ctx): void {
   const asked = info.opening.front ? 0 : info.opening.panes;
   const panes = Math.max(1, asked == null ? Math.max(1, Math.round((xb - xa) / 0.9)) : Math.round(asked));
   const paneWidth = (xb - xa) / panes;
-  for (let k = 1; k < panes; k++) bar(xa + k * paneWidth - 0.02, xa + k * paneWidth + 0.02, S + 0.03, topAt(xa + k * paneWidth) - fw);
+  for (let k = 1; k < panes; k++) if (topAt(xa + k * paneWidth) > low + 0.01) bar(xa + k * paneWidth - 0.02, xa + k * paneWidth + 0.02, S + 0.03, topAt(xa + k * paneWidth) - fw);
   for (let k = 0; k < panes; k++) {
     const x0 = xa + k * paneWidth + (k ? 0.02 : 0);
     const x1 = xa + (k + 1) * paneWidth - (k < panes - 1 ? 0.02 : 0);
     if (!roofAt) panel(c.glass, frame, x0, x1, mid, S + 0.03, T - fw, GLASS, fold);
-    else for (const [a, b] of pieces(x0, x1)) flatPolygon(c, c.glass, [[a, S + 0.03], [b, S + 0.03], [b, topAt(b) - fw], [a, topAt(a) - fw]], mid, GLASS);
+    else {
+      const bot = S + 0.03;
+      for (let [a, b] of pieces(x0, x1)) {
+        const [ya, yb] = [topAt(a) - fw, topAt(b) - fw];
+        if (Math.max(ya, yb) <= bot + 1e-3) continue;
+        // a piece the roof crosses the sill in: cut it where the roof meets the sill
+        const cross = (bot - ya) / (yb - ya);
+        if (ya < bot) a += (b - a) * cross;
+        else if (yb < bot) b = a + (b - a) * ((bot - ya) / (yb - ya));
+        flatPolygon(c, c.glass, [[a, bot], [b, bot], [b, Math.max(bot, topAt(b) - fw)], [a, Math.max(bot, topAt(a) - fw)]], mid, GLASS);
+      }
+    }
   }
 }
 

@@ -144,7 +144,8 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const follow = !!o.to_roof && o.type === "window" && o.style === "glass_wall";
     const roofAt = (u: number) => {
       const s = s0 + Math.max(0, Math.min(width, u));
-      return tops.topAt(wall.a[0] + axis[0] * s, wall.a[1] + axis[1] * s) - 0.02;
+      // 2 mm under the roof: the hole in the wall goes up to the highest point, the glass must meet the roof line
+      return tops.topAt(wall.a[0] + axis[0] * s, wall.a[1] + axis[1] * s) - 0.002;
     };
     const samples = Math.max(2, Math.ceil(width / 0.25) + 1);
     const top = follow
@@ -165,8 +166,7 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
       faceOut: roomOnLeft ? wall.right : wall.left,
       sill,
       top,
-      // where the roof dips under the sill the glass stays a 10 cm sliver instead of turning inside out
-      ...(follow ? { topAt: (u: number) => Math.max(sill + 0.1, roofAt(u)) } : {}),
+      ...(follow ? { topAt: roofAt } : {}),
       hingeAtStart: (o.hinge === "left") === startIsLeft,
       exterior: wall.exterior,
     };
