@@ -282,3 +282,9 @@ test("stepTarget: the piece below on a repeated click, Alt-click or a click at t
   assert.equal(stepTarget(["top"], "top", "top", true, null, at), null, "a single piece");
   assert.equal(stepTarget(stack, null, "top", true, null, at), null, "nothing selected yet");
 });
+
+test("offsetOnEdge: an opening may reach over the edge's ends within the range given (#184)", () => {
+  assert.equal(offsetOnEdge(4, 4, 1.2, 0.1, [0.6, 4]), 4);
+  assert.equal(offsetOnEdge(4, 9, 1.2, 0.1, [0.6, 4]), 4);
+  assert.equal(offsetOnEdge(4, -3, 1.2, 0.1, [0, 3.4]), 0);
+});

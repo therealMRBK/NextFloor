@@ -536,6 +536,66 @@ export function wallsAcross(walls: readonly Wall[], wall: Wall, s0: number, s1: 
   return out;
 }
 
+/** A wall of a straight run: `from` is where its start `a` lies along the run's first wall, `dir` whether it runs the same way (1) or the other (-1). */
+export interface RunWall {
+  wall: Wall;
+  from: number;
+  dir: 1 | -1;
+}
+
+/**
+ * The walls that continue `wall` in one straight line (#184): a split edge's parts, collinear edges of a neighbouring room, a
+ * sloping wall beside a full one. They touch end to end (within 3 cm) on the same centre line and are all exterior or all
+ * interior. `wall` itself is first, at 0. A door or window may reach over their joints.
+ */
+export function collinearRun(walls: readonly Wall[], wall: Wall): RunWall[] {
+  const len = (w: Wall) => norm(sub(w.b, w.a));
+  const axis = unit(sub(wall.b, wall.a));
+  const nl: Vec2 = [-axis[1], axis[0]];
+  const pos = (p: Vec2) => dot(sub(p, wall.a), axis);
+  const candidates = walls.filter((w) => w !== wall && !w.between && w.exterior === wall.exterior && !!w.free === !!wall.free && len(w) > 0.05 && Math.abs(cross(axis, unit(sub(w.b, w.a)))) < 0.01 && Math.abs(dot(sub(w.a, wall.a), nl)) < 0.03);
+  const run: RunWall[] = [{ wall, from: 0, dir: 1 }];
+  const used = new Set<Wall>();
+  for (const side of [1, -1] as const) {
+    let edge = side > 0 ? len(wall) : 0;
+    for (let guard = 0; guard < 16; guard++) {
+      const next = candidates.find((w) => !used.has(w) && [w.a, w.b].some((p) => Math.abs(pos(p) - edge) < 0.03) && [w.a, w.b].some((p) => (pos(p) - edge) * side > 0.05));
+      if (!next) break;
+      used.add(next);
+      const [sa, sb] = [pos(next.a), pos(next.b)];
+      run.push({ wall: next, from: sa, dir: sb >= sa ? 1 : -1 });
+      edge = side > 0 ? Math.max(sa, sb) : Math.min(sa, sb);
+    }
+  }
+  return run;
+}
+
+/** The part of the run's span x0..x1 (along its first wall) that lies on one of its walls, as distances from that wall's start; null when there is none. */
+export function runSpanOn(r: RunWall, x0: number, x1: number): [number, number] | null {
+  const [t0, t1] = [(x0 - r.from) * r.dir, (x1 - r.from) * r.dir].sort((p, q) => p - q);
+  const length = norm(sub(r.wall.b, r.wall.a));
+  const [a, b] = [Math.max(0, t0), Math.min(length, t1)];
+  return b - a > 1e-6 ? [a, b] : null;
+}
+
+/**
+ * The offsets an opening's centre may have on its edge (#184): it stays on the edge, but its ends may reach over the joints into
+ * the walls in line with its wall (see collinearRun). Null when the opening is not found in the walls.
+ */
+export function openingOffsetRange(walls: readonly Wall[], o: Pick<Opening, "wall" | "offset" | "width">, host: { room: Room; edge: number }, edgeLength: number): [number, number] | null {
+  const hit = locateOpening(walls, o, host);
+  if (!hit) return null;
+  const run = collinearRun(walls, hit.wall);
+  const ends = run.flatMap((r) => [r.from, r.from + r.dir * norm(sub(r.wall.b, r.wall.a))]);
+  const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
+  const half = Math.min(o.width, hi - lo) / 2;
+  // the offset grows with s when the edge runs the way the wall does
+  const ahead = o.wall ? 1 : dot(unit(sub(host.room.points[(host.edge + 1) % host.room.points.length], host.room.points[host.edge])), unit(sub(hit.wall.b, hit.wall.a)));
+  const [x0, x1] = [o.offset + (lo + half - hit.s) * Math.sign(ahead), o.offset + (hi - half - hit.s) * Math.sign(ahead)].sort((p, q) => p - q);
+  const mm = (v: number) => Math.round(v * 1000) / 1000;
+  return [mm(Math.max(0, x0)), mm(Math.min(edgeLength, x1))];
+}
+
 /** Finds a position on a room edge in the generated walls: the wall, and the distance from wall.a. */
 export function locateOnWalls(walls: readonly Wall[], room: Room, edge: number, offset: number): { wall: Wall; s: number } | null {
   for (const wall of walls) {

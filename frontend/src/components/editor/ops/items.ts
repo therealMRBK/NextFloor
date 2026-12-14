@@ -181,10 +181,12 @@ export function roomCentre(room: Room): Vec2 {
 // doors and windows
 
 /** Where along an edge (from its start, in metres) an opening of this width sits when dropped at `along`, kept inside the edge. */
-export function offsetOnEdge(edgeLength: number, along: number, width: number, grid: number): number {
+export function offsetOnEdge(edgeLength: number, along: number, width: number, grid: number, range?: readonly [number, number] | null): number {
   const half = Math.min(width, edgeLength) / 2;
   const snapped = grid > 0 ? Math.round(along / grid) * grid : along;
-  return thousandths(Math.min(edgeLength - half, Math.max(half, snapped)));
+  // `range`: the offsets where the opening may reach over the edge's ends into walls in line with it (#184)
+  const [lo, hi] = range && range[0] <= range[1] ? range : [half, edgeLength - half];
+  return thousandths(Math.min(hi, Math.max(lo, snapped)));
 }
 
 /** A new opening of this kind on an edge: as wide as the preset, but never wider than the edge allows. */

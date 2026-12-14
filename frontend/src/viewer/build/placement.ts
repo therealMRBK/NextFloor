@@ -1,6 +1,6 @@
 // Fold buckets of the walls, and the openings resolved onto their walls.
 
-import { locateOpening, openingHost, wallsAcross, type Wall } from "../../geometry/walls.ts";
+import { collinearRun, locateOpening, openingHost, runSpanOn, wallsAcross, type Wall } from "../../geometry/walls.ts";
 import { pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
 import { SECTORS } from "./look.ts";
 import { unit } from "./outline.ts";
@@ -128,8 +128,12 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const { wall, s } = hit;
     const axis = unit([wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]]);
     const length = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
-    const width = Math.min(o.width, length);
-    const s0 = Math.max(0, Math.min(length - width, s - width / 2));
+    // the opening may reach over the joints into the walls that continue this one in line, e.g. into a sloping wall (#184)
+    const run = collinearRun(walls, wall);
+    const ends = run.flatMap((r) => [r.from, r.from + r.dir * Math.hypot(r.wall.b[0] - r.wall.a[0], r.wall.b[1] - r.wall.a[1])]);
+    const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
+    const width = Math.min(o.width, hi - lo);
+    const s0 = Math.max(lo, Math.min(hi - width, s - width / 2));
     const leftNormal: Vec2 = [-axis[1], axis[0]];
     // in a free wall the "room" side is the side a room of the floor lies on, else the left of the wall as drawn (#213)
     const hp = host.room.points;
@@ -139,18 +143,26 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const toRoom: Vec2 = roomOnLeft ? leftNormal : [-leftNormal[0], -leftNormal[1]];
     // sill and top count from the floor of the opening's room, which may lie on its own level (#57)
     const level = roomOffset(floor.rooms.find((r) => r.id === o.room_id));
-    const tops = wallTops(wall, floor.height, limits);
+    const runTops = run.map((r) => ({ r, tops: wallTops(r.wall, floor.height, limits) }));
+    /** The wall of the run at a point along it (the first one reaching it), with its tops. */
+    const topsAt = (u: number) => runTops.find(({ r }) => runSpanOn(r, u - 1e-6, u + 1e-6) !== null) ?? runTops[0];
     // a glass wall that follows the roof (#183) reaches up to the underside above each point of it, so its top is the highest of those
     const follow = !!o.to_roof && o.type === "window" && o.style === "glass_wall";
     const roofAt = (u: number) => {
       const s = s0 + Math.max(0, Math.min(width, u));
       // 2 mm under the roof: the hole in the wall goes up to the highest point, the glass must meet the roof line
-      return tops.topAt(wall.a[0] + axis[0] * s, wall.a[1] + axis[1] * s) - 0.002;
+      return topsAt(s).tops.topAt(wall.a[0] + axis[0] * s, wall.a[1] + axis[1] * s) - 0.002;
     };
     const samples = Math.max(2, Math.ceil(width / 0.25) + 1);
     const top = follow
       ? Math.max(...Array.from({ length: samples }, (_, i) => roofAt((width * i) / (samples - 1))))
-      : Math.min(tops.lowestTop(s0, s0 + width) - 0.02, level + o.sill + o.height);
+      : Math.min(
+          ...runTops.map(({ r, tops }) => {
+            const part = runSpanOn(r, s0, s0 + width);
+            return part ? tops.lowestTop(part[0], part[1]) : Infinity;
+          }),
+          level + o.sill + o.height + 0.02,
+        ) - 0.02;
     const sill = Math.max(Math.min(0, level), Math.min(level + o.sill, top - 0.1));
     // looking at the wall from the room, "right" is (toRoom.z, -toRoom.x)
     const right: Vec2 = [toRoom[1], -toRoom[0]];
@@ -171,7 +183,8 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
       exterior: wall.exterior,
     };
     openings.push(info);
-    spans.set(wall, [...(spans.get(wall) ?? []), { s0, s1: s0 + width, sill, top, info }]);
+    // on its own wall the span stops at the wall's ends; what reaches over goes to the walls in line (wallsAcross below)
+    spans.set(wall, [...(spans.get(wall) ?? []), { s0: Math.max(0, s0), s1: Math.min(length, s0 + width), sill, top, info }]);
     // a neighbour's wall right in front of it (rooms drawn a little apart) gets the same hole, or it closes the door from the other side (#247)
     if (!o.front) for (const other of wallsAcross(walls, wall, s0, s0 + width)) spans.set(other.wall, [...(spans.get(other.wall) ?? []), { s0: other.s0, s1: other.s1, sill, top, info }]);
   }
