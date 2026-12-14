@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pointInPolygon, polygonArea, signedArea, type FreeWall, type Room, type Vec2 } from "../model.ts";
-import { generateWalls, innerSize, locateOnWalls, locateOpening, openingHost, pointOnRoomEdge } from "./walls.ts";
+import { generateWalls, innerSize, locateOnWalls, locateOpening, openingHost, openingOffsetRange, pointOnRoomEdge } from "./walls.ts";
 
 const OUTER = 0.3;
 const INNER = 0.1;
@@ -331,4 +331,40 @@ test("as drawn: innerSize ignores the wall that fills a gap (it stands into neit
   const { walls } = generateWalls(rooms, drawn);
   assert.deepEqual(innerSize(rooms[0], walls), [4, 3]);
   assert.deepEqual(innerSize(rooms[1], walls), [4, 2.7]);
+});
+
+test("openingOffsetRange: the centre stays on its edge, the ends may reach into the wall in line (#184)", () => {
+  const rooms = [
+    { id: "a", name: "a", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]], floor_material: "wood" },
+    { id: "b", name: "b", area_id: null, points: [[4, 0], [8, 0], [8, 3], [4, 3]], floor_material: "wood" },
+  ] as unknown as Room[];
+  const { walls } = generateWalls(rooms, { exterior: 0.3, interior: 0.1 });
+  const host = { room: rooms[0], edge: 0 };
+  const o = { wall: null, offset: 3.7, width: 1.2 };
+  assert.deepEqual(openingOffsetRange(walls, { ...o, type: "window" }, host), [0.6, 4]);
+  // the west end of room a is a corner
+  assert.deepEqual(openingOffsetRange(walls, { ...o, type: "window", offset: 1 }, host), [0.6, 4]);
+});
+
+test("openingOffsetRange covers the whole edge, also its interior part next to an exterior part (#184)", () => {
+  const rooms = [
+    { id: "a", name: "a", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]], floor_material: "wood" },
+    { id: "c", name: "c", area_id: null, points: [[0, -3], [2, -3], [2, 0], [0, 0]], floor_material: "wood" },
+  ] as unknown as Room[];
+  const { walls } = generateWalls(rooms, { exterior: 0.3, interior: 0.1 });
+  const range = openingOffsetRange(walls, { wall: null, offset: 3.5, width: 1, type: "door" }, { room: rooms[0], edge: 0 });
+  assert.deepEqual(range, [0.5, 3.5]);
+});
+
+test("a door stops at a wall that butts into the wall it stands in; an exterior window reaches over (#184)", () => {
+  const rooms = [
+    { id: "a", name: "a", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]], floor_material: "wood" },
+    { id: "b", name: "b", area_id: null, points: [[4, 0], [8, 0], [8, 3], [4, 3]], floor_material: "wood" },
+  ] as unknown as Room[];
+  const { walls } = generateWalls(rooms, { exterior: 0.3, interior: 0.1 });
+  const host = { room: rooms[0], edge: 0 };
+  const door = openingOffsetRange(walls, { wall: null, offset: 3.5, width: 1, type: "door" }, host)!;
+  assert.deepEqual(door, [0.5, 3.5]);
+  const window = openingOffsetRange(walls, { wall: null, offset: 3.5, width: 1, type: "window" }, host)!;
+  assert.deepEqual(window, [0.5, 4]);
 });

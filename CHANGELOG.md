@@ -11,6 +11,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Pan the 3D view with Ctrl + drag** (thanks @manio, D#293): holding Ctrl while dragging with the left mouse button moves the view, like Shift + drag, the middle button and the right button already did.
+- **Doors and windows across walls** (#184): a door, window or glass wall may now reach over the end of its wall into the wall that continues it in a straight line, e.g. from a full-height wall into a sloping wall, or from one room's wall into the next room's. Drag it (or nudge it with the arrow keys) along the wall: its middle stays on its own wall, its ends go on into the neighbour, and the hole is cut in both walls. The top of the opening follows the lower of the walls. A door stops at a partition that butts into its wall; an exterior window may reach over it. An opening wider than its wall piece now keeps its width instead of being shrunk. Plans keep looking the same unless a door or window sat so close to the end of a wall that it was pushed back before.
 
 ## [0.39.3] - 2026-12-14
 

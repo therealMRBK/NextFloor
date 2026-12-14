@@ -20,22 +20,24 @@ const pointKey = (p: readonly [number, number]) => `${Math.round(p[0] * 50)},${M
 function pushOpeningLines(lines: LineBuffer, sp: Span, cut: number, hideStart = false, hideEnd = false): void {
   const { info } = sp;
   const bucket = info.bucket;
-  const at = (s: number, n: number, y: number) => [info.start[0] + info.axis[0] * (s - sp.s0) + info.toRoom[0] * n, y, info.start[1] + info.axis[1] * (s - sp.s0) + info.toRoom[1] * n];
+  // along the whole opening (it may reach over the end of a wall, #184), not along the part of it on this wall
+  const [s0, s1] = [0, info.width];
+  const at = (s: number, n: number, y: number) => [info.start[0] + info.axis[0] * s + info.toRoom[0] * n, y, info.start[1] + info.axis[1] * s + info.toRoom[1] * n];
   const foldAt = (y: number) => (y > cut + 1e-6 ? bucket : ALWAYS);
   // just above the floor the opening stands on (below 0 in a lowered room)
   // a glass wall that follows the roof (#183) ends in the roof line, which the wall's top line already draws
   const [top0, top1] = info.topAt ? [Math.max(info.topAt(0), sp.sill + 0.01), Math.max(info.topAt(info.width), sp.sill + 0.01)] : [sp.top, sp.top];
   const bottom = sp.sill < 0 ? sp.sill + 0.004 : Math.max(sp.sill, 0.004);
   for (const n of [info.faceRoom, -info.faceOut]) {
-    if (!hideStart) lines.segSplit(at(sp.s0, n, bottom), at(sp.s0, n, top0), EDGE_SOFT, cut, bucket);
-    if (!hideEnd) lines.segSplit(at(sp.s1, n, bottom), at(sp.s1, n, top1), EDGE_SOFT, cut, bucket);
-    if (!info.topAt) lines.seg(at(sp.s0, n, sp.top), at(sp.s1, n, sp.top), EDGE_SOFT, foldAt(sp.top));
-    if (sp.sill > 0.01) lines.seg(at(sp.s0, n, sp.sill), at(sp.s1, n, sp.sill), EDGE_SOFT, foldAt(sp.sill));
+    if (!hideStart) lines.segSplit(at(s0, n, bottom), at(s0, n, top0), EDGE_SOFT, cut, bucket);
+    if (!hideEnd) lines.segSplit(at(s1, n, bottom), at(s1, n, top1), EDGE_SOFT, cut, bucket);
+    if (!info.topAt) lines.seg(at(s0, n, sp.top), at(s1, n, sp.top), EDGE_SOFT, foldAt(sp.top));
+    if (sp.sill > 0.01) lines.seg(at(s0, n, sp.sill), at(s1, n, sp.sill), EDGE_SOFT, foldAt(sp.sill));
   }
   // edges across the wall thickness (the reveals), and the cut section of the jambs
-  for (const [s, hide] of [[sp.s0, hideStart], [sp.s1, hideEnd]] as const) {
+  for (const [s, hide] of [[s0, hideStart], [s1, hideEnd]] as const) {
     if (hide) continue;
-    const topS = s === sp.s0 ? top0 : top1;
+    const topS = s === s0 ? top0 : top1;
     lines.seg(at(s, info.faceRoom, topS), at(s, -info.faceOut, topS), EDGE_SOFT, foldAt(topS));
     if (sp.sill > 0.01) lines.seg(at(s, info.faceRoom, sp.sill), at(s, -info.faceOut, sp.sill), EDGE_SOFT, foldAt(sp.sill));
     if (sp.sill < cut && sp.top > cut) lines.seg(at(s, info.faceRoom, cut), at(s, -info.faceOut, cut), EDGE_CUT, CUT_OFFSET + bucket);
@@ -105,8 +107,12 @@ export function pushEdgeLines(
     if (height - foot < 0.01) continue;
     lines.segSplit([corner.p[0], foot, corner.p[1]], [corner.p[0], height, corner.p[1]], EDGE_SOFT, Math.max(foot, Math.min(cut, height)), wallBucket.get(corner.wall)!);
   }
+  // an opening on several walls (a neighbour's wall in front of it, a wall in line with it) is drawn once
+  const drawn = new Set<Span["info"]>();
   for (const list of spans.values()) {
     for (const sp of list) {
+      if (drawn.has(sp.info)) continue;
+      drawn.add(sp.info);
       const front = sp.info.opening.front;
       const [p0, p1] = spanEnds(sp);
       pushOpeningLines(lines, sp, cut, front ? joins.at(front, p0) : false, front ? joins.at(front, p1) : false);
