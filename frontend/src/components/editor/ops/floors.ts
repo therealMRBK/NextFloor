@@ -98,6 +98,7 @@ const AUTO_LINKS = ["entity", "power", "fan_entity", "room_sensor"] as const;
 const PLAIN_LINKS = [
   "door_left",
   "map_camera",
+  "map_dock",
   "door_right",
   "soc",
   "charge",

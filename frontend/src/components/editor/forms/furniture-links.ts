@@ -13,7 +13,7 @@ import type { EditorHost } from "../host.ts";
 import { lightEffectFields } from "../light-effect-fields.ts";
 import { onLookFields } from "../on-look-fields.ts";
 import { lightEffectSource } from "../../../light-effects.ts";
-import { calibrationFrom, calibrationFromRooms, gridPlaces, gridRooms, mapCameraFor, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, dockedAt, gridPlaces, gridRooms, mapCameraFor, nudgeCalibration, type CalibrationNudge, type Place } from "../../../live/vacuum-map.ts";
 
 /** What the forms of a piece of furniture make the editor do. */
 export interface FurnitureLinkActions {
@@ -82,7 +82,10 @@ const linkBlock = (...rows: (TemplateResult | typeof nothing)[]): TemplateResult
  * render a frame, so asking for the picture is what makes the position current; the wait is for that frame to
  * arrive, and short enough not to be noticed when it does not change anything.
  */
-async function currentPlaces(host: EditorHost, picked?: string | null): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
+/** The schema's limit for a grid coordinate. */
+const clampGrid = (v: number): number => Math.max(-100000, Math.min(100000, v));
+
+async function currentPlaces(host: EditorHost, picked?: string | null, saved?: [number, number] | null): Promise<{ at: [number, number] | null; dock: [number, number] | null }> {
   const camera = host.hass ? mapCameraFor(host.hass, picked, takenCameras(host)) : null;
   if (!host.hass || !camera) return { at: null, dock: null };
   const stamp = () => {
@@ -96,7 +99,7 @@ async function currentPlaces(host: EditorHost, picked?: string | null): Promise<
     // the picture is only a way to make the robot render; without it the attributes may simply be older
   }
   for (let i = 0; i < 8 && stamp() === before; i++) await new Promise((resolve) => setTimeout(resolve, 100));
-  return gridPlaces(host.hass, camera);
+  return gridPlaces(host.hass, camera, saved);
 }
 
 /** Buttons that shift, turn and scale a calibration by hand, for a fitted map that sits a little off (#109). */
@@ -126,7 +129,14 @@ function setCal(host: EditorHost, item: Furniture, cal: VacuumCalibration | null
 function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
   const t = host.t;
   const cal = item.vacuum_map ?? host.doc.settings.vacuum_map ?? null;
-  const places = host.hass ? gridPlaces(host.hass, mapCameraFor(host.hass, item.map_camera, takenCameras(host))) : { at: null, dock: null };
+  const mapId = host.hass ? mapCameraFor(host.hass, item.map_camera, takenCameras(host)) : null;
+  const places = host.hass ? gridPlaces(host.hass, mapId, item.map_dock) : { at: null, dock: null };
+  // a map that does not report its dock (#311): keep where it is while the robot stands in it, or type it
+  const noMapDock = !!host.hass && !gridPlaces(host.hass, mapId).dock;
+  const docked = !!host.hass && dockedAt(host.hass, mapId, furnitureEntities(host.hass, host.doc.floors).get(item.id)?.entity);
+  const setDock = (dock: [number, number] | null) => host.change((doc) => void doc.floors.forEach((fl) => fl.furniture.forEach((f) => f.id === item.id && (f.map_dock = dock && [clampGrid(dock[0]), clampGrid(dock[1])]))));
+  // read fresh at the click: the picture shown may be older than the robot's last position
+  const takeDock = () => void currentPlaces(host, item.map_camera).then((fresh) => fresh.at && setDock(fresh.at));
   const cells = cal ? Math.hypot(cal.gb[0] - cal.ga[0], cal.gb[1] - cal.ga[1]) : 0;
   const metres = cal && cells > 0 ? Math.hypot(cal.b[0] - cal.a[0], cal.b[1] - cal.a[1]) / cells : 0;
   const pick = () => {
@@ -134,7 +144,7 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     // robot stands still, which is what the hint asks of it
     host.pickPoint((point) => {
       if (!point) return;
-      void currentPlaces(host, item.map_camera).then((fresh) => {
+      void currentPlaces(host, item.map_camera, item.map_dock).then((fresh) => {
         if (!fresh.at || !fresh.dock) return;
         const dock: Place = { plan: [item.x, item.z], grid: fresh.dock };
         const res = calibrationFrom(dock, { plan: point, grid: fresh.at }, cal?.mirror ?? false);
@@ -158,6 +168,14 @@ function robotMapBlock(host: EditorHost, item: Furniture): TemplateResult {
     hint(cal ? t("robot_cal_done", { m: metres.toFixed(2) }) : places.at && places.dock ? t("robot_cal_none") : t(places.at ? "robot_cal_nodock" : "robot_cal_need"), "nf-wide"),
     robotRooms.length >= 2
       ? html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !floor} @click=${fromRooms}>${t("robot_cal_rooms", { n: robotRooms.length })}</button>`
+      : nothing,
+    noMapDock
+      ? html`${item.map_dock
+          ? html`<div class="nf-form">${numberField(host, t("robot_dock_x"), item.map_dock[0], (v) => setDock([v, item.map_dock![1]]), 1)}${numberField(host, t("robot_dock_y"), item.map_dock[1], (v) => setDock([item.map_dock![0], v]), 1)}</div>
+              <button class="nf-btn nf-wide" ?disabled=${!host.admin} @click=${() => setDock(null)}>${t("robot_dock_forget")}</button>`
+          : html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !docked || !places.at} @click=${takeDock}>${t("robot_dock_take")}</button>
+              <button class="nf-btn nf-wide" ?disabled=${!host.admin} @click=${() => setDock(places.at ? [...places.at] : [0, 0])}>${t("robot_dock_type")}</button>`}
+          ${hint(t("robot_dock_hint"), "nf-wide")}`
       : nothing,
     html`<button class="nf-btn nf-wide" ?disabled=${!host.admin || !places.at || !places.dock} @click=${pick}>${t("robot_cal_do")}</button>`,
     cal
@@ -373,7 +391,7 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       ? linkBlock(entityField(host, t("furn_robot_room"), item.room_sensor ?? null, robotRoomSensor(hass, furnitureEntities(hass, host.doc.floors).get(item.id)?.entity ?? null, null), kindOptions(isNumeric), (v) => actions.update({ room_sensor: v })))
       : nothing}
     ${item.type === "robot_vacuum"
-      ? linkBlock(entityField(host, t("furn_robot_camera"), item.map_camera ?? null, mapCameraFor(hass, null, takenCameras(host)), kindOptions((id) => id.startsWith("camera.") || id.startsWith("device_tracker.")), (v) => actions.update({ map_camera: v === "none" ? null : v })), hint(t("furn_robot_camera_hint"), "nf-wide"))
+      ? linkBlock(entityField(host, t("furn_robot_camera"), item.map_camera ?? null, mapCameraFor(hass, null, takenCameras(host)), kindOptions((id) => id.startsWith("camera.") || id.startsWith("device_tracker.")), (v) => actions.update({ map_camera: v === "none" ? null : v, map_dock: null })), hint(t("furn_robot_camera_hint"), "nf-wide"))
       : nothing}
     ${item.type === "robot_vacuum" && hasLink ? robotMapBlock(host, item) : nothing}
     ${item.type === "fridge_smart"

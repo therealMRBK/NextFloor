@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entity, hassOf } from "../entities/fixtures.ts";
-import { calibrationFrom, calibrationFromRooms, gridMapper, gridPlaces, gridRooms, gridTurn, mapCamera, mapCameraFor, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
+import { calibrationFrom, calibrationFromRooms, gridMapper, dockedAt, gridPlaces, gridRooms, gridTurn, mapCamera, mapCameraFor, nudgeCalibration, readVacuum, type VacuumCalibration } from "./vacuum-map.ts";
 
 /** Two decimals, so a test can compare pairs without float noise. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -283,4 +283,20 @@ test("each robot reads its own calibration (#311)", () => {
   const cal = (k: number): VacuumCalibration => ({ a: [0, 0], ga: [0, 0], b: [k, 0], gb: [1, 0] });
   assert.equal(readVacuum(hass, "camera.a", cal(1))?.pose?.x, 10);
   assert.equal(readVacuum(hass, "camera.a", cal(2))?.pose?.x, 20);
+});
+
+/** MQTT Vacuum Camera on a Valetudo robot without persistent maps (#311): a position and a status, no dock, no rooms. */
+const MQTT_CAMERA = { vacuum_position: { x: 5120, y: 3300, angle: 90 }, calibration_points: [{ vacuum: { x: 0, y: 0 }, map: { x: 0, y: 0 } }], rooms: {}, vacuum_status: "docked" };
+
+test("a map without a dock takes the dock the user saved, or the spot where the robot is docked (#311)", () => {
+  const hass = hassOf([entity("camera.mqtt_map", "idle", MQTT_CAMERA), entity("vacuum.robi", "docked")]);
+  assert.deepEqual(gridPlaces(hass, "camera.mqtt_map"), { at: [5120, 3300], dock: null }, "nothing says where the dock is");
+  assert.deepEqual(gridPlaces(hass, "camera.mqtt_map", [5000, 3000]).dock, [5000, 3000], "a saved dock");
+  assert.deepEqual(gridPlaces(hassOf([entity("camera.m", "idle", { ...MQTT_CAMERA, charger: { x: 1, y: 2 } })]), "camera.m", [9, 9]).dock, [1, 2], "the map's own dock wins");
+  assert.equal(dockedAt(hass, "camera.mqtt_map", "vacuum.robi"), true);
+  assert.equal(dockedAt(hass, "camera.mqtt_map", null), true, "the camera's own status is enough");
+  const away = hassOf([entity("camera.mqtt_map", "idle", { ...MQTT_CAMERA, vacuum_status: "cleaning" }), entity("vacuum.robi", "cleaning")]);
+  assert.equal(dockedAt(away, "camera.mqtt_map", "vacuum.robi"), false);
+  assert.equal(dockedAt(hassOf([entity("camera.m", "idle", { vacuum_position: { x: 1, y: 1 } }), entity("vacuum.robi", "docked")]), "camera.m", "vacuum.robi"), true, "the vacuum's state alone");
+  assert.equal(dockedAt(hass, null, "vacuum.robi"), false, "no map, no position to keep");
 });

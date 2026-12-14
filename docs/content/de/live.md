@@ -55,6 +55,8 @@ Die Kamera findet sich selbst: Jede `camera`, deren Attribute `vacuum_position` 
 
 **Über die Position des Roboters:**
 
+Meldet die Karte keine Station (MQTT Vacuum Camera bei einem Valetudo-Roboter ohne dauerhafte Karten), bietet das Formular des Roboters *Ladestation = jetzige Position*, solange der Roboter im Dock steht, oder *Ladestation von Hand eintragen* (x und y im Raster der Karte). NextFloor merkt sich das als Station für die folgenden Schritte.
+
 1. Im Plan die **Station** des Roboters wählen.
 2. Den Roboter mindestens 1,5 m wegfahren lassen.
 3. *Von der jetzigen Position des Roboters kalibrieren* drücken und den Roboter im Plan antippen, wo er steht.

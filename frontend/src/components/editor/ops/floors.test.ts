@@ -129,10 +129,13 @@ test("a copied piece of furniture keeps no link to Home Assistant", () => {
     pictures: [{ entity: "media_player.tv", state: "*", image: "x" }],
     car: { device: "sensor.car_soc", soc: "sensor.car_soc" },
     tap: { action: "more-info", target: "light.a" },
+    map_camera: "camera.map",
+    map_dock: [5120, 3300],
   } as never;
   const copy = unlinked(linked);
   const text = JSON.stringify(copy);
   assert.doesNotMatch(text, /[a-z_]+\.[a-z0-9_]+/, "no entity id survives");
   assert.deepEqual([copy.entity, copy.power, copy.fan_entity, copy.room_sensor], ["none", "none", "none", "none"]);
   assert.deepEqual([copy.w, copy.d, copy.h, copy.x], [0.9, 0.7, 1.8, 1]);
+  assert.equal(copy.map_dock, null, "the dock belongs to the original's map");
 });
