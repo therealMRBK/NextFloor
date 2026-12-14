@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Pan the 3D view with Ctrl + drag** (thanks @manio, D#293): holding Ctrl while dragging with the left mouse button moves the view, like Shift + drag, the middle button and the right button already did.
+
 ## [0.39.3] - 2026-12-14
 
 ### Added
