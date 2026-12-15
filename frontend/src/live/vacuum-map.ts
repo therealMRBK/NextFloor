@@ -177,13 +177,22 @@ const MAX_SCALE = 2;
 /** How far apart the two places have to be, in the plan: closer and the turn is guesswork. */
 const MIN_BASELINE = 1.5;
 
-/** Where the robot and its dock are in the map's grid, which is what a calibration is built from. */
-export function gridPlaces(hass: HomeAssistant, camera: string | null): { at: [number, number] | null; dock: [number, number] | null } {
+/**
+ * Where the robot and its dock are in the map's grid, which is what a calibration is built from. A map that does
+ * not report its dock (MQTT Vacuum Camera on a robot without persistent maps, #311) falls back to the dock the user saved.
+ */
+export function gridPlaces(hass: HomeAssistant, camera: string | null, saved?: [number, number] | null): { at: [number, number] | null; dock: [number, number] | null } {
   const attributes = camera ? hass.states[camera]?.attributes : undefined;
   return {
     at: positionOf(attributes),
-    dock: dockOf(attributes),
+    dock: dockOf(attributes) ?? saved ?? null,
   };
+}
+
+/** Whether the robot stands in its dock right now: its vacuum entity says `docked`, or so does the map camera's `vacuum_status` (#311). */
+export function dockedAt(hass: HomeAssistant, camera: string | null, vacuum: string | null | undefined): boolean {
+  if (!camera || !positionOf(hass.states[camera]?.attributes)) return false;
+  return (vacuum ? hass.states[vacuum]?.state : undefined) === "docked" || hass.states[camera]?.attributes?.vacuum_status === "docked";
 }
 
 /**

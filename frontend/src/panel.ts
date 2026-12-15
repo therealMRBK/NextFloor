@@ -610,6 +610,7 @@ export class NextFloorPanel extends LitElement {
       <div class="nf-stage-wrap ${this._roomId ? "nf-room-open" : ""}">
         <nf-view3d
           class="nf-body"
+          ?floor-tabs=${building.floors.length > 1 && (!p.clean || building.settings.tablet_ui?.show_nav_in_kiosk)}
           .hass=${controlHass(this.hass, p.viewOnly)}
           .building=${building}
           .packs=${this.data.packs}

@@ -5,7 +5,8 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { furnitureName } from "../../furniture-names.ts";
 import type { I18nKey } from "../../i18n.ts";
-import { openingPreset } from "../../model.ts";
+import { openingPreset, type Floor, type Opening } from "../../model.ts";
+import { generateWalls, openingHost, openingOffsetRange, wallOptions } from "../../geometry/walls.ts";
 import type { EditorHost } from "./host.ts";
 import { furnitureAt, openingAt, wallElevation, wallFrame, type ElevationBox } from "./ops/wall-view.ts";
 import { formatLength } from "../../units.ts";
@@ -45,6 +46,12 @@ export class NfWallView extends LitElement {
     return room && frame && this.host.floor ? wallElevation(this.host.floor, room, frame) : [];
   }
 
+  /** The offsets an opening may have, with its ends reaching into walls in line with its own (#184). */
+  private offsetRange(floor: Floor, o: Opening): [number, number] | null {
+    const host = openingHost(o, floor.rooms, floor.walls ?? []);
+    return host ? openingOffsetRange(generateWalls(floor.rooms, wallOptions(this.host.doc.settings), floor.walls ?? []).walls, o, host) : null;
+  }
+
   /** Stores a box at a new left end (and bottom) as one undoable step. */
   private place(box: ElevationBox, left: number, bottom: number | null): void {
     const room = this.room;
@@ -57,7 +64,7 @@ export class NfWallView extends LitElement {
       } else {
         const o = floor.openings.find((it) => it.id === box.id);
         const owner = floor.rooms.find((r) => r.id === o?.room_id);
-        if (o && owner) Object.assign(o, openingAt(owner.id === room.id ? frame : wallFrame(floor, owner, o.edge, this.host.doc.settings.wall_interior), owner, o, left, box.lifts ? bottom : null));
+        if (o && owner) Object.assign(o, openingAt(owner.id === room.id ? frame : wallFrame(floor, owner, o.edge, this.host.doc.settings.wall_interior), owner, o, left, box.lifts ? bottom : null, this.offsetRange(floor, o)));
       }
     });
   }

@@ -16,7 +16,7 @@ import {
   type FreeWall,
 } from "../model.ts";
 import { furnishRoom, type PackageId } from "../packages.ts";
-import { generateWalls, locateOpening, openingHost, wallOptions, type Wall } from "../geometry/walls.ts";
+import { generateWalls, locateOpening, openingHost, openingOffsetRange, wallOptions, type Wall } from "../geometry/walls.ts";
 import { arcOfNearest, frontExtent, frontOf, frontPieces, outlineLength, withFront } from "../geometry/glass-front.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import {
@@ -1862,7 +1862,7 @@ export class NfEditor extends LitElement {
           });
           return;
         }
-        const offset = this.dropOffset(host.room, host.edge, world, opening.width, fine);
+        const offset = this.dropOffset(host.room, host.edge, world, opening.width, fine, opening, drag);
         this.live(drag, (_, floor) => void (floor.openings.find((o) => o.id === drag.id)!.offset = offset));
         return;
       }
@@ -2725,7 +2725,7 @@ export class NfEditor extends LitElement {
       return true;
     }
     const nudgeTarget: NudgeTarget | null = !target ? null : target.kind === "room" ? { kind: "room", id: target.id, corner: this.sel.corner } : { kind: target.kind, id: target.id };
-    const result = nudgeTarget ? nudge(floor, nudgeTarget, dx, dz) : NOTHING_TO_MOVE;
+    const result = nudgeTarget ? nudge(floor, nudgeTarget, dx, dz, this.wallsOfFloor()) : NOTHING_TO_MOVE;
     if (result === NOTHING_TO_MOVE) return false;
     if (result !== NO_CHANGE) this.change((_, f) => result.apply(f));
     return true;
@@ -3219,13 +3219,21 @@ export class NfEditor extends LitElement {
   }
 
   /** Where along a room edge an opening of this width sits when it is dropped at `world`; `free` skips the grid. */
-  private dropOffset(room: Room, edge: number, world: Vec2, width: number, free: boolean): number {
+  private dropOffset(room: Room, edge: number, world: Vec2, width: number, free: boolean, probe?: Pick<Opening, "wall" | "offset" | "width" | "type">, key?: object): number {
     const a = room.points[edge];
     const b = room.points[(edge + 1) % room.points.length];
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const along = ((world[0] - a[0]) * (b[0] - a[0]) + (world[1] - a[1]) * (b[1] - a[1])) / length;
-    return offsetOnEdge(length, along, width, free ? 0.01 : this._doc.settings.grid);
+    const grid = free ? 0.01 : this._doc.settings.grid;
+    // the offsets where the opening may reach into walls in line with its own (#184): worked out once per drag
+    let range: [number, number] | null = key ? (this._rangeOf.get(key) ?? null) : null;
+    if (!range && probe) {
+      range = openingOffsetRange(this.wallsOfFloor(), probe, { room, edge });
+      if (range && key) this._rangeOf.set(key, range);
+    }
+    return offsetOnEdge(length, along, width, grid, range);
   }
+  private readonly _rangeOf = new WeakMap<object, [number, number]>();
 
   /** Selects one item (or none of that kind) of the plan. */
   private selectItem(kind: ItemKind, id: string | null): void {
@@ -3334,7 +3342,7 @@ export class NfEditor extends LitElement {
       room_id: best.roomId ?? room.id,
       edge,
       ...(wall ? { wall } : {}),
-      offset: this.dropOffset(room, edge, this.toWorld(...screen), width, false),
+      offset: this.dropOffset(room, edge, this.toWorld(...screen), width, false, { wall: wall ?? null, offset: this.dropOffset(room, edge, this.toWorld(...screen), width, false), width, type }),
       width,
       type,
       sill: defaults.sill,

@@ -372,3 +372,58 @@ test("a door between two rooms drawn a little apart goes through both walls (#24
   const { spans } = placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits());
   assert.equal([...spans.keys()].length, 1);
 });
+
+test("a window may reach over the joint from a full wall into the sloping wall in line with it (#184)", () => {
+  const a = room("a", 0, 0, 4, 3);
+  const b = { ...room("b", 4, 0, 8, 3), wall_heights: [2.6, null, null, null], wall_slopes: [1.4, null, null, null] };
+  const o = { ...opening("window", "a", 0, 3.7, 1.2), sill: 0.9, height: 1.9 };
+  const floor = floorOf([a, b], [o]);
+  const walls = generateWalls(floor.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const { wallBucket } = bucketWalls(walls);
+  const { openings, spans } = placeOpenings(floor, walls, wallBucket, roofLimits());
+  assert.equal(openings.length, 1);
+  assert.equal(openings[0].width, 1.2, "not shrunk or pushed back to fit its own wall");
+  near(openings[0].start[0], 3.1);
+  const onB = walls.find((w) => w.exterior && w.a[0] >= 3.99 && w.b[0] > 7.9 && Math.abs(w.a[1]) < 0.5)!;
+  const onA = walls.find((w) => w.exterior && w.a[0] < 0.5 && w.b[0] <= 4.01 && w.b[0] > 3.9 && Math.abs(w.a[1]) < 0.5)!;
+  assert.ok(onA && onB);
+  const [partA] = spans.get(onA)!;
+  const [partB] = spans.get(onB)!;
+  near(partA.s1 - partA.s0, 0.9);
+  near(partB.s1 - partB.s0, 0.3);
+  // the top follows the lower sloping wall (2.6 - 1.2 * 0.3 / 4 = 2.51 at the end of the window) minus 2 cm
+  near(partA.top, 2.49, 0.01);
+  assert.equal(partA.top, partB.top);
+});
+
+test("an opening stops at the end of the walls in line with it: a corner is no joint to reach over (#184)", () => {
+  const floor = floorOf([room("a", 0, 0, 4, 3)], [opening("window", "a", 0, 3.8, 1.2)]);
+  const walls = generateWalls(floor.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const { openings } = placeOpenings(floor, walls, bucketWalls(walls).wallBucket, roofLimits());
+  near(openings[0].start[0], 2.8);
+});
+
+test("a door stays on its own wall where a partition butts into it, an exterior window reaches over (#184)", () => {
+  const floor = floorOf([room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)], [opening("door", "a", 0, 3.7, 1)]);
+  const walls = generateWalls(floor.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const { openings } = placeOpenings(floor, walls, bucketWalls(walls).wallBucket, roofLimits());
+  near(openings[0].start[0], 3);
+});
+
+test("a glass pane over a split edge cuts both wall parts, and a 3 cm overhang cuts the next wall too (#184)", () => {
+  const split = { ...room("a", 0, 0, 4, 3), wall_splits: [[2], null, null, null] };
+  const pane = { ...opening("window", "a", 0, 2.1, 1.5), style: "glass_wall", front: "pane", sill: 0, height: 2.2 } as Opening;
+  const f1 = floorOf([split], [pane]);
+  const w1 = generateWalls(f1.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const r1 = placeOpenings(f1, w1, bucketWalls(w1).wallBucket, roofLimits());
+  const lengths = [...r1.spans.values()].map((list) => list.reduce((sum, sp) => sum + sp.s1 - sp.s0, 0)).filter((x) => x > 0).sort();
+  assert.equal(lengths.length, 2);
+  near(lengths[0], 0.65, 1e-3);
+  near(lengths[1], 0.85, 1e-3);
+  const f2 = floorOf([room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)], [opening("window", "a", 0, 3.53, 1)]);
+  const w2 = generateWalls(f2.rooms, { exterior: OUTER, interior: INNER }).walls;
+  const r2 = placeOpenings(f2, w2, bucketWalls(w2).wallBucket, roofLimits());
+  const over = [...r2.spans.entries()].find(([w]) => w.exterior && w.a[0] >= 3.99 && w.b[0] > 7.9 && Math.abs(w.a[1]) < 0.5);
+  assert.ok(over, "the wall in line has a hole");
+  near(over![1][0].s1 - over![1][0].s0, 0.03, 1e-3);
+});

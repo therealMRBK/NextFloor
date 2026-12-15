@@ -4,6 +4,21 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.4] - 2026-12-15
+
+### Fixed
+
+- **Phone 3D view** (thanks @FrancYescO, #345): the heat pump now scrolls with the energy card on narrow stages. On phones the energy card starts folded when a heat pump is present, unless you already chose a size. In the panel, use the floor tabs above the model instead of duplicate floor labels over it.
+
+- **Glass wall with a parapet under a slope** (thanks @Shorty-13, #183): on a glass wall whose top follows the roof, the bottom rail at the sill no longer runs on past the slanted glass where the roof comes down to the sill. It now ends where the slope meets the sill, like the glass. Glass walls without the setting, or without a slope, look as before.
+- **Realistic look: shader compile** (#307): the shadow lookups of the realistic 3D look now use an explicit level, which avoids the ANGLE/Direct3D warning "gradient instruction used in a loop with varying iteration", and the look's shaders are prepared together before the first picture while the last frame stays up. The look itself is unchanged. `localStorage.nfDebug = "1"` prints how long the preparation took.
+
+### Added
+
+- **Robot dock for maps that do not report one** (thanks @Shorty-13, #311): when a robot's map camera has no dock (e.g. MQTT Vacuum Camera on a Valetudo robot without persistent maps), the robot's device form now offers *Dock = current position* while the robot stands in its dock (its vacuum entity or the camera's `vacuum_status` says `docked`), or you enter the dock's x and y in the map's grid by hand. With that, *Calibrate from where the robot is now* works: let the robot drive off, pause it and tap its place on the plan. Maps that report their dock are unchanged. Older versions of NextFloor reject a plan with a saved dock.
+- **Pan the 3D view with Ctrl + drag** (thanks @manio, D#293): holding Ctrl while dragging with the left mouse button moves the view, like Shift + drag, the middle button and the right button already did.
+- **Doors and windows across walls** (#184): a door, window or glass wall may now reach over the end of its wall into the wall that continues it in a straight line, e.g. from a full-height wall into a sloping wall, or from one room's wall into the next room's. Drag it (or nudge it with the arrow keys) along the wall: its middle stays on its own wall, its ends go on into the neighbour, and the hole is cut in both walls. The top of the opening follows the lower of the walls. A door stops at a partition that butts into its wall; an exterior window may reach over it. An opening wider than its wall piece now keeps its width instead of being shrunk. Plans keep looking the same unless a door or window sat so close to the end of a wall that it was pushed back before.
+
 ## [0.39.3] - 2026-12-14
 
 ### Added
@@ -1181,7 +1196,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.3...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...main
+[0.39.4]: https://github.com/therealMRBK/NextFloor/compare/v0.39.3...v0.39.4
 [0.29.0.3]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.2...v0.29.0.3
 [0.29.0.2]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.1...v0.29.0.2
 [0.29.0.1]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0...v0.29.0.1

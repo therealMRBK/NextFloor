@@ -28,3 +28,8 @@ test("shadows are off until a realistic view turns them on, and the shader knows
   // both return full light while shadows are off, so the other looks stay untouched
   assert.equal((SHADOW_GLSL.match(/if \(uNfShadowOn < 0\.5\) return 1\.0;/g) ?? []).length, 2);
 });
+
+test("shadow lookups use an explicit level, so no gradient is needed inside the loops (#307, ANGLE warning X3595)", () => {
+  assert.doesNotMatch(SHADOW_GLSL, /\btexture\s*\(/);
+  assert.equal((SHADOW_GLSL.match(/textureLod\(/g) ?? []).length, 2);
+});

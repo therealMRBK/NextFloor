@@ -53,7 +53,7 @@ float nfSunShadow(vec3 p, vec3 n) {
   mat2 turn = nfTurn();
   float lit = 0.0;
   // a sun a little larger than the real one: about 6 cm of soft edge
-  for (int i = 0; i < 12; i++) lit += texture(uNfShadowMap, vec3(q.xy + turn * NF_DISC[i] * uNfSunScale * 0.06, q.z - 0.0008));
+  for (int i = 0; i < 12; i++) lit += textureLod(uNfShadowMap, vec3(q.xy + turn * NF_DISC[i] * uNfSunScale * 0.06, q.z - 0.0008), 0.0);
   return lit / 12.0;
 }
 float nfSkyLight(vec3 p, vec3 n) {
@@ -70,7 +70,7 @@ float nfSkyLight(vec3 p, vec3 n) {
     // towards walls and corners instead of eight sharp bands
     for (int s = 0; s < 6; s++) {
       vec2 at = clamp(q.xy + turn * NF_DISC[s * 2 + k % 2] * uNfSkyScale[k] * 0.5, 0.002, 0.998);
-      seen += texture(uNfSkyMap, vec3((tile + at) / vec2(${SKY_VIEWS / 2}.0, 2.0), q.z - 0.0015)) / 6.0;
+      seen += textureLod(uNfSkyMap, vec3((tile + at) / vec2(${SKY_VIEWS / 2}.0, 2.0), q.z - 0.0015), 0.0) / 6.0;
     }
   }
   return seen / ${SKY_VIEWS}.0;

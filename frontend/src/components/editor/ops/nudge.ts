@@ -1,7 +1,7 @@
 // Moving the selection with the arrow keys: one step in a direction. What can move depends on what is selected.
 
 import { pointInPolygon, type Floor, type Vec2 } from "../../../model.ts";
-import { openingHost } from "../../../geometry/walls.ts";
+import { openingHost, openingOffsetRange, type Wall } from "../../../geometry/walls.ts";
 import { frontExtent, frontOf, outlineLength, withFront } from "../../../geometry/glass-front.ts";
 
 export type NudgeTarget =
@@ -25,7 +25,7 @@ export type Nudge = typeof NOTHING_TO_MOVE | typeof NO_CHANGE | { apply(floor: F
  * What moving the target by (dx, dz) metres would do. A selected corner moves alone. A room moves with the devices inside it. An
  * opening only slides along its wall by the arrow's share in the wall's direction, and stays within its edge.
  */
-export function nudge(floor: Floor, target: NudgeTarget, dx: number, dz: number): Nudge {
+export function nudge(floor: Floor, target: NudgeTarget, dx: number, dz: number, walls: readonly Wall[] = []): Nudge {
   const step = (p: Vec2): Vec2 => [thousandths(p[0] + dx), thousandths(p[1] + dz)];
   switch (target.kind) {
     case "device": {
@@ -82,7 +82,9 @@ export function nudge(floor: Floor, target: NudgeTarget, dx: number, dz: number)
         };
       }
       const half = Math.min(opening.width, length) / 2;
-      const offset = thousandths(Math.min(length - half, Math.max(half, opening.offset + along)));
+      // it may reach over the edge's ends into walls in line with it (#184)
+      const [lo, hi] = openingOffsetRange(walls, opening, host) ?? [half, length - half];
+      const offset = thousandths(Math.min(hi, Math.max(lo, opening.offset + along)));
       return {
         apply(f) {
           const o = f.openings.find((x) => x.id === target.id);

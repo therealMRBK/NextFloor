@@ -134,10 +134,13 @@ export function furnitureAt(frame: WallFrame, f: Furniture, left: number, bottom
 }
 
 /** A door or window moved to `left` along the wall and, for a window, to a sill height of `bottom`. */
-export function openingAt(frame: WallFrame, room: Room, o: Opening, left: number, bottom: number | null): Partial<Opening> {
+export function openingAt(frame: WallFrame, room: Room, o: Opening, left: number, bottom: number | null, range?: readonly [number, number] | null): Partial<Opening> {
   const [a] = [room.points[o.edge]];
-  const middle = Math.min(frame.length - o.width / 2, Math.max(o.width / 2, left + o.width / 2));
+  // `range`: the offsets where it may reach over the wall's ends into walls in line (#184); else it stays on the wall
+  const centre = left + o.width / 2;
+  const middle = range ? centre : Math.min(frame.length - o.width / 2, Math.max(o.width / 2, centre));
   // the offset counts from points[edge], which may be the right end seen from the room
-  const fromA = norm(sub(a, frame.origin)) < 1e-6 ? middle : frame.length - middle;
+  const moved = norm(sub(a, frame.origin)) < 1e-6 ? middle : frame.length - middle;
+  const fromA = range ? Math.min(range[1], Math.max(range[0], moved)) : moved;
   return { offset: mm(fromA), ...(bottom !== null && o.type === "window" ? { sill: mm(Math.max(0, bottom)) } : {}) };
 }
