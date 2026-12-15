@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Choose an EV's charging source** (thanks @Robsonator, discussion #168): a parking spot can use a specific placed wallbox or metered load for the charging cable and energy flow. The nearest wallbox remains automatic when the field is empty. Older versions do not recognize this new plan field.
+
 - **Tap roof windows to open their shutter controls** (thanks DonCanDo, discussion #190): in 3D, a roof window with a linked shutter is now a tap target, like a wall window.
 
 - **Presence from a switch** (thanks @luotongda, discussion #242). In House settings → Presence, select a switch under **Another entity** and assign its default room. While on, it adds a marker to that room and counts towards the floor’s people total. No room-name sensor is required.

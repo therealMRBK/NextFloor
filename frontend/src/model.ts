@@ -1116,6 +1116,8 @@ export interface CarLinks {
   range?: EntityRef;
   /** Charging power (W/kW), a charging binary sensor, or the charge switch. */
   charging?: EntityRef;
+  /** Power sensor of the wallbox or metered outlet that feeds this car; null uses the nearest wallbox. */
+  power_source?: EntityRef;
   plugged?: EntityRef;
   lock?: EntityRef;
   climate?: EntityRef;

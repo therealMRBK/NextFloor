@@ -98,7 +98,7 @@ export interface EnergyPicture {
 }
 
 /** `powerOf` says which power sensor a placed device uses (as in deviceSensors); by default its own field. */
-export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consumer[] = findConsumers(hass, b), powerOf?: (f: Furniture) => string | null): EnergyPicture {
+export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consumer[] = findConsumers(hass, b), powerOf?: (f: Furniture) => string | null, suppressConsumerArcs: ReadonlySet<string> = new Set()): EnergyPicture {
   const minW = b.energy.flow_min_w ?? DEFAULT_FLOW_MIN_W;
   const devices = powerOf ? deviceSensors(b, powerOf) : deviceSensors(b);
   const summary = energySummary(hass, b, consumers, devices);
@@ -205,6 +205,7 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
   // the house feeds its consumers
   const wallboxes = new Set(spotsOf(b, "wallbox").map((w) => `${w.floorId}:${w.x.toFixed(1)}:${w.z.toFixed(1)}`));
   for (const c of consumers) {
+    if (suppressConsumerArcs.has(c.id)) continue;
     if (c.power <= minW || subSensors.has(c.powerEntity)) continue;
     const wallbox = c.wallbox || wallboxes.has(`${c.floorId}:${c.x.toFixed(1)}:${c.z.toFixed(1)}`);
     arcs.push({ key: `use:${c.id}`, from: feeders.get(c.floorId) ?? hub, to: { floorId: c.floorId, x: c.x, z: c.z, y: 0.9 }, power: c.power, color: wallbox ? ENERGY_COLORS.wallbox : ENERGY_COLORS.house });

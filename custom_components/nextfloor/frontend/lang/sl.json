@@ -151,5 +151,8 @@
   "walls_solid": "Polne",
   "wifi_aps": "{n} dostopnih točk · {clients} naprav",
   "wifi_clients": "{n} naprav",
-  "wifi_network": "Omrežje: {online} na spletu · {offline} brez povezave"
+  "wifi_network": "Omrežje: {online} na spletu · {offline} brez povezave",
+  "live_car_power_source": "Vir polnjenja",
+  "live_car_source_nearest": "Najbližja polnilnica (samodejno)",
+  "live_car_power_source_hint": "Prazno: uporabi najbližjo polnilnico kot doslej. Izberite postavljeno polnilnico ali merjen porabnik; njegova lokacija in moč se uporabita v prikazu polnjenja."
 }

@@ -151,5 +151,8 @@
   "walls_solid": "Dolu",
   "wifi_aps": "{n} erişim noktası · {clients} cihaz",
   "wifi_clients": "{n} cihaz",
-  "wifi_network": "Ağ: {online} çevrimiçi · {offline} çevrimdışı"
+  "wifi_network": "Ağ: {online} çevrimiçi · {offline} çevrimdışı",
+  "live_car_power_source": "Şarj kaynağı",
+  "live_car_source_nearest": "En yakın şarj ünitesi (otomatik)",
+  "live_car_power_source_hint": "Boş: önceki gibi en yakın şarj ünitesini kullanır. Plana yerleştirilmiş bir şarj ünitesi veya ölçülen tüketici seçin; konumu ve gücü şarj görünümünde kullanılır."
 }
