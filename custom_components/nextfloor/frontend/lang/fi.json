@@ -151,5 +151,8 @@
   "walls_solid": "Umpinaiset",
   "wifi_aps": "{n} tukiasemaa · {clients} laitetta",
   "wifi_clients": "{n} laitetta",
-  "wifi_network": "Verkko: {online} verkossa · {offline} ei yhteyttä"
+  "wifi_network": "Verkko: {online} verkossa · {offline} ei yhteyttä",
+  "live_car_power_source": "Latauslähde",
+  "live_car_source_nearest": "Lähin latausasema (automaattinen)",
+  "live_car_power_source_hint": "Tyhjä: käytä lähintä latausasemaa kuten ennen. Valitse pohjaan sijoitettu latausasema tai mitattu laite; sen sijaintia ja tehoa käytetään latausnäkymässä."
 }

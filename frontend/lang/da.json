@@ -151,5 +151,8 @@
   "walls_solid": "Massive",
   "wifi_aps": "{n} adgangspunkter · {clients} enheder",
   "wifi_clients": "{n} enheder",
-  "wifi_network": "Netværk: {online} online · {offline} offline"
+  "wifi_network": "Netværk: {online} online · {offline} offline",
+  "live_car_power_source": "Ladekilde",
+  "live_car_source_nearest": "Nærmeste ladeboks (automatisk)",
+  "live_car_power_source_hint": "Tom: brug den nærmeste ladeboks som før. Vælg en placeret ladeboks eller målt enhed; dens placering og effekt bruges i ladevisningen."
 }

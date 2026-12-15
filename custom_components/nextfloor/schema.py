@@ -303,6 +303,7 @@ CAR_SCHEMA = vol.Schema(
         vol.Optional("soc", default=None): _CAR_ENTITY,
         vol.Optional("range", default=None): _CAR_ENTITY,
         vol.Optional("charging", default=None): _CAR_ENTITY,
+        vol.Optional("power_source", default=None): _CAR_ENTITY,
         vol.Optional("plugged", default=None): _CAR_ENTITY,
         vol.Optional("lock", default=None): _CAR_ENTITY,
         vol.Optional("climate", default=None): _CAR_ENTITY,

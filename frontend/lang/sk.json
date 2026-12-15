@@ -151,5 +151,8 @@
   "walls_solid": "Plné",
   "wifi_aps": "{n} prístupových bodov · {clients} zariadení",
   "wifi_clients": "{n} zariadení",
-  "wifi_network": "Sieť: {online} online · {offline} offline"
+  "wifi_network": "Sieť: {online} online · {offline} offline",
+  "live_car_power_source": "Zdroj nabíjania",
+  "live_car_source_nearest": "Najbližšia nabíjačka (automaticky)",
+  "live_car_power_source_hint": "Prázdne: použije sa najbližšia nabíjačka ako doteraz. Vyberte umiestnenú nabíjačku alebo meraný spotrebič; jeho poloha a výkon sa použijú v zobrazení nabíjania."
 }

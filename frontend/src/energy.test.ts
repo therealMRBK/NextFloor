@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { energyPicture } from "./live/energy-flow.ts";
-import { canHangOff, withoutFedCars, deviceMeter, deviceSensors, subMeterLabel, energySummary, findConsumers, meterParent, meterPosition, powerSensorFor, proposeEnergySensors, readPower, subMeterIds, suggestGridSpot } from "./energy.ts";
+import { canHangOff, chargingSource, staleChargingSourceConsumerIds, carConsumers, withoutFedCars, deviceMeter, deviceSensors, subMeterLabel, energySummary, findConsumers, meterParent, meterPosition, powerSensorFor, proposeEnergySensors, readPower, subMeterIds, suggestGridSpot } from "./energy.ts";
 import { emptyBuilding, newFloor, type Building, type Furniture } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
 
@@ -354,4 +354,26 @@ test("a spot linked by a power sensor only (no presence entity) is not counted n
   const b = house(piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" }), piece("parking", { id: "sp", x: 3, z: 1, car: { tracker: "device_tracker.car" }, power: "sensor.car_charging_power" }));
   const spotOnly = { id: "sensor.car_charging_power", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 7000 };
   assert.deepEqual(withoutFedCars(b, [wbConsumer("sensor.wallbox_power", 2), spotOnly]).map((c) => c.id), ["sensor.wallbox_power"]);
+});
+
+test("an explicitly selected metered outlet feeds the car instead of the nearest wallbox (#168)", () => {
+  const b = house(
+    piece("wallbox", { id: "wb", x: 2, z: 1, power: "sensor.wallbox_power" }),
+    piece("parking", { id: "sp", x: 3, z: 1, entity: "device_tracker.car", car: { tracker: "device_tracker.car", power_source: "sensor.outlet_power" } }),
+  );
+  const outlet = { id: "switch.outlet", powerEntity: "sensor.outlet_power", floorId: "g", x: 5, z: 1, power: 1800 };
+  const car = { id: "device_tracker.car", powerEntity: "sensor.car_charging_power", floorId: "g", x: 3, z: 1, power: 1800 };
+  const consumers = [wbConsumer("sensor.wallbox_power", 2, 7000), outlet, car];
+  assert.deepEqual(chargingSource(b, { floorId: "g", x: 3, z: 1 }, "sensor.outlet_power", consumers), { floorId: "g", x: 5, z: 1, cable: true });
+  assert.deepEqual(withoutFedCars(b, consumers).map((consumer) => consumer.id), ["sensor.wallbox_power", "switch.outlet"]);
+  assert.deepEqual(chargingSource(b, { floorId: "g", x: 3, z: 1 }, null, consumers), { floorId: "g", x: 2, z: 1, cable: true });
+  assert.equal(chargingSource(b, { floorId: "g", x: 3, z: 1 }, "sensor.removed_source", consumers), null, "a stale explicit choice must not fall back to another source");
+  const stalePlan = structuredClone(b);
+  stalePlan.floors[0]!.furniture = stalePlan.floors[0]!.furniture.filter((item) => item.id !== "wb");
+  const staleConsumers = withoutFedCars(stalePlan, [car]);
+  const ownStaleConsumers = carConsumers(stalePlan, staleConsumers);
+  const excludedArcs = staleChargingSourceConsumerIds(stalePlan, ownStaleConsumers, new Set());
+  const stalePicture = energyPicture(hassOf([power("sensor.car_charging_power", "1800")]), stalePlan, staleConsumers, undefined, excludedArcs);
+  assert.equal(stalePicture.summary.consumption, 1800, "the car remains in totals");
+  assert.equal(stalePicture.arcs.some((arc) => arc.key === `use:${car.id}`), false, "but the house-to-car arc is hidden");
 });
