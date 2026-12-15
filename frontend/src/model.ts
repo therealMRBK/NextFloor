@@ -1280,7 +1280,7 @@ export const DEFAULT_ENERGY: EnergySettings = {
 
 export const FLOOR_MATERIALS = ["wood", "oak", "herringbone", "parquet", "tiles", "marble", "terrazzo", "carpet", "stone", "concrete", "vinyl", "laminate", "cork_vinyl", "linoleum", "brick", "decking"] as const;
 
-export const WALL_MATERIALS = ["plaster", "brick", "concrete", "wood_cladding", "stone", "tile", "wallpaper", "slate"] as const;
+export const WALL_MATERIALS = ["plaster", "brick", "concrete", "wood_cladding", "stone", "tile", "wallpaper", "slate", "logs"] as const;
 
 export const FURNITURE_MATERIALS = ["auto", "wood", "oak", "fabric", "leather", "metal", "lacquer", "marble", "rattan"] as const;
 
