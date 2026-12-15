@@ -1051,7 +1051,7 @@ export const editorStyles = css`
   .nf-out-sel .nf-out-line {
     stroke: var(--nf-accent);
   }
-  .nf-free-wall {
+  .nf-wall-grab {
     cursor: grab;
   }
   .nf-vertex-no {
