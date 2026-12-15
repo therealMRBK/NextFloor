@@ -14,6 +14,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Power flow threshold** (thanks @peterwup, discussion #169). In the editor’s Energy panel, set the wattage that electrical flows must exceed to appear. The default stays at 15 W. Set 0 to show even small positive flows. Meter readings and totals stay unchanged. Before downgrading, restore a plan saved before setting this value. Older versions do not recognize the new field.
 
+- **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
+
 ### Fixed
 
 - **Editor wall cursor** (thanks @FasteryXD, #347): free walls only show the grab hand and end handles when the current tool lets you move them. Drawing a new wall keeps the normal cursor over existing walls.
