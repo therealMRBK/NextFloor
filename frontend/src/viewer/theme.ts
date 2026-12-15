@@ -300,7 +300,7 @@ vec4 nfLogs(vec2 p, vec3 tint) {
   // stacked logs: one rounded row about every 19 cm, the grooves between them in the bump
   float row = fract(p.y * 5.3);
   float bulge = sin(row * 3.14159265);
-  float groove = smoothstep(0.0, 0.10, row) * smoothstep(1.0, 0.90, row);
+  float groove = smoothstep(0.0, 0.10, row) * (1.0 - smoothstep(0.90, 1.0, row));
   float grain = nfFbm(vec2(p.x * 2.2, floor(p.y * 5.3) * 9.7)) * 0.6 + nfNoise(p * 40.0) * 0.4;
   return vec4(tint * (0.58 + 0.52 * bulge) * (0.90 + 0.18 * grain), (bulge - 0.55) * 0.30 * groove);
 }
