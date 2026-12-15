@@ -3029,7 +3029,7 @@
   "ble_sensor_hint": "O sensor «{name}» (dispositivo NextFloor) mostra a divisão. Em Presença pode escolhê-lo como sensor de divisão de uma pessoa.",
   "presence_room": "Divisão predefinida",
   "presence_room_none": "– nenhuma –",
-  "presence_add": "Outra entidade (interruptor auxiliar, rastreador)",
+  "presence_add": "Outra entidade (interruptor, auxiliar, sensor binário ou rastreador)",
   "energy_battery_charging": "Bateria a carregar",
   "energy_battery_discharging": "Bateria a descarregar",
   "energy_sign_battery_day": "A bateria descarrega enquanto quase o mesmo é injetado na rede. O seu sensor tem provavelmente o sinal invertido (na verdade está a carregar).",

@@ -14,6 +14,9 @@ export const isNumeric = (id: string): boolean => /^(sensor|input_number|number)
 /** Entities that are on or off: binary sensors and the toggle helper. */
 export const isBinary = (id: string): boolean => /^(binary_sensor|input_boolean)\./.test(id);
 
+/** Extra presence markers use on or home without requiring a room-name sensor. */
+export const isPresenceSource = (id: string): boolean => isBinary(id) || /^(switch|device_tracker)\./.test(id);
+
 /** A power sensor: device class power, or a plain sensor in W or kW (templates, MQTT and many meters have no class). */
 export function isPowerSensor(hass: HomeAssistant | undefined, id: string): boolean {
   if (!isNumeric(id)) return false;

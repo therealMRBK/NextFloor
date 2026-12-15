@@ -3029,7 +3029,7 @@
   "ble_sensor_hint": "De sensor ‘{name}’ (apparaat NextFloor) toont de kamer. Onder Aanwezigheid kun je hem kiezen als kamersensor van een persoon.",
   "presence_room": "Standaardkamer",
   "presence_room_none": "– geen –",
-  "presence_add": "Een andere entiteit (hulpschakelaar, tracker)",
+  "presence_add": "Andere entiteit (schakelaar, helper, binaire sensor of tracker)",
   "energy_battery_charging": "Accu laadt",
   "energy_battery_discharging": "Accu ontlaadt",
   "energy_sign_battery_day": "De accu ontlaadt terwijl ongeveer evenveel aan het net wordt geleverd. Zijn sensor heeft waarschijnlijk een omgekeerd teken (hij laadt in werkelijkheid).",

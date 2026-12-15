@@ -67,6 +67,7 @@
   "floors_apart": "Separate",
   "floors_stacked": "Suprapuse",
   "flows": "Flux de energie",
+  "presence_add": "Altă entitate (comutator, ajutor, senzor binar sau dispozitiv de urmărire)",
   "flow_min_w": "Arată fluxul de energie peste (W)",
   "fps_title": "Afișare performanță (cadre pe secundă)",
   "glass_walls": "Pereți de sticlă",
