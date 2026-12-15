@@ -1447,6 +1447,8 @@ export class NfView3d extends LitElement {
     const consumers: Consumer[] = [];
     const screens = new Map<string, ScreenState>();
     const targets = new Map<string, string>();
+    // Roof windows already animate their blind state; make the roof surface tappable too (#190).
+    for (const window of b.settings.roof.windows ?? []) if (window.cover && window.cover !== "none") targets.set(`roof-window:${window.id}`, window.cover);
     const tempLists = new Map<string, { id: string; label: string }[]>();
     this.tempLists = tempLists;
     const subMeters = subMeterIds(b);
