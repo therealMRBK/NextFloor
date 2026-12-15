@@ -67,6 +67,7 @@
   "floors_apart": "Fra hinanden",
   "floors_stacked": "Stablet",
   "flows": "Strømflow",
+  "flow_min_w": "Vis effektflow over (W)",
   "fps_title": "Ydelsesvisning (billeder i sekundet)",
   "glass_walls": "Glasvægge",
   "heat_none_found": "Ingen passende sensorer i rummenes områder.",

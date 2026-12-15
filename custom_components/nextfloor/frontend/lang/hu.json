@@ -67,6 +67,7 @@
   "floors_apart": "Szétválasztva",
   "floors_stacked": "Egymáson",
   "flows": "Energiaáramlás",
+  "flow_min_w": "Energiaáramlás megjelenítése e felett (W)",
   "fps_title": "Teljesítménykijelzés (képkocka/mp)",
   "glass_walls": "Üvegfalak",
   "heat_none_found": "Nincs megfelelő érzékelő a szobák területein.",

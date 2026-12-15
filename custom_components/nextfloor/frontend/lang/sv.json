@@ -1173,6 +1173,7 @@
   "furniture_into": "Nya saker hamnar mitt i ”{room}”.",
   "furniture_pick_room": "Tips: tryck först på ett rum – nya saker hamnar då i mitten av det.",
   "flows": "Energiflöde",
+  "flow_min_w": "Visa effektflöde över (W)",
   "flows_hint": "Visa eller dölj energibågarna mellan solcellsfält, växelriktare, batteri, elnät och förbrukare",
   "chk_title": "Inställning",
   "chk_hint": "Vad energiflödet behöver. Tryck på en rad för att gå dit.",

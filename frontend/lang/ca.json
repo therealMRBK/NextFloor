@@ -973,6 +973,7 @@
  "furniture_into": "Els elements nous es col·loquen al mig de «{room}».",
  "furniture_pick_room": "Consell: toca primer una habitació; els elements nous s’hi col·loquen aleshores al mig.",
  "flows": "Flux d’energia",
+ "flow_min_w": "Mostra el flux elèctric per sobre de (W)",
  "flows_hint": "Mostra o amaga els arcs d’energia entre camps solars, inversor, bateria, xarxa i consumidors",
  "chk_title": "Configuració",
  "chk_hint": "El que necessita el flux d’energia. Toca una línia per anar-hi.",

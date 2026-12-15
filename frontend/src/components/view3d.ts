@@ -1198,11 +1198,15 @@ export class NfView3d extends LitElement {
       if (!from || (!c.car.charging && !cable)) continue;
       // without a cable the car's own house arc already draws its flow: no second one on top (#316)
       if (!cable && carOwn.has(c.spot)) continue;
+      // Keep the physical cable even when the configured threshold hides the charging particles.
+      const watts = c.car.charging ? (c.car.chargingW ?? 7000) : 0;
+      const hidden = b.energy.flow_min_w != null && watts <= b.energy.flow_min_w;
+      if (hidden && !cable) continue;
       livePic.arcs.push({
         key: `car:${c.spot}`,
         from,
         to: { ...c.at, y: 0.8 },
-        power: c.car.charging ? (c.car.chargingW ?? 7000) : 0,
+        power: hidden ? 0 : watts,
         color: [80, 175, 255],
         ...(cable ? { via: [{ ...from, y: 0.35 }, { floorId: c.at.floorId, x: (from.x + c.at.x) / 2, z: (from.z + c.at.z) / 2, y: 0.08 }, { ...c.at, y: 0.5 }], cable: true } : {}),
       });

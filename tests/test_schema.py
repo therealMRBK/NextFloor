@@ -77,6 +77,15 @@ def test_advanced_energy_mode_is_optional() -> None:
         ENERGY_SCHEMA({"advanced": "yes"})
 
 
+def test_flow_min_w_is_optional_and_bounded() -> None:
+    assert "flow_min_w" not in ENERGY_SCHEMA({})
+    for value in (0, 0.5, 15, 1_000_000):
+        assert ENERGY_SCHEMA({"flow_min_w": value})["flow_min_w"] == value
+    for invalid in (-1, 1_000_001, "bad"):
+        with pytest.raises(vol.Invalid):
+            ENERGY_SCHEMA({"flow_min_w": invalid})
+
+
 def test_energy_routes() -> None:
     assert "routes" not in ENERGY_SCHEMA({})
     route = {"key": "solar:f1", "points": [{"floor_id": "eg", "x": 1, "z": 2}, {"floor_id": "kg", "x": 1, "z": 2}]}

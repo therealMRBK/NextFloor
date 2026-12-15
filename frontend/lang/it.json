@@ -1035,6 +1035,7 @@
   "furniture_into": "I nuovi elementi vanno al centro di «{room}».",
   "furniture_pick_room": "Suggerimento: tocca prima una stanza, i nuovi elementi finiranno al suo centro.",
   "flows": "Flusso di energia",
+  "flow_min_w": "Mostra flusso elettrico oltre (W)",
   "flows_hint": "Mostra o nascondi gli archi di energia tra campi solari, inverter, batteria, rete e utenze",
   "chk_title": "Configurazione",
   "chk_hint": "Ciò che serve al flusso di energia. Tocca una riga per andarci.",

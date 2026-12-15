@@ -1035,6 +1035,7 @@
   "furniture_into": "Nowe elementy trafiają na środek „{room}”.",
   "furniture_pick_room": "Wskazówka: najpierw dotknij pomieszczenia – nowe elementy pojawią się na jego środku.",
   "flows": "Przepływ energii",
+  "flow_min_w": "Pokaż przepływ mocy powyżej (W)",
   "flows_hint": "Pokaż lub ukryj łuki energii między polami solarnymi, falownikiem, magazynem, siecią i odbiornikami",
   "chk_title": "Konfiguracja",
   "chk_hint": "Czego potrzebuje przepływ energii. Dotknij wiersza, by tam przejść.",

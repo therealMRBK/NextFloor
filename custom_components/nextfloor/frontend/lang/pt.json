@@ -1035,6 +1035,7 @@
   "furniture_into": "Os novos elementos vão para o centro de «{room}».",
   "furniture_pick_room": "Dica: toque primeiro numa divisão; os novos elementos ficam então no seu centro.",
   "flows": "Fluxo de energia",
+  "flow_min_w": "Mostrar fluxo de potência acima de (W)",
   "flows_hint": "Mostrar ou ocultar os arcos de energia entre campos solares, inversor, bateria, rede e consumidores",
   "chk_title": "Configuração",
   "chk_hint": "O que o fluxo de energia precisa. Toque numa linha para ir lá.",

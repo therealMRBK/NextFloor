@@ -2399,6 +2399,7 @@
    "consumption": null,
    "tariff": "sensor.strompreis",
    "solar_invert": true,
+   "flow_min_w": 2.5,
    "pipes": [
     {
      "id": "riser",
