@@ -81,7 +81,7 @@ import { batteryBar, pictureRect, pushFurnitureShape, pushPackGlow, pushPackLamp
 import { coverReach, hasMesh, hasMovingParts, mountBase, packItem, setMeshSource, setPacks, type FurniturePack, type MeshSource } from "../packs.ts";
 import { withVehicles } from "../parking.ts";
 import { buildRoof, type RoofWindowState } from "./roof.ts";
-import { GROUND, groundFace, groundFloor, wallFaces } from "../solar.ts";
+import { GROUND, groundFace, groundFloor, roofFaces, wallFaces, windowCorners } from "../solar.ts";
 import { MapLayer } from "./live-map.ts";
 import type { MapSettings } from "../model.ts";
 import { applyFurnitureColors, type FurnitureColors } from "./furniture/palette.ts";
@@ -322,7 +322,7 @@ export class NextFloorViewer {
   private readonly haloTexture: Texture;
   /** Roof over the top floor (house view only), its opacity and the camera distance of the house view. */
   /** The roof: one group with a part per floor it sits on (each part follows its floor). */
-  private roof: { group: Group; parts: { group: Group; floorId: string; rideId: string; base: number; lift: boolean }[]; solid: MeshBasicMaterial; lines: LineBasicMaterial; glass: MeshBasicMaterial } | null = null;
+  private roof: { group: Group; parts: { group: Group; floorId: string; rideId: string; base: number; lift: boolean; sections: string[] }[]; solid: MeshBasicMaterial; lines: LineBasicMaterial; glass: MeshBasicMaterial; windowPickMaterial: MeshBasicMaterial } | null = null;
   private roofO = 0;
   /** The roof stays put while the camera comes close (no lift, no fade): the editor's roof tool, or a choice of the viewer. */
   private keepRoof = false;
@@ -2137,6 +2137,7 @@ export class NextFloorViewer {
       this.roof.solid.dispose();
       this.roof.lines.dispose();
       this.roof.glass.dispose();
+      this.roof.windowPickMaterial.dispose();
       this.scene.remove(this.roof.group);
       this.roof = null;
     }
@@ -2150,17 +2151,38 @@ export class NextFloorViewer {
     const lines = themed(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(this.theme, this.own), depthWrite: false }), this.themeUniform, true);
     // canopies: faint see-through panels that do not hide what is below
     const glass = themed(new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false }), this.themeUniform, false, true);
+    const windowPickMaterial = new MeshBasicMaterial({ side: DoubleSide, colorWrite: false, depthWrite: false });
     const parts = geos.map((geo) => {
       const part = new Group();
       part.add(new Mesh(geo.solid.geometry(), solid), new LineSegments(geo.lines.geometry(), lines));
       if (geo.glass.count) part.add(new Mesh(geo.glass.geometry(), glass));
       part.renderOrder = 8;
       group.add(part);
-      return { group: part, floorId: geo.floor.id, rideId: roofRider(this.building!, geo.floor, geo.sections ?? []), base: geo.base, lift: geo.lift !== false };
+      return { group: part, floorId: geo.floor.id, rideId: roofRider(this.building!, geo.floor, geo.sections ?? []), base: geo.base, lift: geo.lift !== false, sections: geo.sections ?? [] };
     });
+    if (this.building) {
+      const faces = new Map(roofFaces(this.building).map((face) => [face.key, face]));
+      for (const window of this.building.settings.roof?.windows ?? []) {
+        const face = faces.get(window.face);
+        const corners = face && windowCorners(face, window);
+        const part = face ? (face.section ? parts.find((p) => p.sections.includes(face.section!)) : parts[0]) : undefined;
+        if (!face || !corners || !part) continue;
+        const shift = this.floorMap.get(part.floorId)!.floor.elevation + part.base;
+        const [a, b, c, d] = corners;
+        const geometry = new Geometry();
+        geometry.setAttribute("position", new Float32BufferAttribute([
+          a[0], a[1] - shift, a[2], b[0], b[1] - shift, b[2], c[0], c[1] - shift, c[2], d[0], d[1] - shift, d[2],
+        ], 3));
+        geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        geometry.computeVertexNormals();
+        const pick = new Mesh(geometry, windowPickMaterial);
+        pick.userData.roofWindowTarget = `roof-window:${window.id}`;
+        part.group.add(pick);
+      }
+    }
     group.renderOrder = 8;
     this.scene.add(group);
-    this.roof = { group, parts, solid, lines, glass };
+    this.roof = { group, parts, solid, lines, glass, windowPickMaterial };
     this.placeRoof();
   }
 
@@ -2770,6 +2792,12 @@ export class NextFloorViewer {
   private pick(x: number, y: number, devices = true): { entity: string } | { floorId: string; roomId: string | null } | null {
     const ray = this.rayAt(x, y);
     const floors = this.activeFloors();
+    // Roof window glass and blinds are merged into the roof mesh, so keep a transparent, per-window hit surface for taps (#190).
+    if (devices && this.roof?.group.visible) {
+      const hit = ray.intersectObjects(this.roof.group.children.flatMap((part) => part.children).filter((o) => o instanceof Mesh && o.userData.roofWindowTarget), false)[0];
+      const entity = hit ? this.pickFurniture.get(hit.object.userData.roofWindowTarget as string) : undefined;
+      if (entity) return { entity };
+    }
     // an owned 3D model that stands for a device: a tap on it is a tap on the device
     if (devices && this.meshes.length) {
       const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true)[0];

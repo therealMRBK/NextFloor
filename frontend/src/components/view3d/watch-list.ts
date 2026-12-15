@@ -58,7 +58,7 @@ function furnitureIds(inputs: WatchInputs): MaybeId[] {
 /** The roof: windows with their blinds and contacts, and the sensors of solar fields and strings that feed the cables. */
 function roofIds(b: Building): MaybeId[] {
   const roof = b.settings.roof;
-  return [...(roof?.windows ?? []).flatMap((w) => [w.cover, w.contact, w.tilt]), ...(roof?.solar ?? []).map((f) => f.entity), ...(roof?.strings ?? []).map((s) => s.entity)].filter(real);
+  return [...(roof?.windows ?? []).flatMap((w) => [w.cover, w.contact, w.tilt, w.window]), ...(roof?.solar ?? []).map((f) => f.entity), ...(roof?.strings ?? []).map((s) => s.entity)].filter(real);
 }
 
 export function watchedEntities(inputs: WatchInputs): string[] {
