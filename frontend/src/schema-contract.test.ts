@@ -65,6 +65,7 @@ function plans() {
   if (door) door.color = "#7a5c3e";
   base.settings.own_look = { dark: "#3b2a1e", light: "#c9b79c", lines: "#f0c080", background: "#17120e", glass: "#88bbdd" };
   base.energy.solar_invert = true;
+  base.energy.flow_min_w = 2.5;
   base.energy.pipes = [{ id: "riser", name: "Strang", kind: "supply", entity: null }, { id: "branch", name: "Abzweig", kind: "supply", entity: "climate.wohnzimmer" }];
   base.energy.routes = [...(base.energy.routes ?? []), { key: "pipe:riser", points: [{ floor_id: ground.id, x: 1, z: 1 }, { floor_id: ground.id, x: 1, z: 5 }] }, { key: "pipe:branch", points: [{ floor_id: ground.id, x: 1, z: 3 }, { floor_id: ground.id, x: 4, z: 3 }] }];
   const roofs: Record<string, unknown> = {};

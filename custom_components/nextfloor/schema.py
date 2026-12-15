@@ -1264,6 +1264,7 @@ ENERGY_SCHEMA = vol.Schema(
         vol.Optional("gas"): _ENTITY,
         vol.Optional("water"): _ENTITY,
         # meters can hang off other meters (sub-meters); no default, so older plans stay as they are
+        vol.Optional("flow_min_w"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1_000_000)),
         vol.Optional("advanced"): bool,
         # a sub-meter's label also shows what no placed device measures
         vol.Optional("show_unmetered"): bool,

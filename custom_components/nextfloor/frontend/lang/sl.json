@@ -67,6 +67,7 @@
   "floors_apart": "Narazen",
   "floors_stacked": "Naloženo",
   "flows": "Tok energije",
+  "flow_min_w": "Prikaži pretok moči nad (W)",
   "fps_title": "Prikaz zmogljivosti (sličice na sekundo)",
   "glass_walls": "Steklene stene",
   "heat_none_found": "V območjih prostorov ni ustreznih senzorjev.",

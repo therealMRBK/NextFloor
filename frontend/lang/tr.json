@@ -67,6 +67,7 @@
   "floors_apart": "Ayrık",
   "floors_stacked": "Üst üste",
   "flows": "Güç akışı",
+  "flow_min_w": "Güç akışını bu değerin üzerinde göster (W)",
   "fps_title": "Performans göstergesi (saniyedeki kare)",
   "glass_walls": "Cam duvarlar",
   "heat_none_found": "Odaların alanlarında uygun sensör yok.",

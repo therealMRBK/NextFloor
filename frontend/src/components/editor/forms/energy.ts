@@ -4,9 +4,9 @@ import { html, nothing, type TemplateResult } from "lit";
 import { deviceSensors, energySummary, readPower } from "../../../energy.ts";
 import { furnitureEntities } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
-import { ENERGY_DEVICES, MAX_PIPES, PIPE_KINDS, pipeRouteKey, type Building, type Floor, type Furniture, type Pipe, type RoutePoint } from "../../../model.ts";
+import { DEFAULT_FLOW_MIN_W, ENERGY_DEVICES, MAX_PIPES, PIPE_KINDS, pipeRouteKey, type Building, type Floor, type Furniture, type Pipe, type RoutePoint } from "../../../model.ts";
 import { entityOptions, isNumeric, isPowerSensor, powerSensorOf } from "../entities.ts";
-import { checkField, entityField, hint, selectField, textField } from "../fields.ts";
+import { checkField, entityField, hint, numberField, selectField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { energyChecklist, type ChecklistTarget } from "../ops/energy-checklist.ts";
 import { energyConnections, routeOf, type EnergyConnection } from "../../../live/energy-flow.ts";
@@ -113,6 +113,7 @@ export function renderEnergyBalance(host: EditorHost, actions: EnergyActions): T
       ${entityField(host, host.t("energy_gas"), energy.gas ?? null, undefined, meters, pick("gas"))}
       ${entityField(host, host.t("energy_water"), energy.water ?? null, undefined, meters, pick("water"))}
       ${hint(host.t("energy_meters_hint"), "nf-wide")}
+      ${numberField(host, host.t("flow_min_w"), energy.flow_min_w ?? DEFAULT_FLOW_MIN_W, (v) => store({ flow_min_w: Math.min(1_000_000, Math.max(0, v)) }), 1, 0)}
     </div>
     <div class="nf-actions"><button class="nf-btn" ?disabled=${!host.admin || !host.hass} @click=${() => actions.importPrefs()}>${host.t("energy_import_prefs")}</button></div>
     ${actions.note ? hint(actions.note) : nothing} ${hint(host.t("energy_hint"))}

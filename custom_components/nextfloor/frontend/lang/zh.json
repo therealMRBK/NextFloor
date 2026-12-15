@@ -539,6 +539,7 @@
  "furniture_into": "新物品会放在“{room}”的中间。",
  "furniture_pick_room": "提示：先点按房间——新物品会放在其中间。",
  "flows": "能量流",
+ "flow_min_w": "显示超过此功率的电流（W）",
  "flows_hint": "显示或隐藏从电表到用电设备的发光线条",
  "chk_title": "设置",
  "chk_hint": "能源和能源 Pro 所需的内容。点按某行可跳转到该处。",

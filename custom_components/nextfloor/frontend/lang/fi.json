@@ -67,6 +67,7 @@
   "floors_apart": "Erillään",
   "floors_stacked": "Päällekkäin",
   "flows": "Sähkövirta",
+  "flow_min_w": "Näytä tehovirta yli (W)",
   "fps_title": "Suorituskykynäyttö (kuvaa sekunnissa)",
   "glass_walls": "Lasiseinät",
   "heat_none_found": "Sopivia antureita ei löytynyt huoneiden alueilta.",

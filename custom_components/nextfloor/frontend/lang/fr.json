@@ -973,6 +973,7 @@
  "furniture_into": "Les nouveaux éléments sont placés au milieu de « {room} ».",
  "furniture_pick_room": "Astuce : touchez d'abord une pièce – les nouveaux éléments s'y placent alors au milieu.",
  "flows": "Flux d'énergie",
+ "flow_min_w": "Afficher le flux électrique au-delà de (W)",
  "flows_hint": "Afficher ou masquer les arcs d'énergie entre champs solaires, onduleur, batterie, réseau et consommateurs",
  "chk_title": "Configuration",
  "chk_hint": "Ce dont le flux d'énergie a besoin. Touchez une ligne pour y accéder.",

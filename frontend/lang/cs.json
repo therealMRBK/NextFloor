@@ -1035,6 +1035,7 @@
   "furniture_into": "Nové prvky směřují do středu „{room}“.",
   "furniture_pick_room": "Tip: nejprve klepněte na místnost – nové prvky se zobrazí v jejím středu.",
   "flows": "Tok energie",
+  "flow_min_w": "Zobrazit tok energie nad (W)",
   "flows_hint": "Zobrazit nebo skrýt oblouky energie mezi solárními poli, střídačem, úložištěm, sítí a spotřebiči",
   "chk_title": "Konfigurace",
   "chk_hint": "Co potřebuje tok energie. Klepněte na řádek pro přechod tam.",

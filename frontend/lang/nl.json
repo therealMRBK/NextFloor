@@ -1035,6 +1035,7 @@
   "furniture_into": "Nieuwe items komen in het midden van „{room}”.",
   "furniture_pick_room": "Tip: tik eerst op een ruimte; nieuwe items komen dan in het midden ervan.",
   "flows": "Energiestroom",
+  "flow_min_w": "Stroomverbruik en teruglevering tonen boven (W)",
   "flows_hint": "De energiebogen tussen zonnevelden, omvormer, accu, net en verbruikers tonen of verbergen",
   "chk_title": "Instellen",
   "chk_hint": "Wat de energiestroom nodig heeft. Tik op een rij om erheen te gaan.",
