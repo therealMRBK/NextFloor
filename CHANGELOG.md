@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Editor wall cursor** (thanks @FasteryXD, #347): free walls only show the grab hand and end handles when the current tool lets you move them. Drawing a new wall keeps the normal cursor over existing walls.
+
 ## [0.39.4] - 2026-12-15
 
 ### Fixed

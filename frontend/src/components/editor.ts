@@ -2430,9 +2430,10 @@ export class NfEditor extends LitElement {
     const room = this.room;
     const showRoomHandles = !!room && this.isAdmin && this._tool === "select" && !this.sel.opening && !this.sel.furniture && !this.isFixedItem("room", room.id);
     const sketch = this.drag?.kind === "freewall" || this.drag?.kind === "rect" ? this.drag : null;
+    const pickingPoints = floor?.background && (this.bg.level || (this.bg.ruler && this.bg.ruler.length < 2));
     return svg`${mapLayer(ctx, this._doc.settings)} ${backgroundLayer(ctx, this.bg, floor)} ${gridLayer(ctx, this._size)} ${floorBelowLayer(ctx)} ${walls ? wallsLayer(ctx, walls) : nothing}
       ${floor ? svg`${outdoorLayer(ctx, floor, this.sel.outdoor)} ${roomsLayer(ctx, floor, this.sel.room, this.sel.edge)} ${furnitureLayer(ctx, floor, this.sel.furniture)}
-        ${freeWallsLayer(ctx, floor, this.sel.wall)} ${walls ? openingsLayer(ctx, floor, walls, this.sel.opening) : nothing} ${meterLayer(ctx, floor)}
+        ${freeWallsLayer(ctx, floor, this.sel.wall, pickingPoints ? null : this._tool)} ${walls ? openingsLayer(ctx, floor, walls, this.sel.opening) : nothing} ${meterLayer(ctx, floor)}
         ${this._tool === "select" ? devicesLayer(ctx, floor, this.sel.device) : nothing}
         ${this._tool === "select" ? notesLayer(ctx, floor, this._note) : nothing}
         ${this._dims ? dimensionsLayer(ctx, floor) : nothing}
