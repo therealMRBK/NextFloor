@@ -67,6 +67,7 @@
   "floors_apart": "Oddelené",
   "floors_stacked": "Naskladané",
   "flows": "Tok energie",
+  "presence_add": "Iná entita (spínač, pomocník, binárny snímač alebo sledovač)",
   "flow_min_w": "Zobraziť tok energie nad (W)",
   "fps_title": "Zobrazenie výkonu (snímky za sekundu)",
   "glass_walls": "Sklenené steny",

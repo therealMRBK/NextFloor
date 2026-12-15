@@ -4,7 +4,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { entityName, outsideEntities } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { BUTTON_ACTIONS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
-import { entityOptions, isNumeric } from "../entities.ts";
+import { entityOptions, isNumeric, isPresenceSource } from "../entities.ts";
 import { actions, checkField, colorField, entityField, hint, iconField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { likelyRoomSensors, parseButtonData, patchPresence, startViewYaml } from "../ops/house.ts";
@@ -392,7 +392,7 @@ export function renderPresence(host: EditorHost): TemplateResult {
       </label>
       ${extra ? html`<button class="nf-btn" ?disabled=${!host.admin} @click=${() => host.replace({ ...structuredClone(host.doc), presence: host.doc.presence.filter((l) => l.person !== person) })}>${host.t("delete")}</button>` : nothing}`;
   };
-  const more = entityOptions(host.hass, (id) => /^(input_boolean|binary_sensor|device_tracker)\./.test(id) && !persons.includes(id));
+  const more = entityOptions(host.hass, (id) => isPresenceSource(id) && !persons.includes(id));
   return html`<details class="nf-section" data-fold="presence">
     <summary>${host.t("presence")}</summary>
     <div class="nf-form">${checkField(host, host.t("presence_overview"), !!host.doc.settings.presence_overview, (on) => host.change((d) => { d.settings.presence_overview = on; }))}</div>

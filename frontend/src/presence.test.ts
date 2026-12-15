@@ -119,3 +119,11 @@ test("a person without a room sensor, or whose sensor names no room, stands in t
   const at = Object.fromEntries(personsInRooms(hass, building).map((p) => [p.id, p.roomId]));
   assert.deepEqual(at, { "person.ann": "ki", "input_boolean.toni": "lr" }, "away (off) is nowhere");
 });
+
+test("a switch only marks its default room while on, without a room sensor (#242)", () => {
+  for (const state of ["on", "off", "unknown", "unavailable"]) {
+    const { hass, building } = home({ "switch.office": [state] });
+    building.presence = [{ person: "switch.office", sensor: null, room: "lr" }];
+    assert.deepEqual(personsInRooms(hass, building).map((p) => p.roomId), state === "on" ? ["lr"] : [], state);
+  }
+});

@@ -3029,7 +3029,7 @@
  "ble_sensor_hint": "Le capteur « {name} » (appareil NextFloor) indique la pièce. Sous Présence, vous pouvez le choisir comme capteur de pièce d'une personne.",
  "presence_room": "Pièce par défaut",
  "presence_room_none": "– aucune –",
- "presence_add": "Une autre entité (interrupteur d'aide, tracker)",
+ "presence_add": "Autre entité (interrupteur, assistant, capteur binaire ou traceur)",
  "energy_battery_charging": "Batterie en charge",
  "energy_battery_discharging": "Batterie en décharge",
  "energy_sign_battery_day": "La batterie se décharge alors qu'autant est injecté dans le réseau. Le signe de son capteur est probablement inversé (elle se charge en réalité).",

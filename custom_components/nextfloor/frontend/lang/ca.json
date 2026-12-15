@@ -3027,7 +3027,7 @@
  "ble_sensor_hint": "El sensor «{name}» (dispositiu NextFloor) indica l’habitació. A Presència, el pots triar com a sensor d’habitació d’una persona.",
  "presence_room": "Habitació per defecte",
  "presence_room_none": "– cap –",
- "presence_add": "Una altra entitat (interruptor ajudant, tracker)",
+ "presence_add": "Una altra entitat (interruptor, ajudant, sensor binari o rastrejador)",
  "energy_battery_charging": "Bateria en càrrega",
  "energy_battery_discharging": "Bateria en descàrrega",
  "energy_sign_battery_day": "La bateria es descarrega mentre se n’envia més o menys tant a la xarxa. El signe del seu sensor probablement està invertit (en realitat es carrega).",

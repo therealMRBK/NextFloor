@@ -3029,7 +3029,7 @@
   "ble_sensor_hint": "Czujnik „{name}” (urządzenie NextFloor) pokazuje pokój. W sekcji Obecność możesz wybrać go jako czujnik pokoju osoby.",
   "presence_room": "Domyślny pokój",
   "presence_room_none": "– brak –",
-  "presence_add": "Inna encja (przełącznik pomocniczy, tracker)",
+  "presence_add": "Inna encja (przełącznik, pomocnik, czujnik binarny lub lokalizator)",
   "energy_battery_charging": "Magazyn ładuje",
   "energy_battery_discharging": "Magazyn rozładowuje",
   "energy_sign_battery_day": "Magazyn rozładowuje się, a prawie tyle samo trafia do sieci. Jego czujnik ma prawdopodobnie odwrócony znak (w rzeczywistości ładuje).",

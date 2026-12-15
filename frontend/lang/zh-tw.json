@@ -2130,7 +2130,7 @@
  "ble_sensor_hint": "感測器「{name}」（裝置 NextFloor）顯示所在房間。在「在家狀態」中可將其選為某人的房間感測器。",
  "presence_room": "預設房間",
  "presence_room_none": "– 無 –",
- "presence_add": "其他實體（輔助開關、追蹤器）",
+ "presence_add": "其他實體（開關、輔助實體、二元感測器或追蹤器）",
  "energy_battery_charging": "電池充電中",
  "energy_battery_discharging": "電池放電中",
  "energy_sign_battery_day": "電池在放電，同時幾乎等量的電送入電網：其感測器的方向可能相反（實際上在充電）。",

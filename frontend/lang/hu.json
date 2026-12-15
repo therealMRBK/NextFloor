@@ -67,6 +67,7 @@
   "floors_apart": "Szétválasztva",
   "floors_stacked": "Egymáson",
   "flows": "Energiaáramlás",
+  "presence_add": "Másik entitás (kapcsoló, segéd, bináris érzékelő vagy nyomkövető)",
   "flow_min_w": "Energiaáramlás megjelenítése e felett (W)",
   "fps_title": "Teljesítménykijelzés (képkocka/mp)",
   "glass_walls": "Üvegfalak",

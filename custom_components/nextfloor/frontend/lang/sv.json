@@ -3167,7 +3167,7 @@
   "ble_sensor_hint": "Sensorn ”{name}” (enhet NextFloor) visar rummet. Under Närvaro kan du välja den som en persons rumssensor.",
   "presence_room": "Standardrum",
   "presence_room_none": "– inget –",
-  "presence_add": "En annan entitet (hjälpbrytare, spårare)",
+  "presence_add": "Annan entitet (brytare, hjälpare, binär sensor eller spårare)",
   "energy_battery_charging": "Batteriet laddas",
   "energy_battery_discharging": "Batteriet laddas ur",
   "energy_sign_battery_day": "Batteriet laddas ur medan ungefär lika mycket matas ut på nätet. Dess sensor har troligen omvänt tecken (det laddas egentligen).",

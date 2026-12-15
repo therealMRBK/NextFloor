@@ -3029,7 +3029,7 @@
   "ble_sensor_hint": "El sensor «{name}» (dispositivo NextFloor) muestra la habitación. En Presencia puedes elegirlo como sensor de habitación de una persona.",
   "presence_room": "Habitación predeterminada",
   "presence_room_none": "– ninguna –",
-  "presence_add": "Otra entidad (interruptor auxiliar, rastreador)",
+  "presence_add": "Otra entidad (interruptor, ayudante, sensor binario o rastreador)",
   "energy_battery_charging": "Batería cargando",
   "energy_battery_discharging": "Batería descargando",
   "energy_sign_battery_day": "La batería se descarga mientras se vierte casi lo mismo a la red. Probablemente su sensor tiene el signo invertido (en realidad está cargando).",

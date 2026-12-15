@@ -2187,7 +2187,7 @@
  "ble_sensor_hint": "传感器“{name}”（设备 NextFloor）显示所在房间。在“在家状态”中可将其选为某人的房间传感器。",
  "presence_room": "默认房间",
  "presence_room_none": "– 无 –",
- "presence_add": "其他实体（辅助开关、追踪器）",
+ "presence_add": "其他实体（开关、辅助实体、二元传感器或追踪器）",
  "energy_battery_charging": "电池充电中",
  "energy_battery_discharging": "电池放电中",
  "energy_sign_battery_day": "电池在放电，同时几乎等量的电送入电网：其传感器的方向可能相反（实际上在充电）。",

@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Presence from a switch** (thanks @luotongda, discussion #242). In House settings → Presence, select a switch under **Another entity** and assign its default room. While on, it adds a marker to that room and counts towards the floor’s people total. No room-name sensor is required.
+
 - **Power flow threshold** (thanks @peterwup, discussion #169). In the editor’s Energy panel, set the wattage that electrical flows must exceed to appear. The default stays at 15 W. Set 0 to show even small positive flows. Meter readings and totals stay unchanged. Before downgrading, restore a plan saved before setting this value. Older versions do not recognize the new field.
 
 ### Fixed

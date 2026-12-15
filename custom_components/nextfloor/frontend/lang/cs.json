@@ -3029,7 +3029,7 @@
   "ble_sensor_hint": "Čidlo „{name}“ (zařízení NextFloor) ukazuje místnost. V části Přítomnost ho můžeš vybrat jako čidlo místnosti osoby.",
   "presence_room": "Výchozí místnost",
   "presence_room_none": "– žádná –",
-  "presence_add": "Jiná entita (pomocný přepínač, tracker)",
+  "presence_add": "Jiná entita (spínač, pomocník, binární senzor nebo sledovač)",
   "energy_battery_charging": "Úložiště se nabíjí",
   "energy_battery_discharging": "Úložiště se vybíjí",
   "energy_sign_battery_day": "Úložiště se vybíjí, zatímco se téměř stejně dodává do sítě. Jeho snímač má pravděpodobně obrácené znaménko (ve skutečnosti se nabíjí).",
