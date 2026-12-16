@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.5] - 2026-12-16
+
 ### Added
 
 - **Choose an EV's charging source** (thanks @Robsonator, discussion #168): a parking spot can use a specific placed wallbox or metered load for the charging cable and energy flow. The nearest wallbox remains automatic when the field is empty. Older versions do not recognize this new plan field.
@@ -1212,7 +1214,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...main
+[0.39.5]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...v0.39.5
 [0.39.4]: https://github.com/therealMRBK/NextFloor/compare/v0.39.3...v0.39.4
 [0.29.0.3]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.2...v0.29.0.3
 [0.29.0.2]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.1...v0.29.0.2
