@@ -74,6 +74,8 @@ Eine Tür bekommt ein **Smart Lock**: Tür antippen schließt ab oder auf, aufge
 
 **Eigene Warnungen** machen aus jeder Entität eine Zeile in der Warnleiste. Passe einen Zustand an, mehrere Zustände mit Komma oder eine Zahl mit `<20` oder `>80`, und gib Text, Raum und Farbe an.
 
+Raumwarnungen für Rauch, Gas, Kohlenmonoxid und Wasseraustritt verwenden passende Home-Assistant-Binärsensoren. Sie werden bei Zustand `on` ausgelöst; die Wasserwarnung nutzt einen Sensor mit Geräteklasse `moisture` (Leckwarnung, kein numerischer Wasserstand).
+
 **Kalender für „Heute“** füllen die Karte *Heute*.
 
 ## Weiter
