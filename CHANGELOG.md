@@ -16,6 +16,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Ctrl + drag pans over objects** (D#293): holding Ctrl while dragging with the left mouse button now pans even when the pointer starts on movable furniture. A Ctrl or Shift pan gesture takes priority over dragging the item; plain left-drag while furnishing still moves it.
+
 - **Editor wall cursor** (thanks @FasteryXD, #347): free walls only show the grab hand and end handles when the current tool lets you move them. Drawing a new wall keeps the normal cursor over existing walls.
 
 ## [0.39.4] - 2026-12-15

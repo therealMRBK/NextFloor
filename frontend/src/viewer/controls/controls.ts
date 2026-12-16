@@ -46,6 +46,13 @@ interface PointerInfo {
   x: number;
   y: number;
   button: number;
+  /** Keep a pan modifier active for this drag, even if it is released before pointerup. */
+  panModifier: boolean;
+}
+
+/** A pan gesture must get first refusal over furniture dragging. */
+export function canGrabPointer(e: Pick<PointerEvent, "button" | "shiftKey" | "ctrlKey">): boolean {
+  return e.button === 0 && !e.shiftKey && !e.ctrlKey;
 }
 
 /** Walking speed (m/s) and turning speed (rad/s). */
@@ -214,9 +221,10 @@ export class OrbitControls {
   private onDown(e: PointerEvent): void {
     this.el.setPointerCapture(e.pointerId);
     const first = this.pointers.size === 0;
-    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+    const panModifier = e.shiftKey || e.ctrlKey;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, panModifier });
     this.stopMotion();
-    if (first && e.button === 0 && this.events.grab?.(...this.local(e))) {
+    if (first && canGrabPointer(e) && this.events.grab?.(...this.local(e))) {
       this.grabbing = true;
       return;
     }
@@ -247,7 +255,7 @@ export class OrbitControls {
       this.press.moved = true;
       clearTimeout(this.holdTimer);
       const [sx, sy] = this.local({ clientX: this.press.x, clientY: this.press.y });
-      const swipe = this.pointers.size === 1 && pointer.button === 0 && !e.shiftKey && !e.ctrlKey && this.events.swipeStart?.(sx, sy, e.clientX - this.press.x, e.clientY - this.press.y);
+      const swipe = this.pointers.size === 1 && pointer.button === 0 && !pointer.panModifier && !e.shiftKey && !e.ctrlKey && this.events.swipeStart?.(sx, sy, e.clientX - this.press.x, e.clientY - this.press.y);
       if (swipe) {
         this.swiping = { startY: this.press.y };
         this.velocity = { theta: 0, phi: 0 };
@@ -272,7 +280,7 @@ export class OrbitControls {
     }
     if (this.pointers.size === 1) {
       if (!(this.press && !this.press.moved)) {
-        if (pointer.button === 1 || pointer.button === 2 || e.shiftKey || e.ctrlKey) panView(this.view, dx, dy, this.el.clientHeight, this.camera.fov);
+        if (pointer.button === 1 || pointer.button === 2 || pointer.panModifier || e.shiftKey || e.ctrlKey) panView(this.view, dx, dy, this.el.clientHeight, this.camera.fov);
         else this.velocity = orbitView(this.view, dx, dy, this.el.clientHeight);
       }
       [pointer.x, pointer.y] = [e.clientX, e.clientY];

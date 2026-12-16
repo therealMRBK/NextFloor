@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { walkKey } from "./controls.ts";
+import { canGrabPointer, walkKey } from "./controls.ts";
 
 test("walking keys go by their place on the keyboard, so AZERTY walks with Z Q S D", () => {
   // QWERTY and QWERTZ
@@ -16,4 +16,11 @@ test("walking keys go by their place on the keyboard, so AZERTY walks with Z Q S
   // other keys
   assert.equal(walkKey({ code: "KeyZ", key: "w" }), null);
   assert.equal(walkKey({ code: "Space", key: " " }), null);
+});
+
+test("Ctrl and Shift + left-drag take precedence over grabbing an object", () => {
+  assert.equal(canGrabPointer({ button: 0, ctrlKey: true, shiftKey: false }), false);
+  assert.equal(canGrabPointer({ button: 0, ctrlKey: false, shiftKey: true }), false);
+  assert.equal(canGrabPointer({ button: 0, ctrlKey: false, shiftKey: false }), true);
+  assert.equal(canGrabPointer({ button: 1, ctrlKey: false, shiftKey: false }), false);
 });
