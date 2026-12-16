@@ -74,6 +74,8 @@ A door takes a **smart lock**: tap the door to lock or unlock, and it glows whil
 
 **Own warnings** turn any entity into a line in the warning bar. Match a state, several states separated by commas, or a number with `<20` or `>80`, and give a text, a room and a colour.
 
+Room warnings for smoke, gas, carbon monoxide and water leaks use matching Home Assistant binary sensors. They trigger while the state is `on`; a water warning uses a sensor with device class `moisture` (a leak alarm, not a numeric water-level reading).
+
 **Calendars for "Today"** fill the *Today* card.
 
 ## Next

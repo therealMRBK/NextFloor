@@ -81,6 +81,8 @@ In den **Einstellungen**:
 - **Sonnenbogen und Kompassring:** *Sonnenbogen und Kompass* zeichnet den Weg der Sonne von heute als Bogen über das Grundstück, mit einem Ring und den Himmelsrichtungen am Boden (Norden rot). Dafür braucht es die Position deines Zuhauses in Home Assistant.
 - Ebenfalls hier: Wanddicken, Raster, Maße in Metern oder Fuß und Zoll, Dachform, Wetter-Entity und Effekte, Regenwarnung (auf Wunsch vom eigenen Regensensor), ein Sensor für Stromausfall, Sonnenflecken und ein eigener Hintergrund (Farbe oder Bild) hinter dem Haus.
 
+Beim Regensensor bedeuten ein Zahlenwert über `0`, `on` oder Text mit `rain`, `regen`, `wet` oder `nass` Regen. `unknown` und `unavailable` gelten als trocken. Meldet der Sensor das Gegenteil, aktiviere in den Hauseinstellungen *Regensensor umkehren*. Ohne ausgewählten Regensensor wird die Wetter-Entity verwendet; `rainy`, `pouring`, `lightning-rainy`, `hail` und `snowy-rainy` gelten als Regen.
+
 ## Weiter
 
 [Plan-Werkzeuge →](plan-tools.md)

@@ -10,6 +10,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
 
+### Changed
+
+- **Sensor documentation** (D#363): the manual now lists accepted rain, waste pickup, mailbox and household warning sensor values, including the moisture sensor's on/off behavior.
+
 ### Fixed
 
 - **Ctrl + drag in the 2D editor** (D#293): holding Ctrl while left-dragging pans the plan, even when the pointer starts on a movable item. Plain left-drag still moves the item.
