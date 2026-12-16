@@ -1459,7 +1459,7 @@ export class NfEditor extends LitElement {
       return;
     }
     if (this.pointers.size > 2) return;
-    if (e.button === 1 || e.button === 2 || !this.floor) {
+    if (e.button === 1 || e.button === 2 || !this.floor || (e.button === 0 && e.ctrlKey)) {
       this.drag = { kind: "pan", last: local };
       return;
     }
