@@ -82,10 +82,12 @@ import { arcFreeWall, arcRoomEdge, insertCorner } from "./editor/ops/rooms.ts";
 import type { ArcActions, ArcEdit } from "./editor/forms/arc.ts";
 import { dragStep, facingAngle, gridPositionAfter, hasLeftStart, headingAngle, outlineWithCornerAt, shifted, steppedDelta, angleSnapped, stepAt, cornerWithAngle } from "./editor/ops/drags.ts";
 import { snapToPlan } from "./editor/ops/snapping.ts";
-import { draftLayer, guidesLayer, type Guides } from "./editor/canvas/draft.ts";
+import { rulerAfterGesture, type RulerMeasurement } from "./editor/ops/ruler.ts";
+import { draftLayer, guidesLayer, rulerLayer, type Guides } from "./editor/canvas/draft.ts";
 import { devicesLayer, furnitureLayer, notesLayer } from "./editor/canvas/items.ts";
 import { dimensionsLayer } from "./editor/canvas/plan.ts";
 import { renderNoteForm } from "./editor/forms/note.ts";
+import { renderRulerForm } from "./editor/forms/ruler.ts";
 import { openingsLayer } from "./editor/canvas/openings.ts";
 import { cutMarksLayer, floorBelowLayer, freeWallsLayer, gridLayer, meterLayer, outdoorHandlesLayer, outdoorLayer, roomHandlesLayer, roomsLayer, wallsLayer } from "./editor/canvas/plan.ts";
 import { renderEdgeHeights, type EdgeActions } from "./editor/forms/edges.ts";
@@ -141,12 +143,12 @@ interface Press {
 type Gesture = Drag | typeof NO_GESTURE;
 const NO_GESTURE = "handled";
 
-type Tool = "select" | "rect" | "polygon" | "measure" | "opening" | "furniture" | "outdoor" | "fence" | "hole" | "stairs" | "wall" | "roof" | "energy";
+type Tool = "select" | "rect" | "polygon" | "measure" | "ruler" | "opening" | "furniture" | "outdoor" | "fence" | "hole" | "stairs" | "wall" | "roof" | "energy";
 
 /** The tools of the toolbar in groups: a group is one pill (a phone gets them as one dropdown with these groups). */
 const TOOL_GROUPS: { id: string; tools: Tool[] }[] = [
   { id: "select", tools: ["select"] },
-  { id: "draw", tools: ["rect", "polygon", "wall"] },
+  { id: "draw", tools: ["rect", "polygon", "wall", "ruler"] },
   { id: "place", tools: ["opening", "furniture", "stairs"] },
   { id: "outdoor", tools: ["outdoor", "fence", "hole"] },
   { id: "house", tools: ["roof", "energy"] },
@@ -158,6 +160,7 @@ const TOOL_ICON: Record<Tool, string> = {
   rect: "▭",
   polygon: "⬡",
   measure: "📏",
+  ruler: "↔",
   wall: "▬",
   opening: "🚪",
   furniture: "🛋",
@@ -191,6 +194,7 @@ type Drag =
   | { kind: "bgrotate"; base: Building; moved: boolean; start: number; rot: number }
   | { kind: "freewall"; start: Vec2; end: Vec2; fence?: boolean }
   | { kind: "wallmove"; id: string; end: "a" | "b" | null; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
+  | { kind: "ruler"; initial: boolean; start: Vec2; startScreen: [number, number] }
   | { kind: "outdoor"; id: string; start: Vec2; startScreen: [number, number]; base: Building; moved: boolean }
   | { kind: "tap"; startScreen: [number, number]; last: [number, number]; panning: boolean };
 
@@ -243,6 +247,8 @@ export class NfEditor extends LitElement {
     _canRedo: { state: true },
     _arcEdit: { state: true },
     _routeDraft: { state: true },
+    _ruler: { state: true },
+    _rulerCursor: { state: true },
   };
 
   declare hass: HomeAssistant;
@@ -307,6 +313,9 @@ export class NfEditor extends LitElement {
   private declare _arcEdit: ArcEdit | null;
   /** The cable route being drawn in the energy tool. */
   private declare _routeDraft: RouteDraft | null;
+  /** One temporary 2D measurement; never part of the stored building. */
+  private declare _ruler: RulerMeasurement | null;
+  private declare _rulerCursor: Vec2 | null;
   /** The wall shown from the front (room and edge), or null. */
   private declare _wallView: { roomId: string; edge: number } | null;
   private declare _draft: Vec2[];
@@ -349,6 +358,8 @@ export class NfEditor extends LitElement {
     this._floorId = null;
     this._arcEdit = null;
     this._routeDraft = null;
+    this._ruler = null;
+    this._rulerCursor = null;
     this.roof.sectionId = null;
     this.roof.solarId = null;
     this.roof.picking = false;
@@ -409,6 +420,24 @@ export class NfEditor extends LitElement {
 
   private t(key: I18nKey, vars?: Record<string, string | number>): string {
     return translate(this.hass, key, vars);
+  }
+
+  /** Switch tools without carrying a temporary draft or click mode into the next tool. */
+  private activateTool(tool: Tool): void {
+    if (tool === "ruler") {
+      // The background's own ruler/straighten modes also consume plan clicks. Never let one press do both jobs.
+      this.cancelPick();
+      this.bg.level = null;
+      this.bg.ruler = null;
+      this.bg.edit = false;
+    }
+    this._tool = tool;
+    this._draft = [];
+    this._cursor = null;
+    this._guides = {};
+    this._ruler = null;
+    this._rulerCursor = null;
+    this._sideOpen = tool !== "select";
   }
 
   private measureState(): MeasureState {
@@ -1435,6 +1464,15 @@ export class NfEditor extends LitElement {
       return;
     }
     const press: Press = { local, world: this.toWorld(...local), target: e.target as Element, fine: e.altKey };
+    if (this._tool === "ruler") {
+      // This explicit tool gate runs before walls, room handles, furniture and the background can claim the click.
+      const initial = !this._ruler || this._ruler.end !== null;
+      const start = initial ? this.snap(press.world, undefined, press.fine, true) : this._ruler!.start;
+      this.drag = { kind: "ruler", initial, start, startScreen: local };
+      if (initial) this._ruler = { start, end: null };
+      this._rulerCursor = initial ? null : this.snap(press.world, undefined, press.fine, true);
+      return;
+    }
     // the first of these that recognises what was pressed decides what the gesture is
     const gesture = this.pressRoute(press) ?? this.pressBackground(press) ?? this.pressWallTool(press) ?? this.pressRoofTools(press) ?? this.pressDrawingTool(press) ?? this.pressItem(press) ?? this.pressRoom(press);
     if (gesture !== NO_GESTURE) this.drag = gesture;
@@ -1739,7 +1777,8 @@ export class NfEditor extends LitElement {
     const world = this.toWorld(...local);
     const drag = this.drag;
     if (!drag) {
-      if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
+      if (this._tool === "ruler") this._rulerCursor = this._ruler && this._ruler.end === null ? this.snap(world, undefined, e.altKey, true) : null;
+      else if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
       else if (this._tool !== "select" && this._tool !== "furniture" && this.floor) this._cursor = this.snap(world, undefined, e.altKey);
       return;
     }
@@ -1786,6 +1825,9 @@ export class NfEditor extends LitElement {
           this.panBy(drag.last, local);
         }
         drag.last = local;
+        return;
+      case "ruler":
+        this._rulerCursor = this.snap(world, undefined, fine, true);
         return;
       case "rect":
         drag.end = this.snap(world, undefined, fine);
@@ -2106,6 +2148,10 @@ export class NfEditor extends LitElement {
     this.drag = null;
     if (!drag || e.type === "pointercancel") {
       if (drag && EDIT_DRAGS.has(drag.kind) && "moved" in drag && drag.moved && "base" in drag) this.restoreLive(drag.base);
+      if (drag?.kind === "ruler") {
+        if (drag.initial) this._ruler = null;
+        this._rulerCursor = null;
+      }
       return;
     }
     const local = this.localPoint(e);
@@ -2156,6 +2202,15 @@ export class NfEditor extends LitElement {
         if (this._tool === "measure") this._draft = [this.snap(this.toWorld(...local), undefined, e.altKey, true)];
         else this.addDraftPoint(this.drawPoint(this.toWorld(...local), this._draft.at(-1), e.altKey, e.shiftKey), local);
         break;
+      case "ruler": {
+        const point = this.snap(this.toWorld(...local), undefined, e.altKey, true);
+        const moved = hasLeftStart(local, drag.startScreen, 6);
+        // A tap sets a start, a second tap (or a drag) completes one segment; zero-length results remain a start.
+        this._ruler = rulerAfterGesture(drag.start, point, !drag.initial || moved);
+        this._rulerCursor = null;
+        this._guides = {};
+        break;
+      }
       case "furniture":
         if (drag.moved) this.pushHistory(drag.base);
         this._guides = {};
@@ -2397,8 +2452,14 @@ export class NfEditor extends LitElement {
         this._ctx = null;
         return;
       }
+      if (this._tool === "ruler" && this._ruler) {
+        this._ruler = null;
+        this._rulerCursor = null;
+        this._guides = {};
+        return;
+      }
       if (this._draft.length) this._draft = [];
-      else if (this._tool !== "select") this._tool = "select";
+      else if (this._tool !== "select") this.activateTool("select");
       else this.selectItem("room", null);
       this._cursor = null;
     }
@@ -2443,7 +2504,7 @@ export class NfEditor extends LitElement {
         ${headroomLayer(ctx, floor)}`
       : nothing}
       ${this._tool === "roof" ? svg`${roofSectionsLayer(ctx, this.roof)}${roofWindowsLayer(ctx, this.roof)}${chimneysLayer(ctx, this.roof)}` : this._tool === "energy" ? svg`${roofSectionsLayer(ctx, this.roof)}${solarLayer(ctx, this.roof)}${energyRoutesLayer(ctx, this.floor, this._doc.energy.routes ?? [], this._routeDraft)}${energyMarkersLayer(ctx, this.floor, this.sel.furniture)}` : nothing}
-      ${draftLayer(ctx, sketch, this._tool, this._draft, this._cursor)} ${guidesLayer(ctx, this._guides, this._size)}`;
+      ${draftLayer(ctx, sketch, this._tool, this._draft, this._cursor)} ${this._tool === "ruler" ? rulerLayer(ctx, this._ruler, this._rulerCursor) : nothing} ${guidesLayer(ctx, this._guides, this._size)}`;
   }
 
   private wallsOfFloor() {
@@ -3511,10 +3572,7 @@ export class NfEditor extends LitElement {
           <div class="nf-toolbar">
             ${this.narrow
               ? html`<select class="nf-tool-select" aria-label=${this.t("tool_select")} ?disabled=${!floor} @change=${(e: Event) => {
-                  this._tool = (e.target as HTMLSelectElement).value as Tool;
-                  this._draft = [];
-                  this._cursor = null;
-                  this._sideOpen = this._tool !== "select";
+                  this.activateTool((e.target as HTMLSelectElement).value as Tool);
                 }}>
                   ${TOOL_GROUPS.filter((g) => this.isAdmin || g.id === "select").map(
                     (g) => {
@@ -3533,11 +3591,7 @@ export class NfEditor extends LitElement {
                     title=${this.t(`tool_${tool}` as I18nKey)}
                     ?disabled=${!floor || (!this.isAdmin && tool !== "select")}
                     @click=${() => {
-                      this._tool = tool;
-                      this._draft = [];
-                      this._cursor = null;
-                      // a tool needs the sidebar (library, presets): open it beside the 3D pane
-                      this._sideOpen = tool !== "select";
+                      this.activateTool(tool);
                     }}
                   >
                     <span class="nf-tool-icon" aria-hidden="true">${TOOL_ICON[tool]}</span><span class="nf-tool-name">${this.t(`tool_${tool}` as I18nKey)}</span>
@@ -3668,6 +3722,11 @@ export class NfEditor extends LitElement {
   private renderSide(floor: Floor | undefined) {
     const room = this.room;
     const admin = this.isAdmin;
+    if (this._tool === "ruler") return renderRulerForm(this.host, this._ruler, () => {
+      this._ruler = null;
+      this._rulerCursor = null;
+      this._guides = {};
+    });
     if (this._tool === "roof") return renderRoofPanel(this.roofDeps());
     if (this._tool === "energy") return this.renderEnergyPanel();
     // furnishing: the library and the selected item come first

@@ -444,6 +444,16 @@ export const editorStyles = css`
   .nf-cursor {
     fill: var(--nf-warm);
   }
+  .nf-ruler-line {
+    stroke: var(--nf-warm);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+  }
+  .nf-ruler-point {
+    fill: var(--nf-warm);
+    stroke: var(--nf-bg);
+    stroke-width: 2;
+  }
   .nf-guide {
     stroke: rgba(255, 95, 210, 0.55);
     stroke-dasharray: 3 5;
