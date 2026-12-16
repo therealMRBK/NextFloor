@@ -7,15 +7,15 @@ Möbel aus den Garten- und Haushalts-Packs machen Alltägliches zu kleinen Live-
 
 ## Mülltonnen
 
-Mülltonnen (Pack Garten & Terrasse, vier Farben, 120 und 240 l) bekommen einen *Abholtermin (Sensor)*, zum Beispiel von Waste Collection Schedule oder einem Sensor mit Tagen oder Datum. Am Tag davor und am Abholtag leuchtet die Tonne und zeigt ihren Pin. Die Karte *Heute* listet die Tonnen, die heute oder morgen abgeholt werden.
+Mülltonnen (Pack Garten & Terrasse, vier Farben, 120 und 240 l) bekommen einen *Abholtermin (Sensor)*, zum Beispiel von Waste Collection Schedule. Der Sensor kann Tage als Zahl (`0` = heute), das Attribut `daysTo`, `today`/`tomorrow` (auch `heute`/`morgen`/`übermorgen`), ein Datum wie `2026-12-24` oder `24.12.2026` oder Text wie `in 3 days`/`in 3 Tagen` liefern. Am Tag davor und am Abholtag leuchtet die Tonne und zeigt ihren Pin. Die Karte *Heute* listet die Tonnen, die heute oder morgen abgeholt werden.
 
 ## Briefkasten
 
-*Post-Sensor* wählen (zum Beispiel ein Kontakt an der Klappe). Liegt Post drin, leuchtet der Briefkasten.
+*Post-Sensor* wählen (zum Beispiel ein Kontakt an der Klappe). Der Briefkasten leuchtet bei `on` oder den Textzuständen `post`, `mail`, `yes`, `ja`, `true`, `voll`, `full` und `detected` (Groß-/Kleinschreibung egal).
 
 ## Pflanzen
 
-*Bodenfeuchte (Sensor)* und *Durst unter (%)* einstellen. Darunter leuchtet die Pflanze.
+*Bodenfeuchte (Sensor)* und *Durst unter (%)* einstellen. Ein Zahlenwert wird als Prozent gelesen; unter dem Grenzwert leuchtet die Pflanze. Ein Binärsensor funktioniert ebenfalls: `on` bedeutet durstig, `off` nicht durstig.
 
 ## Waschmaschine, Trockner, Spülmaschine
 

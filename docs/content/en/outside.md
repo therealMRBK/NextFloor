@@ -81,6 +81,8 @@ Under **Settings**:
 - **Sun arc and compass ring:** *Sun arc and compass* draws today's path of the sun as an arc over the property, with a ring and the compass directions on the ground (north in red). It needs your home's position in Home Assistant.
 - Also here: wall thickness, grid, lengths in metres or feet and inches, roof shape, weather entity and effects, rain warning (optionally from your own rain sensor), a power outage sensor, sunlight patches, and an own background (a colour or a picture) behind the house.
 
+For a rain sensor, a numeric state above `0`, `on`, or text containing `rain`, `regen`, `wet` or `nass` means rain. `unknown` and `unavailable` mean dry. If the sensor reports the opposite, enable *Rain sensor inverted* in the house settings. Without a selected rain sensor, the weather entity is used; `rainy`, `pouring`, `lightning-rainy`, `hail` and `snowy-rainy` count as rain.
+
 ## Next
 
 [Plan tools →](plan-tools.md)

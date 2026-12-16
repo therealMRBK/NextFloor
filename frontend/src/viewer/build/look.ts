@@ -30,7 +30,7 @@ export const FLOOR_LOOK: Record<string, { color: number; tile: [number, number] 
   parquet: { color: 0x12192b, tile: [3, 3] },
 };
 
-/** Wall material index (encoded in tile.x on wall faces): 0 plaster .. 7 slate. */
+/** Wall material index (encoded in tile.x on wall faces): 0 plaster .. 8 logs. */
 export const WALL_MATERIAL_INDEX: Record<string, number> = {
   plaster: 0,
   brick: 1,
@@ -40,6 +40,7 @@ export const WALL_MATERIAL_INDEX: Record<string, number> = {
   tile: 5,
   wallpaper: 6,
   slate: 7,
+  logs: 8,
 };
 
 /** Furniture material index (encoded in tile.x with tile.y = 2): 0 auto .. 8 rattan. */

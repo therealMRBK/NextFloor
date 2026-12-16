@@ -6,6 +6,7 @@ import type { Vec2 } from "../../../model.ts";
 import type { CanvasContext } from "./context.ts";
 import { formatLength } from "../../../units.ts";
 import { headingOf } from "../ops/drags.ts";
+import { rulerDistance, type RulerMeasurement } from "../ops/ruler.ts";
 
 type Layer = TemplateResult | typeof nothing;
 
@@ -88,4 +89,17 @@ export function draftLayer(ctx: CanvasContext, sketch: Sketch | null, tool: stri
   if (sketch) return sketchLayer(ctx, sketch);
   if (tool !== "polygon" && tool !== "measure") return nothing;
   return outlineLayer(ctx, draft, cursor, tool === "measure");
+}
+
+/** A temporary ruler measurement, separate from the room and polygon drafts. */
+export function rulerLayer(ctx: CanvasContext, ruler: RulerMeasurement | null, cursor: Vec2 | null): Layer {
+  if (!ruler) return nothing;
+  const end = ruler.end ?? cursor;
+  const [a, b] = [ctx.toScreen(ruler.start), end ? ctx.toScreen(end) : null];
+  return svg`<g pointer-events="none">
+    ${b ? svg`<line class="nf-ruler-line" x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} />
+      <circle class="nf-ruler-point" cx=${b[0]} cy=${b[1]} r="5" />
+      <text class="nf-dim" text-anchor="middle" x=${(a[0] + b[0]) / 2} y=${(a[1] + b[1]) / 2 - 9}>${metres(ctx, rulerDistance(ruler.start, end!))}</text>` : nothing}
+    <circle class="nf-ruler-point" cx=${a[0]} cy=${a[1]} r="5" />
+  </g>`;
 }

@@ -7,15 +7,15 @@ Furniture from the garden and household packs turns everyday things into small l
 
 ## Waste bins
 
-Waste bins (garden pack, four colours, 120 and 240 l) take a *Pickup date (sensor)*, for example from Waste Collection Schedule or any sensor with days or a date. The day before and on the day, the bin glows and shows its pin. The *Today* card lists the bins due today or tomorrow.
+Waste bins (garden pack, four colours, 120 and 240 l) take a *Pickup date (sensor)*, for example from Waste Collection Schedule. The sensor can report days as a number (`0` = today), a `daysTo` attribute, `today`/`tomorrow` (also `heute`/`morgen`/`übermorgen`), a date such as `2026-12-24` or `24.12.2026`, or text such as `in 3 days` / `in 3 Tagen`. The day before and on the day, the bin glows and shows its pin. The *Today* card lists the bins due today or tomorrow.
 
 ## Mailbox
 
-Pick the *Post sensor* (for example a contact on the flap). While there is post, the mailbox glows.
+Pick the *Post sensor* (for example a contact on the flap). The mailbox glows for `on`, or for the text states `post`, `mail`, `yes`, `ja`, `true`, `voll`, `full` or `detected` (case-insensitive).
 
 ## Plants
 
-Set *Soil moisture (sensor)* and *Thirsty below (%)*. Below that value the plant glows.
+Set *Soil moisture (sensor)* and *Thirsty below (%)*. A numeric state is read as a percentage; below the threshold the plant glows. A binary sensor also works: `on` means thirsty, `off` means not thirsty.
 
 ## Washer, dryer, dishwasher
 

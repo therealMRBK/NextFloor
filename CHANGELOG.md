@@ -4,6 +4,22 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.6] - 2026-12-16
+
+### Added
+
+- **Temporary 2D distance ruler** (#313): measure a single straight-line distance between two points on the plan. It snaps to corners, walls and the grid, supports Alt for free placement, and disappears when cleared or when leaving the tool. Activating it ends any background-image calibration; the plan itself is not changed.
+
+- **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
+
+### Changed
+
+- **Sensor documentation** (D#363): the manual now lists accepted rain, waste pickup, mailbox and household warning sensor values, including the moisture sensor's on/off behavior.
+
+### Fixed
+
+- **Ctrl + drag in the 2D editor** (D#293): holding Ctrl while left-dragging pans the plan, even when the pointer starts on a movable item. Plain left-drag still moves the item.
+
 ## [0.39.5] - 2026-12-16
 
 ### Added
@@ -18,7 +34,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **Ctrl + drag pans over objects** (D#293): holding Ctrl while dragging with the left mouse button now pans even when the pointer starts on movable furniture. A Ctrl or Shift pan gesture takes priority over dragging the item; plain left-drag while furnishing still moves it.
+- **Ctrl + drag in the 3D view** (D#293): holding Ctrl while dragging with the left mouse button pans the camera, including when it starts over movable furniture; plain left-drag still moves the item in the 2D editor.
 
 - **Editor wall cursor** (thanks @FasteryXD, #347): free walls only show the grab hand and end handles when the current tool lets you move them. Drawing a new wall keeps the normal cursor over existing walls.
 

@@ -296,6 +296,14 @@ vec4 nfPlaster(vec2 p, vec3 tint) {
   vec3 plaster = mix(vec3(0.9, 0.88, 0.84), tint * 1.9, 0.18) * (0.93 + 0.08 * n) * (0.96 + 0.06 * m);
   return vec4(plaster, n * 0.05);
 }
+vec4 nfLogs(vec2 p, vec3 tint) {
+  // stacked logs: one rounded row about every 19 cm, the grooves between them in the bump
+  float row = fract(p.y * 5.3);
+  float bulge = sin(row * 3.14159265);
+  float groove = smoothstep(0.0, 0.10, row) * (1.0 - smoothstep(0.90, 1.0, row));
+  float grain = nfFbm(vec2(p.x * 2.2, floor(p.y * 5.3) * 9.7)) * 0.6 + nfNoise(p * 40.0) * 0.4;
+  return vec4(tint * (0.58 + 0.52 * bulge) * (0.90 + 0.18 * grain), (bulge - 0.55) * 0.30 * groove);
+}
 vec4 nfRoofTiles(vec2 p, vec3 tint) {
   float row = floor(p.y / 0.13);
   float u = p.x + (mod(row, 2.0)) * 0.1;
@@ -442,6 +450,7 @@ vec3 nfReal(vec3 c, int kind) {
       else if (wm == 5) { s = nfTiles(q, vec3(0.92, 0.92, 0.90), 0.3); shiny = 0.22; }
       else if (wm == 6) { float stripe = 0.96 + 0.04 * sin(q.x * 45.0); s = vec4(vec3(0.86, 0.84, 0.80) * stripe * (0.96 + 0.06 * nfFbm(q * 12.0)), 0.02); }
       else if (wm == 7) s = nfBrick(q * 0.65, vec3(0.28, 0.30, 0.33), vec3(0.20, 0.22, 0.25), vec3(0.16, 0.17, 0.19));
+      else if (wm == 8) s = nfLogs(q, vNfTile.y < -0.5 ? nfPaint(vNfTile.y) : tint);
       else if (vNfTile.y < -0.5) {
         // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
         // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
