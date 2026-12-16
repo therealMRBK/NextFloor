@@ -368,6 +368,7 @@
   "mat_carpet": "Moqueta",
   "mat_stone": "Piedra",
   "mat_concrete": "Hormigón",
+ "wmat_logs": "Troncos",
   "card_name": "NextFloor",
   "card_description": "Tu hogar en 3D (neón).",
   "stats": "{calls} llamadas de dibujo · {tris} triángulos",

@@ -368,6 +368,7 @@
   "mat_carpet": "Alcatifa",
   "mat_stone": "Pedra",
   "mat_concrete": "Betão",
+ "wmat_logs": "Toras",
   "card_name": "NextFloor",
   "card_description": "A sua casa em 3D (néon).",
   "stats": "{calls} draw calls · {tris} triângulos",

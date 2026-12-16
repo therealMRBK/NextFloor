@@ -8,6 +8,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Temporary 2D distance ruler** (#313): measure a single straight-line distance between two points on the plan. It snaps to corners, walls and the grid, supports Alt for free placement, and disappears when cleared or when leaving the tool. Activating it ends any background-image calibration; the plan itself is not changed.
 
+- **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
+
 ## [0.39.5] - 2026-12-16
 
 ### Added

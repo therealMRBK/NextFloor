@@ -340,6 +340,7 @@
  "mat_carpet": "Moquette",
  "mat_stone": "Pierre",
  "mat_concrete": "Béton",
+ "wmat_logs": "Rondins",
  "card_name": "NextFloor",
  "card_description": "Votre maison en 3D (néon).",
  "stats": "{calls} appels de rendu · {tris} triangles",

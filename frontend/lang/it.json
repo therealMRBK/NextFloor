@@ -368,6 +368,7 @@
   "mat_carpet": "Moquette",
   "mat_stone": "Pietra",
   "mat_concrete": "Cemento",
+ "wmat_logs": "Tronchi",
   "card_name": "NextFloor",
   "card_description": "La tua casa in 3D (neon).",
   "stats": "{calls} draw call · {tris} triangoli",
