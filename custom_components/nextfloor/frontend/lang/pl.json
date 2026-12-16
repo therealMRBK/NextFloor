@@ -368,6 +368,7 @@
   "mat_carpet": "Wykładzina",
   "mat_stone": "Kamień",
   "mat_concrete": "Beton",
+ "wmat_logs": "Bale",
   "card_name": "NextFloor",
   "card_description": "Twój dom w 3D (neon).",
   "stats": "{calls} wywołań rysowania · {tris} trójkątów",

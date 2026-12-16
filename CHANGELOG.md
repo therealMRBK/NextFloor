@@ -6,6 +6,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
+
+## [0.39.5] - 2026-12-16
+
+### Added
+
 - **Choose an EV's charging source** (thanks @Robsonator, discussion #168): a parking spot can use a specific placed wallbox or metered load for the charging cable and energy flow. The nearest wallbox remains automatic when the field is empty. Older versions do not recognize this new plan field.
 
 - **Tap roof windows to open their shutter controls** (thanks DonCanDo, discussion #190): in 3D, a roof window with a linked shutter is now a tap target, like a wall window.
@@ -14,9 +20,9 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Power flow threshold** (thanks @peterwup, discussion #169). In the editor’s Energy panel, set the wattage that electrical flows must exceed to appear. The default stays at 15 W. Set 0 to show even small positive flows. Meter readings and totals stay unchanged. Before downgrading, restore a plan saved before setting this value. Older versions do not recognize the new field.
 
-- **Logs as a wall material**: log houses get their own wall material *Logs*, stacked rounded log rows with shaded grooves along the wall. It is chosen like the other wall materials, for the outside and inside walls of a floor or for a single room, and takes the wall paint as the colour of the wood.
-
 ### Fixed
+
+- **Ctrl + drag pans over objects** (D#293): holding Ctrl while dragging with the left mouse button now pans even when the pointer starts on movable furniture. A Ctrl or Shift pan gesture takes priority over dragging the item; plain left-drag while furnishing still moves it.
 
 - **Editor wall cursor** (thanks @FasteryXD, #347): free walls only show the grab hand and end handles when the current tool lets you move them. Drawing a new wall keeps the normal cursor over existing walls.
 
@@ -1212,7 +1218,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...main
+[0.39.5]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...v0.39.5
 [0.39.4]: https://github.com/therealMRBK/NextFloor/compare/v0.39.3...v0.39.4
 [0.29.0.3]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.2...v0.29.0.3
 [0.29.0.2]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.1...v0.29.0.2

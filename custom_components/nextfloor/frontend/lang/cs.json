@@ -368,6 +368,7 @@
   "mat_carpet": "Koberec",
   "mat_stone": "Kámen",
   "mat_concrete": "Beton",
+ "wmat_logs": "Kulatina",
   "card_name": "NextFloor",
   "card_description": "Váš dům v 3D (neon).",
   "stats": "{calls} volání kreslení · {tris} trojúhelníků",
