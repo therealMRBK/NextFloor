@@ -67,6 +67,8 @@
   "floors_apart": "Oddelené",
   "floors_stacked": "Naskladané",
   "flows": "Tok energie",
+  "presence_add": "Iná entita (spínač, pomocník, binárny snímač alebo sledovač)",
+  "flow_min_w": "Zobraziť tok energie nad (W)",
   "fps_title": "Zobrazenie výkonu (snímky za sekundu)",
   "glass_walls": "Sklenené steny",
   "heat_none_found": "V oblastiach miestností nie sú vhodné senzory.",
@@ -149,5 +151,8 @@
   "walls_solid": "Plné",
   "wifi_aps": "{n} prístupových bodov · {clients} zariadení",
   "wifi_clients": "{n} zariadení",
-  "wifi_network": "Sieť: {online} online · {offline} offline"
+  "wifi_network": "Sieť: {online} online · {offline} offline",
+  "live_car_power_source": "Zdroj nabíjania",
+  "live_car_source_nearest": "Najbližšia nabíjačka (automaticky)",
+  "live_car_power_source_hint": "Prázdne: použije sa najbližšia nabíjačka ako doteraz. Vyberte umiestnenú nabíjačku alebo meraný spotrebič; jeho poloha a výkon sa použijú v zobrazení nabíjania."
 }

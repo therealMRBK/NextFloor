@@ -2,11 +2,13 @@
 // car's own integration.
 
 import { html, nothing, type TemplateResult } from "lit";
+import { entityName, furnitureEntities } from "../../../devices.ts";
+import { powerSensorFor } from "../../../energy.ts";
 import { formatNumber } from "../../../i18n.ts";
 import { pointInPolygon, type Furniture } from "../../../model.ts";
 import { packItemLabel, packLabel } from "../../../furniture-names.ts";
 import { packItem, packType, type FurniturePack } from "../../../packs.ts";
-import { entityOptions } from "../entities.ts";
+import { entityOptions, isPowerSensor, type EntityOption } from "../entities.ts";
 import { entityField, hint, numberField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import type { FurnitureLinkActions } from "./furniture-links.ts";
@@ -59,6 +61,50 @@ function typeRows(host: EditorHost, spot: Furniture, vehicles: readonly Vehicle[
   </div>`;
 }
 
+/** Metered loads that have a position in the plan and can be selected as this car's charging source. */
+function chargingSourceOptions(host: EditorHost, spot: Furniture, car: NonNullable<Furniture["car"]>): EntityOption[] {
+  const hass = host.hass;
+  if (!hass) return [];
+  const ids = new Set<string>();
+  const energySensors = new Set([host.doc.energy.grid, host.doc.energy.solar, host.doc.energy.battery].filter((id): id is string => !!id));
+  const vehicleDevice = [car.device, car.tracker, spot.entity].map((id) => id ? hass.entities?.[id]?.device_id : null).find(Boolean);
+  const links = furnitureEntities(hass, host.doc.floors);
+  for (const floor of host.doc.floors) {
+    for (const item of floor.furniture) {
+      if (item.type === "parking" || ["meter", "inverter", "home_battery"].includes(item.type)) continue;
+      const sensor = links.get(item.id)?.power;
+      if (sensor && !energySensors.has(sensor)) ids.add(sensor);
+    }
+    for (const placed of floor.placements) {
+      const sensor = powerSensorFor(hass, placed.entity_id);
+      if (sensor && !energySensors.has(sensor)) ids.add(sensor);
+    }
+  }
+  const options = entityOptions(hass, (id) => ids.has(id) && isPowerSensor(hass, id) && (!vehicleDevice || hass.entities?.[id]?.device_id !== vehicleDevice));
+  if (car.power_source && !options.some((option) => option.id === car.power_source)) options.unshift({ id: car.power_source, label: entityName(hass, car.power_source) });
+  return options;
+}
+
+function chargingSourceField(host: EditorHost, spot: Furniture, car: NonNullable<Furniture["car"]>, actions: FurnitureLinkActions): TemplateResult {
+  const options = chargingSourceOptions(host, spot, car);
+  return html`<label class="nf-field nf-wide">${host.t("live_car_power_source")}
+    <nf-entity-picker
+      .options=${options}
+      .fixed=${[{ id: "__auto", label: host.t("live_car_source_nearest") }]}
+      .value=${car.power_source ?? "__auto"}
+      .placeholder=${host.t("entity_search")}
+      ?disabled=${!host.admin}
+      @change=${(e: CustomEvent<{ value: string }>) => {
+        e.stopPropagation();
+        const next = { ...car };
+        if (e.detail.value === "__auto") delete next.power_source;
+        else next.power_source = e.detail.value;
+        actions.update({ car: next });
+      }}
+    ></nf-entity-picker>
+  </label>`;
+}
+
 /** The form of a parking spot. `packs` are the furniture packs, whose vehicles can stand there. */
 export function parkingForm(host: EditorHost, spot: Furniture, packs: readonly FurniturePack[], actions: FurnitureLinkActions): TemplateResult {
   const t = host.t;
@@ -85,6 +131,8 @@ export function parkingForm(host: EditorHost, spot: Furniture, packs: readonly F
     ${host.hass
       ? html`${entityField(host, t("live_car_device"), car.device ?? null, null, entityOptions(host.hass, (id) => CAR_DEVICE.test(id)), (v) => actions.update({ car: { ...car, device: v } }))}
         ${hint(t("live_car_device_hint"), "nf-wide")}
+        ${chargingSourceField(host, spot, car, actions)}
+        ${hint(t("live_car_power_source_hint"), "nf-wide")}
         ${entityField(host, t("live_car_departure_entity"), car.departure ?? null, undefined, entityOptions(host.hass, (id) => /^(sensor|input_datetime|time|datetime)\./.test(id)), (v) => actions.update({ car: { ...car, departure: v === "none" ? null : v } }))}`
       : nothing}`;
 }

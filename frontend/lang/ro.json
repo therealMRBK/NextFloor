@@ -67,6 +67,8 @@
   "floors_apart": "Separate",
   "floors_stacked": "Suprapuse",
   "flows": "Flux de energie",
+  "presence_add": "Altă entitate (comutator, ajutor, senzor binar sau dispozitiv de urmărire)",
+  "flow_min_w": "Arată fluxul de energie peste (W)",
   "fps_title": "Afișare performanță (cadre pe secundă)",
   "glass_walls": "Pereți de sticlă",
   "heat_none_found": "Nu există senzori potriviți în zonele camerelor.",
@@ -149,5 +151,8 @@
   "walls_solid": "Pline",
   "wifi_aps": "{n} puncte de acces · {clients} dispozitive",
   "wifi_clients": "{n} dispozitive",
-  "wifi_network": "Rețea: {online} online · {offline} offline"
+  "wifi_network": "Rețea: {online} online · {offline} offline",
+  "live_car_power_source": "Sursă de încărcare",
+  "live_car_source_nearest": "Stația cea mai apropiată (automat)",
+  "live_car_power_source_hint": "Gol: folosește stația cea mai apropiată ca înainte. Alege o stație sau un consumator măsurat amplasat în plan; poziția și puterea sa sunt folosite în afișarea încărcării."
 }

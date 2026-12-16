@@ -114,6 +114,12 @@ test("two strings on two inverters each reach their own inverter, without the ad
   assert.deepEqual(arcs, ["inverter:wr1", "inverter:wr2"], "each inverter has its own line to the house");
   assert.deepEqual([pic.arcs.find((a) => a.key === "solar:f1")?.to.x, pic.arcs.find((a) => a.key === "solar:f2")?.to.x], [5, 4], "each field ends at its string's inverter");
   assert.ok(energyConnections(b).some((c) => c.key === "inverter:wr1") && energyConnections(b).some((c) => c.key === "inverter:wr2"));
+  b.energy.flow_min_w = 500;
+  const limited = energyPicture(h, b);
+  assert.deepEqual(limited.arcs.filter((a) => a.key.startsWith("inverter:")).map((a) => [a.key, a.power]), [["inverter:wr1", 600]]);
+  b.energy.flow_min_w = 25;
+  const low = hassOf([sensor("sensor.f1", "20"), sensor("sensor.f2", "10"), sensor("sensor.wr1", "20"), sensor("sensor.wr2", "10")]);
+  assert.equal(energyPicture(low, b).arcs.some((a) => a.key.startsWith("inverter:")), false);
 });
 
 test("with only one of two strings producing, the line still keeps the key the editor draws routes for (#127)", () => {
@@ -129,4 +135,19 @@ test("with only one of two strings producing, the line still keeps the key the e
   const h = hassOf([sensor("sensor.main", "-600"), sensor("sensor.f1", "600"), sensor("sensor.f2", "0"), sensor("sensor.wr1", "600"), sensor("sensor.wr2", "0")]);
   const keys = energyPicture(h, b).arcs.map((a) => a.key);
   assert.ok(keys.includes("inverter:wr1") && !keys.includes("inverter"));
+});
+
+test("the flow threshold filters arcs strictly above the limit without changing balances (#169)", () => {
+  const b = flats(true);
+  const h = hassOf([sensor("sensor.main", "-15"), sensor("sensor.og", "10"), sensor("sensor.use_g", "5")]);
+  const before = energyPicture(h, b);
+  assert.equal(before.arcs.length, 0);
+  b.energy.flow_min_w = 5;
+  const filtered = energyPicture(h, b);
+  assert.deepEqual(filtered.arcs.map((a) => a.power).sort((a, b) => a - b), [10, 15]);
+  assert.deepEqual(filtered.summary, before.summary);
+  b.energy.flow_min_w = 0;
+  assert.ok(energyPicture(h, b).arcs.some((a) => a.power === 5));
+  b.energy.flow_min_w = 1000;
+  assert.equal(energyPicture(hass, b).arcs.length, 1);
 });

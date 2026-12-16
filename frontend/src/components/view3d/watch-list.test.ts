@@ -31,6 +31,12 @@ test("an entity set to 'none' on a roof window is not watched, and nothing appea
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test("roof window motor state is watched so the sash redraws when it moves (#190)", () => {
+  const b = building();
+  b.settings.roof.windows![0].window = "cover.motor";
+  assert.ok(watchedEntities(inputs({ building: b })).includes("cover.motor"));
+});
+
 test("the sensors of the rooms' areas are only watched when the heat map or room labels need them", () => {
   assert.equal(watchedEntities(inputs()).includes("sensor.room_temp"), false);
   assert.equal(watchedEntities(inputs({ needsRoomSensors: true })).includes("sensor.room_temp"), true);

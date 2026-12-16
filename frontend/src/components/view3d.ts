@@ -20,7 +20,7 @@ import type { PlacementInfo } from "../plugins/api.ts";
 import { onPluginsChanged, pluginTap } from "../plugins/registry.ts";
 import { alertColor, alertSources, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert, type AlertSources } from "../alerts.ts";
 import { iconPath, iconSvg, mdiIcon } from "../icons.ts";
-import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, carConsumers, nearestWallbox, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
+import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, carConsumers, staleChargingSourceConsumerIds, chargingSource, CABLE_REACH, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
 import { mapCredit, mapShown } from "../map-geo.ts";
 import { type CustomButton, type EntityRef } from "../model.ts";
 
@@ -1184,25 +1184,43 @@ export class NfView3d extends LitElement {
     }
     // NextFloor: power flowing between the devices, sparkling modules, the house balance card
     // the advanced energy mode also needs the automatically found sensors of the sub-meters
-    const livePic = energyPicture(hass, b, counted, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined);
     const liveCars = this.liveCars(hass, seen);
     const carOwn = carConsumers(b, counted);
+    const locatedSources = new Set<string>();
+    for (const floor of b.floors) {
+      for (const item of floor.furniture) {
+        const source = this.furnitureLinks?.get(item.id)?.power;
+        if (source) locatedSources.add(source);
+      }
+      for (const item of floor.placements) {
+        const source = powerSensorFor(hass, item.entity_id);
+        if (source) locatedSources.add(source);
+      }
+    }
+    const staleSourceCarConsumers = staleChargingSourceConsumerIds(b, carOwn, locatedSources);
+    const livePic = energyPicture(hass, b, counted, b.energy.advanced ? (f) => this.furnitureLinks?.get(f.id)?.power ?? null : undefined, staleSourceCarConsumers);
     // a charging car draws its power from the nearest wallbox (or the house) into the car
     for (const c of liveCars) {
       if (!c.car.home || (!c.car.charging && !c.car.plugged)) continue;
-      const box = nearestWallbox(b, c.at);
-      const near = box ? { floorId: box.floorId, x: box.x, z: box.z, y: 1 } : undefined;
-      // a wallbox close to the car: its charging cable hangs down to the car, plugged in or charging
-      const cable = !!box?.cable;
+      const source = c.powerSource ? c.sourceAt ?? null : chargingSource(b, c.at, null, counted);
+      // An explicitly selected source that is no longer placed must not look like a connection to the house meter.
+      if (c.powerSource && !source) continue;
+      const near = source ? { floorId: source.floorId, x: source.x, z: source.z, y: 1 } : undefined;
+      // the selected meter (or the nearest wallbox by default) feeds the car; draw a cable only when it reaches the spot
+      const cable = !!source?.cable;
       const from = near ?? houseHub(b);
       if (!from || (!c.car.charging && !cable)) continue;
       // without a cable the car's own house arc already draws its flow: no second one on top (#316)
       if (!cable && carOwn.has(c.spot)) continue;
+      // Keep the physical cable even when the configured threshold hides the charging particles.
+      const watts = c.car.charging ? (c.car.chargingW ?? 7000) : 0;
+      const hidden = b.energy.flow_min_w != null && watts <= b.energy.flow_min_w;
+      if (hidden && !cable) continue;
       livePic.arcs.push({
         key: `car:${c.spot}`,
         from,
         to: { ...c.at, y: 0.8 },
-        power: c.car.charging ? (c.car.chargingW ?? 7000) : 0,
+        power: hidden ? 0 : watts,
         color: [80, 175, 255],
         ...(cable ? { via: [{ ...from, y: 0.35 }, { floorId: c.at.floorId, x: (from.x + c.at.x) / 2, z: (from.z + c.at.z) / 2, y: 0.08 }, { ...c.at, y: 0.5 }], cable: true } : {}),
       });
@@ -1443,6 +1461,8 @@ export class NfView3d extends LitElement {
     const consumers: Consumer[] = [];
     const screens = new Map<string, ScreenState>();
     const targets = new Map<string, string>();
+    // Roof windows already animate their blind state; make the roof surface tappable too (#190).
+    for (const window of b.settings.roof.windows ?? []) if (window.cover && window.cover !== "none") targets.set(`roof-window:${window.id}`, window.cover);
     const tempLists = new Map<string, { id: string; label: string }[]>();
     this.tempLists = tempLists;
     const subMeters = subMeterIds(b);
@@ -2814,8 +2834,8 @@ export class NfView3d extends LitElement {
     return out;
   }
 
-  private liveCars(hass: HomeAssistant, b: Building): { spot: string; name: string; at: { floorId: string; x: number; z: number; y: number }; car: CarInfo }[] {
-    const out: { spot: string; name: string; at: { floorId: string; x: number; z: number; y: number }; car: CarInfo }[] = [];
+  private liveCars(hass: HomeAssistant, b: Building): { spot: string; name: string; powerSource?: string | null; sourceAt?: { floorId: string; x: number; z: number; cable: boolean }; at: { floorId: string; x: number; z: number; y: number }; car: CarInfo }[] {
+    const out: { spot: string; name: string; powerSource?: string | null; sourceAt?: { floorId: string; x: number; z: number; cable: boolean }; at: { floorId: string; x: number; z: number; y: number }; car: CarInfo }[] = [];
     for (const floor of b.floors) {
       for (const f of floor.furniture) {
         if (f.type !== "parking") continue;
@@ -2824,7 +2844,23 @@ export class NfView3d extends LitElement {
         const vehicle = parkedVehicle(hass, f);
         const veh = vehicle ? vehicleFurniture(f, vehicle) : null;
         const name = f.name || (vehicle ? furnitureName(hass, vehicle) : furnitureName(hass, f.type));
-        out.push({ spot: f.id, name, at: { floorId: floor.id, x: f.x, z: f.z, y: mountBase(floor, f) + (veh?.h ?? 0.2) + 0.6 }, car });
+        const powerSource = f.car?.power_source;
+        let sourceAt: { floorId: string; x: number; z: number; cable: boolean } | undefined;
+        if (powerSource) {
+          for (const sourceFloor of b.floors) {
+            const furnitureSource = sourceFloor.furniture.find((item) => this.furnitureLinks?.get(item.id)?.power === powerSource);
+            if (furnitureSource) {
+              sourceAt = { floorId: sourceFloor.id, x: furnitureSource.x, z: furnitureSource.z, cable: sourceFloor.id === floor.id && Math.hypot(furnitureSource.x - f.x, furnitureSource.z - f.z) < CABLE_REACH };
+              break;
+            }
+            const placedSource = sourceFloor.placements.find((item) => powerSensorFor(hass, item.entity_id) === powerSource);
+            if (placedSource) {
+              sourceAt = { floorId: sourceFloor.id, x: placedSource.x, z: placedSource.z, cable: sourceFloor.id === floor.id && Math.hypot(placedSource.x - f.x, placedSource.z - f.z) < CABLE_REACH };
+              break;
+            }
+          }
+        }
+        out.push({ spot: f.id, name, powerSource, sourceAt, at: { floorId: floor.id, x: f.x, z: f.z, y: mountBase(floor, f) + (veh?.h ?? 0.2) + 0.6 }, car });
       }
     }
     return out;

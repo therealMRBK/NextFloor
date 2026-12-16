@@ -186,6 +186,13 @@ test("a roof window motor sets the sash by its position, or open and closed by i
   assert.equal(states.get("c")!.cover, 0);
 });
 
+test("a roof blind and a separate sash motor both update the live roof state (#190)", () => {
+  const windows = [{ id: "a", face: "main:a", u: 0, v: 0, cover: "cover.shutter", window: "cover.motor" }];
+  const hass = hassOf([entity("cover.shutter", "closed", { current_position: 20 }), entity("cover.motor", "open", { current_position: 65 })]);
+  const state = roofWindowStates(hass, house([], [], windows)).get("a")!;
+  assert.deepEqual([state.cover, state.open], [0.8, 0.65]);
+});
+
 test("the sun is read only when it reports both angles", () => {
   assert.deepEqual(readSun(hassOf([entity("sun.sun", "above_horizon", { elevation: 30, azimuth: 200 })])), { elevation: 30, azimuth: 200 });
   assert.equal(readSun(hassOf([entity("sun.sun", "above_horizon", { elevation: 30 })])), null);

@@ -67,6 +67,8 @@
   "floors_apart": "Fra hverandre",
   "floors_stacked": "Stablet",
   "flows": "Strømflyt",
+  "presence_add": "Annen entitet (bryter, hjelper, binær sensor eller sporer)",
+  "flow_min_w": "Vis effektflyt over (W)",
   "fps_title": "Ytelsesvisning (bilder per sekund)",
   "glass_walls": "Glassvegger",
   "heat_none_found": "Ingen passende sensorer i rommenes områder.",
@@ -149,5 +151,8 @@
   "walls_solid": "Massive",
   "wifi_aps": "{n} tilgangspunkter · {clients} enheter",
   "wifi_clients": "{n} enheter",
-  "wifi_network": "Nettverk: {online} online · {offline} offline"
+  "wifi_network": "Nettverk: {online} online · {offline} offline",
+  "live_car_power_source": "Ladekilde",
+  "live_car_source_nearest": "Nærmeste ladeboks (automatisk)",
+  "live_car_power_source_hint": "Tom: bruk nærmeste ladeboks som før. Velg en plassert ladeboks eller målt forbruker; plassering og effekt brukes i ladevisningen."
 }

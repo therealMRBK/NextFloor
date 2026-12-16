@@ -12,7 +12,7 @@
  * "The house" is where the cables meet: the meter cabinet, else the inverter, else the middle of the ground floor.
  */
 import { deviceMeter, deviceSensors, energySummary, findConsumers, oneBattery, readPower, subMeterIds, type Consumer, type EnergySummary } from "../energy.ts";
-import type { Building, EnergyRoute, Floor, Furniture, SolarField } from "../model.ts";
+import { DEFAULT_FLOW_MIN_W, type Building, type EnergyRoute, type Floor, type Furniture, type SolarField } from "../model.ts";
 import { fieldFace, fieldModules, roofFaces, topFloor, wallFaces, GROUND, groundFloor } from "../solar.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { EnergyArc, PlanPoint, SparkField } from "../viewer/live-energy.ts";
@@ -26,9 +26,6 @@ export const ENERGY_COLORS: Record<"solar" | "battery" | "import" | "export" | "
   house: [150, 170, 255],
   wallbox: [80, 175, 255],
 };
-
-/** Below this a flow is not drawn (standby noise). */
-const MIN_W = 15;
 
 type Spot = PlanPoint & { id: string };
 
@@ -101,7 +98,8 @@ export interface EnergyPicture {
 }
 
 /** `powerOf` says which power sensor a placed device uses (as in deviceSensors); by default its own field. */
-export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consumer[] = findConsumers(hass, b), powerOf?: (f: Furniture) => string | null): EnergyPicture {
+export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consumer[] = findConsumers(hass, b), powerOf?: (f: Furniture) => string | null, suppressConsumerArcs: ReadonlySet<string> = new Set()): EnergyPicture {
+  const minW = b.energy.flow_min_w ?? DEFAULT_FLOW_MIN_W;
   const devices = powerOf ? deviceSensors(b, powerOf) : deviceSensors(b);
   const summary = energySummary(hass, b, consumers, devices);
   const arcs: EnergyArc[] = [];
@@ -127,32 +125,33 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
     if (!modules.length) continue;
     const p = production.get(f.id) ?? 0;
     const peak = modulesOf(f) * (f.wp ?? 400);
-    const level = p > MIN_W ? Math.pow(Math.min(1, p / peak), 0.6) : 0;
+    const level = p > minW ? Math.pow(Math.min(1, p / peak), 0.6) : 0;
     const floorId = fieldFloor(b, f);
     const roof = f.face !== GROUND && !f.face.startsWith("wall:");
     sparks.push({ floorId, quads: modules.map((m) => m.corners), level, ...(roof ? { roof } : {}) });
-    if (p <= MIN_W) continue;
+    const own = inverters.get(strings.get(f.string ?? "") ?? "");
+    // Hidden fields still contribute to inverter shares. Preserve legacy weighting for unchanged plans.
+    if (own && p > (b.energy.flow_min_w == null ? DEFAULT_FLOW_MIN_W : 0)) byInverter.set(own.id, (byInverter.get(own.id) ?? 0) + p);
+    if (p <= minW) continue;
     // the arc starts at the middle of the field (building heights: taken off the floor it rides on)
     let x = 0, y = 0, z = 0;
     for (const m of modules) for (const c of m.corners) (x += c[0]), (y += c[1]), (z += c[2]);
     const n = modules.length * 4;
     const base = b.floors.find((fl) => fl.id === floorId)?.elevation ?? 0;
     // a field goes to the inverter of its string (also without the advanced energy mode; #127), the others to the first one
-    const own = inverters.get(strings.get(f.string ?? "") ?? "");
-    if (own) byInverter.set(own.id, (byInverter.get(own.id) ?? 0) + p);
     arcs.push({ key: `solar:${f.id}`, from: { floorId, x: x / n, y: y / n - base + 0.1, z: z / n, ...(roof ? { roof } : {}) }, to: own ?? inverter, power: p, color: ENERGY_COLORS.solar });
   }
 
   // the battery (without those behind a sub-meter)
   const battery = spotsOf(b, "home_battery").find((s) => !behind.has(s.id));
   const houseBattery = summary.battery === null ? null : summary.battery - (summary.subMeters ?? []).reduce((sum, m) => sum + m.battery, 0);
-  if (battery && houseBattery !== null && Math.abs(houseBattery) > MIN_W) {
+  if (battery && houseBattery !== null && Math.abs(houseBattery) > minW) {
     const discharging = houseBattery > 0;
     arcs.push({ key: "battery", from: discharging ? battery : hub, to: discharging ? hub : battery, power: Math.abs(houseBattery), color: ENERGY_COLORS.battery });
   }
   // the inverter feeds the house (when it is not the hub itself)
   const houseSolar = (summary.solar ?? 0) - (summary.subMeters ?? []).reduce((sum, m) => sum + m.solar, 0);
-  if (houseSolar > MIN_W) {
+  if (houseSolar > minW) {
     // each inverter feeds the house with its share of what its strings make (all of it, with one inverter). Whether there are
     // several is decided by the plan, not by the watts of the moment, so a line does not jump between two drawings (#127)
     const named = stringInverterSpots(b, behind);
@@ -160,14 +159,14 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
       const weights = named.map((spot) => byInverter.get(spot.id) ?? 0);
       const shared = weights.reduce((sum, w) => sum + w, 0);
       named.forEach((spot, i) => {
-        const power = shared > MIN_W ? (houseSolar * weights[i]) / shared : houseSolar / named.length;
-        if (spot !== hub && power > MIN_W) arcs.push({ key: `inverter:${spot.id}`, from: spot, to: hub, power, color: ENERGY_COLORS.solar });
+        const power = shared > 0 ? (houseSolar * weights[i]) / shared : houseSolar / named.length;
+        if (spot !== hub && power > minW) arcs.push({ key: `inverter:${spot.id}`, from: spot, to: hub, power, color: ENERGY_COLORS.solar });
       });
     } else if (inverter !== hub) arcs.push({ key: "inverter", from: inverter, to: hub, power: houseSolar, color: ENERGY_COLORS.solar });
   }
   // the grid
   const grid = gridSpot(b, hub);
-  if (grid && summary.grid !== null && Math.abs(summary.grid) > MIN_W) {
+  if (grid && summary.grid !== null && Math.abs(summary.grid) > minW) {
     const importing = summary.grid > 0;
     arcs.push({ key: "grid", from: importing ? grid : hub, to: importing ? hub : grid, power: Math.abs(summary.grid), color: importing ? ENERGY_COLORS.import : ENERGY_COLORS.export });
   }
@@ -184,11 +183,11 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
       const sensor = sensorOf(f);
       if (f.type === "inverter") {
         const w = Math.max(0, (sensor ? readPower(hass.states[sensor], !!b.energy.solar_invert) : null) ?? 0);
-        if (w > MIN_W) arcs.push({ key: `inverter:${f.id}`, from: spot, to: at, power: w, color: ENERGY_COLORS.solar });
+        if (w > minW) arcs.push({ key: `inverter:${f.id}`, from: spot, to: at, power: w, color: ENERGY_COLORS.solar });
       } else if (f.type === "home_battery") {
         const charge = f.charge && f.charge !== "none" ? f.charge : null;
         const w = oneBattery(hass, { power: sensor, charge }, b.energy.battery_invert) ?? 0;
-        if (Math.abs(w) > MIN_W) arcs.push({ key: `battery:${f.id}`, from: w > 0 ? spot : at, to: w > 0 ? at : spot, power: Math.abs(w), color: ENERGY_COLORS.battery });
+        if (Math.abs(w) > minW) arcs.push({ key: `battery:${f.id}`, from: w > 0 ? spot : at, to: w > 0 ? at : spot, power: Math.abs(w), color: ENERGY_COLORS.battery });
       }
     }
   }
@@ -200,13 +199,14 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
     if (m.power) subSensors.add(m.power);
     for (const floorId of m.floors) if (at && !feeders.has(floorId)) feeders.set(floorId, at);
     const w = summary.subMeters?.find((s) => s.id === m.id)?.power ?? null;
-    if (!at || !parent || w === null || Math.abs(w) <= MIN_W) continue;
+    if (!at || !parent || w === null || Math.abs(w) <= minW) continue;
     arcs.push({ key: `meter:${m.id}`, from: w > 0 ? parent : at, to: w > 0 ? at : parent, power: Math.abs(w), color: w > 0 ? ENERGY_COLORS.house : ENERGY_COLORS.solar });
   }
   // the house feeds its consumers
   const wallboxes = new Set(spotsOf(b, "wallbox").map((w) => `${w.floorId}:${w.x.toFixed(1)}:${w.z.toFixed(1)}`));
   for (const c of consumers) {
-    if (c.power <= MIN_W || subSensors.has(c.powerEntity)) continue;
+    if (suppressConsumerArcs.has(c.id)) continue;
+    if (c.power <= minW || subSensors.has(c.powerEntity)) continue;
     const wallbox = c.wallbox || wallboxes.has(`${c.floorId}:${c.x.toFixed(1)}:${c.z.toFixed(1)}`);
     arcs.push({ key: `use:${c.id}`, from: feeders.get(c.floorId) ?? hub, to: { floorId: c.floorId, x: c.x, z: c.z, y: 0.9 }, power: c.power, color: wallbox ? ENERGY_COLORS.wallbox : ENERGY_COLORS.house });
   }

@@ -1116,6 +1116,8 @@ export interface CarLinks {
   range?: EntityRef;
   /** Charging power (W/kW), a charging binary sensor, or the charge switch. */
   charging?: EntityRef;
+  /** Power sensor of the wallbox or metered outlet that feeds this car; null uses the nearest wallbox. */
+  power_source?: EntityRef;
   plugged?: EntityRef;
   lock?: EntityRef;
   climate?: EntityRef;
@@ -1178,8 +1180,12 @@ export const cutsOut = (a: OutdoorArea): boolean => a.cut ?? a.type === "pool";
 /** A fence drawn as one line like a free wall (#268): a fence of two points, always open (no edge back to the start). */
 export const isFenceLine = (a: Pick<OutdoorArea, "type" | "points">): boolean => a.type === "fence" && a.points.length === 2;
 
+export const DEFAULT_FLOW_MIN_W = 15;
+
 /** Energy flow: meter position and power sensors (W). Grid positive = import, battery positive = discharging. */
 export interface EnergySettings {
+  /** Draw electrical flows strictly above this power, in watts. */
+  flow_min_w?: number;
   meter: { floor_id: string; x: number; z: number } | null;
   grid: string | null;
   grid_invert: boolean;

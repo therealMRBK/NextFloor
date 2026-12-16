@@ -67,6 +67,8 @@
   "floors_apart": "Szétválasztva",
   "floors_stacked": "Egymáson",
   "flows": "Energiaáramlás",
+  "presence_add": "Másik entitás (kapcsoló, segéd, bináris érzékelő vagy nyomkövető)",
+  "flow_min_w": "Energiaáramlás megjelenítése e felett (W)",
   "fps_title": "Teljesítménykijelzés (képkocka/mp)",
   "glass_walls": "Üvegfalak",
   "heat_none_found": "Nincs megfelelő érzékelő a szobák területein.",
@@ -149,5 +151,8 @@
   "walls_solid": "Tömör",
   "wifi_aps": "{n} hozzáférési pont · {clients} eszköz",
   "wifi_clients": "{n} eszköz",
-  "wifi_network": "Hálózat: {online} online · {offline} offline"
+  "wifi_network": "Hálózat: {online} online · {offline} offline",
+  "live_car_power_source": "Töltési forrás",
+  "live_car_source_nearest": "Legközelebbi töltő (automatikus)",
+  "live_car_power_source_hint": "Üresen a legközelebbi töltőt használja, mint eddig. Válasszon a tervben elhelyezett töltőt vagy mért fogyasztót; annak helye és teljesítménye jelenik meg a töltési nézetben."
 }

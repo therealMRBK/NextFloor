@@ -1317,7 +1317,8 @@
        "range": "sensor.van_reichweite",
        "charging": "sensor.van_ladeleistung",
        "lock": "lock.van",
-       "climate": "switch.van_klima"
+       "climate": "switch.van_klima",
+       "power_source": "sensor.wallbox_power"
       },
       "vehicle": "pack:nextfloor.fahrzeuge:van",
       "scale": 0.95,
@@ -2399,6 +2400,7 @@
    "consumption": null,
    "tariff": "sensor.strompreis",
    "solar_invert": true,
+   "flow_min_w": 2.5,
    "pipes": [
     {
      "id": "riser",

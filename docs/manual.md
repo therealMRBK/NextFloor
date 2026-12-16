@@ -80,7 +80,7 @@ In a room's form the **Devices** section lists the Home Assistant devices of tha
 - **Robot mower:** a mower or dock from *Garden 2* linked to a `lawn_mower` mows lanes over its lawn while it mows.
 - **Pets:** a pet's *Room sensor* (Bermuda, ESPresense) lets it roam the room it is in.
 - Entity fields are searchable: type part of a name and pick. NextFloor never switches anything by assigning it.
-- **Parking spot** (library section *Parking*): *Vehicle* picks the model, *Sensor "car present"* decides when it shows, any entity of the car lets NextFloor find charge, range, plug, lock and climate on the car's device.
+- **Parking spot** (library section *Parking*): *Vehicle* picks the model, *Sensor "car present"* decides when it shows, any entity of the car lets NextFloor find charge, range, plug, lock and climate on the car's device. *Charging source* can select a placed wallbox or metered load for the charging cable and energy flow; when empty, the nearest wallbox is used as before. Older NextFloor versions do not recognize this field.
 - **Favourites and own buttons** (Settings area, *Favourites*): scenes, scripts, automations, switches and buttons for the central menu; own buttons open a dashboard path, entity details, a service call or a browser_mod popup. *Station or playlist* adds speaker presets. A preset can be kept to some speakers. **Own warnings** turn any entity into a line in the warning bar (state, several with commas, or `<20` / `>80`), with a text, a room and a colour. **Calendars for "Today"** fill the *Today* card.
 
 ## Outside, roof and energy
