@@ -368,6 +368,7 @@
   "mat_carpet": "Vaste vloerbedekking",
   "mat_stone": "Steen",
   "mat_concrete": "Beton",
+ "wmat_logs": "Boomstammen",
   "card_name": "NextFloor",
   "card_description": "Je huis in 3D (neon).",
   "stats": "{calls} draw calls · {tris} driehoeken",
