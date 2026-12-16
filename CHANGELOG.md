@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.6] - 2026-12-16
+
 ### Added
 
 - **Temporary 2D distance ruler** (#313): measure a single straight-line distance between two points on the plan. It snaps to corners, walls and the grid, supports Alt for free placement, and disappears when cleared or when leaving the tool. Activating it ends any background-image calibration; the plan itself is not changed.
