@@ -11,6 +11,7 @@ A free 3D floor plan for Home Assistant. No cloud, no account. Made for wall tab
 <a href="https://therealmrbk.github.io/NextFloor/docs/en/"><img src="https://img.shields.io/badge/%F0%9F%93%9A-Documentation-1f6feb?style=for-the-badge" alt="Documentation"></a>
 <a href="https://therealmrbk.github.io/NextFloor/"><img src="https://img.shields.io/badge/%E2%96%B6-Online%20demo-00b4d8?style=for-the-badge" alt="Online demo"></a>
 <a href="https://therealmrbk.github.io/NextFloor/preview/index.html?showcase&lang=en"><img src="https://img.shields.io/badge/%E2%96%A6-All%20models-8a63d2?style=for-the-badge" alt="All models"></a>
+<a href="https://ko-fi.com/therealmrbk"><img src="https://img.shields.io/badge/%E2%98%95-Support%20on%20Ko--fi-ff5e5b?style=for-the-badge" alt="Support NextFloor on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -178,6 +179,8 @@ NextFloor is free, and it stays free: not "free to try", not "free with a paid P
 - **The promise is in the licence.** NextFloor is MIT licensed: anyone may read, change and share it. Nobody can take it away from you, not even me.
 
 I believe in open source: software that anyone may read, change and share, and that every home can use without paying a cent. That conviction is the reason NextFloor exists.
+
+If NextFloor makes your home nicer and you want to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/therealmrbk). It is entirely optional and unlocks nothing.
 
 ## 🔒 Privacy
 
