@@ -134,7 +134,8 @@
        "valve.floor_c"
       ],
       "floor_color": "#3b2a1e",
-      "floor_gloss": "matte"
+      "floor_gloss": "matte",
+      "floor_direction": 45
      },
      {
       "id": "kueche",

@@ -38,6 +38,8 @@ export interface Room {
   floor_color?: string | null;
   /** Gloss of the floor in the realistic look: "matte" has no highlight, "glossy" a strong one (null = the material's own, #298). */
   floor_gloss?: "matte" | "glossy" | null;
+  /** Rotation of a directional floor pattern in degrees; null or absent keeps the material’s previous look. */
+  floor_direction?: number | null;
   /** Paint of the room's walls on its inside in the solid wall view ("#rrggbb"; null = the building's inside colour). */
   wall_paint?: string | null;
   /** Material of the room's inside walls (null = the building's inside material / plaster). */
@@ -1285,6 +1287,8 @@ export const DEFAULT_ENERGY: EnergySettings = {
 };
 
 export const FLOOR_MATERIALS = ["wood", "oak", "herringbone", "parquet", "tiles", "marble", "terrazzo", "carpet", "stone", "concrete", "vinyl", "laminate", "cork_vinyl", "linoleum", "brick", "decking"] as const;
+
+export const DIRECTIONAL_FLOOR_MATERIALS = new Set(["wood", "oak", "herringbone", "parquet", "tiles", "vinyl", "laminate", "decking"]);
 
 export const WALL_MATERIALS = ["plaster", "brick", "concrete", "wood_cladding", "stone", "tile", "wallpaper", "slate", "logs"] as const;
 

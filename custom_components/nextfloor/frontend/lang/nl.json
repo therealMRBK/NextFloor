@@ -37,6 +37,8 @@
   "floor_gloss_default": "Zoals het materiaal",
   "floor_gloss_matte": "Mat",
   "floor_gloss_glossy": "Glanzend",
+  "floor_direction_custom": "Eigen legrichting",
+  "floor_direction_angle": "Legrichting (°)",
   "door_color": "Kleur binnendeuren (realistische weergave)",
   "roof_color": "Kleur van het dak (realistische weergave)",
   "shutter_box": "Rolluikkast",

@@ -30,6 +30,9 @@ export const FLOOR_LOOK: Record<string, { color: number; tile: [number, number] 
   parquet: { color: 0x12192b, tile: [3, 3] },
 };
 
+/** Added to floor tile.y for a custom laying direction: three gloss codes occupy the preceding 12 atlas rows. */
+export const FLOOR_DIRECTION_FLAG = 12;
+
 /** Wall material index (encoded in tile.x on wall faces): 0 plaster .. 8 logs. */
 export const WALL_MATERIAL_INDEX: Record<string, number> = {
   plaster: 0,

@@ -1,6 +1,7 @@
 // The moving and state-dependent parts of doors and windows: fixed frames, sashes with glass (open or tilted, from contact
 // sensors), window sills, door frames, blind boxes and blind slats. They are rebuilt as merged geometry whenever a state
-// changes (and during the short open/close animation), so all windows of a floor stay three draw calls: frames, glass and blinds.
+// changes (and during the short open/close animation). Garage panels in the wall are kept apart from the blinds so they
+// can follow the wall's glass mask.
 
 import { openingStyle, type Opening, type Vec2 } from "../../model.ts";
 import type { OpeningInfo } from "../build.ts";
@@ -33,9 +34,11 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
   const frames = new GeoBuffer(false, true);
   const glass = new GeoBuffer();
   const blinds = new GeoBuffer(true);
+  const garage = new GeoBuffer(true);
   const frameTris: TriRange[] = [];
   const glassTris: TriRange[] = [];
   const blindTris: TriRange[] = [];
+  const garageTris: TriRange[] = [];
 
   // pieces of one pane that follows a curved wall: only the two outer ends get a jamb, so the glass is
   // continuous where two of them meet. Every other opening is a group of one and keeps both jambs.
@@ -88,7 +91,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
 
   for (let i = 0; i < infos.length; i++) {
     const info = infos[i];
-    const starts = { frames: frames.count, glass: glass.count, blinds: blinds.count };
+    const starts = { frames: frames.count, glass: glass.count, blinds: blinds.count, garage: garage.count };
     const type = info.opening.type;
     const style = openingStyle(info.opening, info.exterior);
     const [first, last] = ends.get(i) ?? [true, true];
@@ -104,6 +107,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
       frames,
       glass,
       blinds,
+      garage,
       first,
       last,
       over: over.get(i) ?? [0, 0],
@@ -126,6 +130,7 @@ export function buildOpeningParts(infos: readonly OpeningInfo[], states: Readonl
     frameTris.push({ id, start: starts.frames, end: frames.count });
     glassTris.push({ id, start: starts.glass, end: glass.count });
     blindTris.push({ id, start: starts.blinds, end: blinds.count });
+    garageTris.push({ id, start: starts.garage, end: garage.count });
   }
-  return { frames: frames.geometry(), glass: glass.geometry(), blinds: blinds.geometry(), frameTris, glassTris, blindTris };
+  return { frames: frames.geometry(), glass: glass.geometry(), blinds: blinds.geometry(), garage: garage.geometry(), frameTris, glassTris, blindTris, garageTris };
 }

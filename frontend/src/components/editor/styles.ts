@@ -266,6 +266,8 @@ export const editorStyles = css`
   }
   .nf-editor-3d {
     position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1 1 0;
     min-width: 240px;
     min-height: 0;
@@ -275,13 +277,17 @@ export const editorStyles = css`
   }
   .nf-editor-3d nf-view3d {
     display: block;
-    height: 100%;
+    flex: 1 1 0;
+    min-height: 0;
   }
+  /* Keep the wall controls above the viewer's own status sensors, even when the controls wrap. */
   .nf-3d-walls {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    flex-wrap: wrap;
+    max-width: calc(100% - 20px);
+    box-sizing: border-box;
+    margin: 10px 10px 0;
   }
   .nf-3d-bar {
     position: absolute;
@@ -1583,7 +1589,7 @@ export const editorStyles = css`
     stroke-linecap: round;
     filter: drop-shadow(0 0 6px var(--nf-accent));
   }
-  .nf-free-wall .nf-hit {
+  .nf-free-wall > .nf-hit {
     stroke: transparent;
     stroke-width: 18;
   }
@@ -1591,10 +1597,18 @@ export const editorStyles = css`
     stroke: transparent;
     stroke-width: 1;
   }
-  .nf-free-wall-sel .nf-free-wall-line {
+  .nf-free-wall-sel .nf-free-wall-line,
+  .nf-free-wall-hover .nf-free-wall-line {
     stroke: var(--nf-accent);
     stroke-width: 2;
     stroke-dasharray: 6 4;
+  }
+  .nf-free-wall:not(.nf-free-wall-sel):not(.nf-free-wall-hover) .nf-wall-ends {
+    visibility: hidden;
+  }
+  svg.nf-plan.nf-wall-dragging,
+  svg.nf-plan.nf-wall-dragging * {
+    cursor: grabbing;
   }
   .nf-draft-wall {
     stroke-width: 4;

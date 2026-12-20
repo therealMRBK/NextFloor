@@ -60,6 +60,8 @@
   "find_none": "Ingenting funnet",
   "find_placeholder": "Hvor er …? Enhet eller rom",
   "floor_layer": "Lag (kan vises og skjules)",
+  "floor_direction_custom": "Egendefinert leggeretning",
+  "floor_direction_angle": "Leggeretning (°)",
   "floor_power_share": "{n} % av huset",
   "floor_rooms": "{n} rom",
   "floor_rooms_one": "1 rom",

@@ -2,6 +2,7 @@
 // instant and nothing has to be rebuilt. Signal colours (lit lamps, open windows, glowing screens) are bright and saturated and
 // stay as they are in every look.
 
+import { FLOOR_DIRECTION_FLAG } from "./build/look.ts";
 import { SHADOW_GLSL, realDefine, realPass, shadowUniforms } from "./scene/sun-shadow.ts";
 import { AdditiveBlending, LinearMipmapLinearFilter, NormalBlending, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type Material, type Texture } from "three";
 import { hexRgb, lightStage, THEMES, type OwnLook, type Theme } from "../themes.ts";
@@ -204,14 +205,17 @@ vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
 
 /**
  * The realistic look (index 4): surfaces get procedural materials (wood planks, tiles, plaster, roof tiles, grass) with
- * bump from the pattern's height, lit by a sun and a sky. No texture files and no UVs: everything is computed from the
- * world position, so it works on every wall, floor and roof the plan can make, and costs no download.
+ * bump from the pattern's height, lit by a sun and a sky. Surfaces use world coordinates unless a room opts into its
+ * own laying direction, which uses the same floor UV as the schematic pattern.
  */
 const REAL_FUNCTION = /* glsl */ `
 varying vec3 vNfWorld;
 ${SHADOW_GLSL}
 varying vec2 vNfTile;
 #ifdef NF_REAL
+#ifdef NF_FLOOR_UV
+varying vec2 vNfFloorUv;
+#endif
 uniform sampler2D uTexWood; uniform sampler2D uTexTile; uniform sampler2D uTexPlaster;
 uniform sampler2D uTexRoof; uniform sampler2D uTexGrass; uniform sampler2D uTexConcrete;
 uniform vec3 uTexA; uniform vec3 uTexB;
@@ -407,25 +411,31 @@ vec3 nfReal(vec3 c, int kind) {
   } else if (kind == 0) {
     // a floor tone (#263): tile.x = atlas column + 4 * the paint code
     float pt = floor((vNfTile.x + 0.5) / 4.0);
-    float gl = floor((vNfTile.y + 0.5) / 4.0);
-    int fm = int((vNfTile.y - gl * 4.0) * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
+    float rowCode = floor((vNfTile.y + 0.5) / 4.0);
+    float gl = mod(rowCode, ${FLOOR_DIRECTION_FLAG / 4}.0);
+    int fm = int((vNfTile.y - rowCode * 4.0) * 4.0 + vNfTile.x - pt * 4.0 + 0.5);
+    vec2 floorUv = P.xz;
+#ifdef NF_FLOOR_UV
+    // Only the opted-in floor tops carry the direction marker; slabs and legacy rooms keep world coordinates.
+    if (rowCode >= ${FLOOR_DIRECTION_FLAG / 4}.0) floorUv = vNfFloorUv;
+#endif
     // no grass here (#310): lawn is outdoor geometry (wall buffer); a green heat-map tint on a floor must keep its material
-    if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(P.xz, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
-    else if (fm == 2) { s = uTexA.y > 0.5 ? nfPhoto(uTexTile, P.xz, 2.4, tint, 0.1, 0.12) : nfTiles(P.xz, tint, 0.6); shiny = 0.12; }
-    else if (fm == 3) { s = nfHerringbone(P.xz); shiny = 0.2; }
-    else if (fm == 4) { s = nfCarpet(P.xz); }
-    else if (fm == 5) { s = nfTiles(P.xz, vec3(0.45, 0.47, 0.50), 0.75) * vec4(0.82, 0.84, 0.86, 1.0); }
-    else if (fm == 6) { s = uTexB.z > 0.5 ? nfPhoto(uTexConcrete, P.xz, 2.4, tint, 0.05, 0.12) : nfConcrete(P.xz, tint); }
-    else if (fm == 7) { s = nfMarble(P.xz); shiny = 0.28; }
-    else if (fm == 8) { s = nfTerrazzo(P.xz); shiny = 0.2; }
-    else if (fm == 9) { s = nfPlanks(P.xz * vec2(0.85, 0.75), vec3(0.75, 0.70, 0.64)); shiny = 0.1; }
-    else if (fm == 10) { s = nfBrick(P.xz, vec3(0.60, 0.30, 0.22), vec3(0.45, 0.22, 0.16), vec3(0.55, 0.52, 0.48)); }
-    else if (fm == 11) { s = nfPlanks(P.xz * vec2(1.0, 1.3), vec3(0.62, 0.48, 0.34)); }
-    else if (fm == 12) { float ck = nfHash(floor(P.xz * 26.0)); s = vec4(mix(vec3(0.64, 0.47, 0.31), vec3(0.50, 0.36, 0.23), ck) * (0.94 + 0.1 * nfFbm(P.xz * 12.0)), (ck - 0.5) * 0.04); shiny = 0.08; }
-    else if (fm == 13) { s = nfPlanks(P.xz * vec2(0.9, 1.15), vec3(0.76, 0.66, 0.54)); shiny = 0.16; }
-    else if (fm == 14) { float ln = nfFbm(P.xz * 14.0); s = vec4(mix(vec3(0.58, 0.60, 0.59), vec3(0.66, 0.68, 0.66), ln), (ln - 0.5) * 0.02); shiny = 0.08; }
-    else if (fm == 15) { vec2 bq = floor(P.xz * 2.0); float dir = mod(bq.x + bq.y, 2.0); s = nfPlanks(dir > 0.5 ? P.xz : P.zx, vec3(0.72, 0.56, 0.38)); shiny = 0.2; }
-    else { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, P.xz, 1.3, tint, 0.25, 0.16) * vec4(1.1, 1.1, 1.1, 1.0) : nfPlanks(P.xz, tint); shiny = 0.18; }
+    if (fm == 1) { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, floorUv, 1.3, vec3(0.9, 0.82, 0.68), 0.5, 0.12) * vec4(1.25, 1.22, 1.15, 1.0) : nfPlanks(floorUv, vec3(0.85, 0.72, 0.55)); shiny = 0.14; }
+    else if (fm == 2) { s = uTexA.y > 0.5 ? nfPhoto(uTexTile, floorUv, 2.4, tint, 0.1, 0.12) : nfTiles(floorUv, tint, 0.6); shiny = 0.12; }
+    else if (fm == 3) { s = nfHerringbone(floorUv); shiny = 0.2; }
+    else if (fm == 4) { s = nfCarpet(floorUv); }
+    else if (fm == 5) { s = nfTiles(floorUv, vec3(0.45, 0.47, 0.50), 0.75) * vec4(0.82, 0.84, 0.86, 1.0); }
+    else if (fm == 6) { s = uTexB.z > 0.5 ? nfPhoto(uTexConcrete, floorUv, 2.4, tint, 0.05, 0.12) : nfConcrete(floorUv, tint); }
+    else if (fm == 7) { s = nfMarble(floorUv); shiny = 0.28; }
+    else if (fm == 8) { s = nfTerrazzo(floorUv); shiny = 0.2; }
+    else if (fm == 9) { s = nfPlanks(floorUv * vec2(0.85, 0.75), vec3(0.75, 0.70, 0.64)); shiny = 0.1; }
+    else if (fm == 10) { s = nfBrick(floorUv, vec3(0.60, 0.30, 0.22), vec3(0.45, 0.22, 0.16), vec3(0.55, 0.52, 0.48)); }
+    else if (fm == 11) { s = nfPlanks(floorUv * vec2(1.0, 1.3), vec3(0.62, 0.48, 0.34)); }
+    else if (fm == 12) { float ck = nfHash(floor(floorUv * 26.0)); s = vec4(mix(vec3(0.64, 0.47, 0.31), vec3(0.50, 0.36, 0.23), ck) * (0.94 + 0.1 * nfFbm(floorUv * 12.0)), (ck - 0.5) * 0.04); shiny = 0.08; }
+    else if (fm == 13) { s = nfPlanks(floorUv * vec2(0.9, 1.15), vec3(0.76, 0.66, 0.54)); shiny = 0.16; }
+    else if (fm == 14) { float ln = nfFbm(floorUv * 14.0); s = vec4(mix(vec3(0.58, 0.60, 0.59), vec3(0.66, 0.68, 0.66), ln), (ln - 0.5) * 0.02); shiny = 0.08; }
+    else if (fm == 15) { vec2 bq = floor(floorUv * 2.0); float dir = mod(bq.x + bq.y, 2.0); s = nfPlanks(dir > 0.5 ? floorUv : floorUv.yx, vec3(0.72, 0.56, 0.38)); shiny = 0.2; }
+    else { s = uTexA.x > 0.5 ? nfPhoto(uTexWood, floorUv, 1.3, tint, 0.25, 0.16) * vec4(1.1, 1.1, 1.1, 1.0) : nfPlanks(floorUv, tint); shiny = 0.18; }
     // the floor's gloss (#298): 1 matte (no highlight), 2 glossy (a strong one, also on materials that have none)
     if (gl > 1.5) shiny = shiny * 2.5 + 0.12; else if (gl > 0.5) shiny = 0.0;
     // the tone is the colour, the material only its grain (2.4: about 1 / the mean brightness of the woods)
@@ -503,11 +513,11 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
     // the realistic look needs the world position of every point: only the surfaces that get its materials carry it
     if (surface) {
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nvarying vec3 vNfWorld;\nvarying vec2 vNfTile;\nattribute vec2 tile;`)
-        .replace("#include <project_vertex>", `#include <project_vertex>\n  vNfWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfTile = tile;`);
+        .replace("#include <common>", `${surface === "floor" ? realDefine() : ""}#include <common>\nvarying vec3 vNfWorld;\nvarying vec2 vNfTile;\nattribute vec2 tile;${surface === "floor" ? "\n#ifdef NF_REAL\nvarying vec2 vNfFloorUv;\n#endif" : ""}`)
+        .replace("#include <project_vertex>", `#include <project_vertex>\n  vNfWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vNfTile = tile;${surface === "floor" ? "\n#ifdef NF_REAL\nvNfFloorUv = uv;\n#endif" : ""}`);
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `${surface ? realDefine() : ""}#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)
+      .replace("#include <common>", `${surface ? realDefine() : ""}${surface === "floor" ? "#define NF_FLOOR_UV\n" : ""}#include <common>\n${LOOK_FUNCTION}${surface ? REAL_FUNCTION : ""}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>\n  vec3 nfRaw = diffuseColor.rgb;${realOnly ? "" : `\n  diffuseColor.rgb = nfThemed(diffuseColor.rgb, ${line}, ${glass});`}${surface ? `\n#ifdef NF_REAL\n  if (uTheme == 4) diffuseColor.rgb = nfReal(nfRaw, ${kind});\n#endif${realOnly ? "" : "\n  if (uTheme >= 5) diffuseColor.rgb = nfLit(diffuseColor.rgb);"}` : ""}`,

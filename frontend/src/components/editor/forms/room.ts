@@ -2,7 +2,7 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { formatNumber, type I18nKey } from "../../../i18n.ts";
-import { bounds, DEFAULT_PAINT_INSIDE, FLOOR_MATERIALS, WALL_MATERIALS, isAxisRect, polygonArea, type Floor, type FurnitureType, type Room } from "../../../model.ts";
+import { bounds, DEFAULT_PAINT_INSIDE, DIRECTIONAL_FLOOR_MATERIALS, FLOOR_MATERIALS, WALL_MATERIALS, isAxisRect, polygonArea, type Floor, type FurnitureType, type Room } from "../../../model.ts";
 import { PACKAGES, type PackageId } from "../../../packages.ts";
 import { entityOptions } from "../entities.ts";
 import { checkField, colorField, entityField, hint, numberField, selectField, textField } from "../fields.ts";
@@ -187,6 +187,10 @@ export function renderRoomForm(host: EditorHost, state: SideState, room: Room, a
       ${selectField(host, t("material"), room.floor_material, materials, (floor_material) => actions.patch({ floor_material }), { wide: true })}
       ${colorField(host, t("floor_color"), room.floor_color, "#8b6a4a", (floor_color) => actions.patch({ floor_color }))}
       ${selectField(host, t("floor_gloss"), room.floor_gloss ?? "", [["", t("floor_gloss_default")], ["matte", t("floor_gloss_matte")], ["glossy", t("floor_gloss_glossy")]], (v) => actions.patch({ floor_gloss: v || null }))}
+      ${DIRECTIONAL_FLOOR_MATERIALS.has(room.floor_material) ? html`
+        ${checkField(host, t("floor_direction_custom"), room.floor_direction != null, (on) => actions.patch({ floor_direction: on ? 0 : null }))}
+        ${room.floor_direction != null ? numberField(host, t("floor_direction_angle"), room.floor_direction, (v) => actions.patch({ floor_direction: Math.round(((v % 360 + 360) % 360) * 1000) / 1000 }), 1) : nothing}
+      ` : nothing}
       ${selectField(host, t("wall_material_room"), room.wall_material ?? "", wallMaterials, (v) => actions.patch({ wall_material: v || null }), { wide: true })}
       ${colorField(host, t("wall_paint_room"), room.wall_paint, host.doc.settings.wall_paint_inside ?? DEFAULT_PAINT_INSIDE, (wall_paint) => actions.patch({ wall_paint }))}
       ${host.floor ? ceilingField(host, room, host.floor, actions) : nothing}

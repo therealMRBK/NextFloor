@@ -60,6 +60,8 @@
   "find_none": "Nincs találat",
   "find_placeholder": "Hol van …? Eszköz vagy szoba",
   "floor_layer": "Réteg (megjeleníthető és elrejthető)",
+  "floor_direction_custom": "Egyedi fektetési irány",
+  "floor_direction_angle": "Fektetési irány (°)",
   "floor_power_share": "A ház {n} %-a",
   "floor_rooms": "{n} szoba",
   "floor_rooms_one": "1 szoba",
