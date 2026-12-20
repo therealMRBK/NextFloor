@@ -8,6 +8,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Temporary 2D distance ruler** (#368): the ruler now snaps to the edges and crossings of free-standing walls, as well as room walls and corners.
 
+- **Shader diagnostics** (#307): opt-in debug logging reports when shader pre-compilation starts, succeeds, fails or is skipped, helping to diagnose missing timing output.
+
 ### Fixed
 
 - **See-through garage doors** (#379): garage door panels follow the wall transparency on the camera-facing side, so a car behind a closed garage door is visible. Raised panels and ordinary shutters stay as before.
