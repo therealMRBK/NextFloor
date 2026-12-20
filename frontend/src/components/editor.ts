@@ -240,6 +240,7 @@ export class NfEditor extends LitElement {
     _wallView: { state: true },
     _draft: { state: true },
     _cursor: { state: true },
+    _hoverWall: { state: true },
     _guides: { state: true },
     _view: { state: true },
     _size: { state: true },
@@ -321,6 +322,7 @@ export class NfEditor extends LitElement {
   private declare _wallView: { roomId: string; edge: number } | null;
   private declare _draft: Vec2[];
   private declare _cursor: Vec2 | null;
+  private declare _hoverWall: string | null;
   private declare _guides: Guides;
   private declare _view: { scale: number; ox: number; oy: number };
   private declare _size: { w: number; h: number };
@@ -412,6 +414,7 @@ export class NfEditor extends LitElement {
     this._wallView = null;
     this._draft = [];
     this._cursor = null;
+    this._hoverWall = null;
     this._guides = {};
     this._view = { scale: 50, ox: 40, oy: 40 };
     this._size = { w: 800, h: 600 };
@@ -435,6 +438,7 @@ export class NfEditor extends LitElement {
     this._tool = tool;
     this._draft = [];
     this._cursor = null;
+    this._hoverWall = null;
     this._guides = {};
     this._ruler = null;
     this._rulerCursor = null;
@@ -1403,12 +1407,16 @@ export class NfEditor extends LitElement {
     if (this._note) this._note = null;
     this._fixedHint = false;
     this.fixedPan = false;
+    this._hoverWall = null;
+    const wasWallDrag = this.drag?.kind === "wallmove";
     this.pointerDown(e);
     if (this.pointers.size !== 1) {
+      if (wasWallDrag) this.requestUpdate();
       clearTimeout(this.pressTimer);
       return;
     }
     this.guardFixed(this.localPoint(e));
+    if (wasWallDrag || this.drag?.kind === "wallmove") this.requestUpdate();
     clearTimeout(this.pressTimer);
     this.pressStart = null;
     if (e.pointerType === "touch" && (this._tool === "select" || this._tool === "furniture")) {
@@ -1419,6 +1427,7 @@ export class NfEditor extends LitElement {
         const d = this.drag;
         if (d && "moved" in d && d.moved) return;
         this.drag = null;
+        if (d?.kind === "wallmove") this.requestUpdate();
         this.openContext(target, at);
       }, 550);
     }
@@ -1685,6 +1694,7 @@ export class NfEditor extends LitElement {
     const wallEnd = find("[data-wall-end]", "data-wall-end");
     if (wallEnd && this.isAdmin) {
       const [id, end] = wallEnd.split(":");
+      this.selectItem("wall", id);
       return { kind: "wallmove", id, end: end as "a" | "b", start: world, startScreen: local, base, moved: false };
     }
     const freeWall = find("[data-free-wall]", "data-free-wall");
@@ -1771,6 +1781,11 @@ export class NfEditor extends LitElement {
 
   private onPointerMove(e: PointerEvent): void {
     const local = this.localPoint(e);
+    // A real mouse or hovering pen may be attached even when touch is the primary input.
+    const hover = !this.drag && !e.buttons && e.pointerType !== "touch"
+      ? (e.target as Element).closest(".nf-free-wall.nf-wall-grab")?.getAttribute("data-free-wall") ?? null
+      : null;
+    if (hover !== this._hoverWall) this._hoverWall = hover;
     if (this.pressStart) {
       if (hasLeftStart(local, this.pressStart, 8)) {
         clearTimeout(this.pressTimer);
@@ -2155,6 +2170,7 @@ export class NfEditor extends LitElement {
     }
     const drag = this.drag;
     this.drag = null;
+    if (drag?.kind === "wallmove") this.requestUpdate();
     if (!drag || e.type === "pointercancel") {
       if (drag && EDIT_DRAGS.has(drag.kind) && "moved" in drag && drag.moved && "base" in drag) this.restoreLive(drag.base);
       if (drag?.kind === "ruler") {
@@ -2503,7 +2519,7 @@ export class NfEditor extends LitElement {
     const pickingPoints = floor?.background && (this.bg.level || (this.bg.ruler && this.bg.ruler.length < 2));
     return svg`${mapLayer(ctx, this._doc.settings)} ${backgroundLayer(ctx, this.bg, floor)} ${gridLayer(ctx, this._size)} ${floorBelowLayer(ctx)} ${walls ? wallsLayer(ctx, walls) : nothing}
       ${floor ? svg`${outdoorLayer(ctx, floor, this.sel.outdoor)} ${roomsLayer(ctx, floor, this.sel.room, this.sel.edge)} ${furnitureLayer(ctx, floor, this.sel.furniture)}
-        ${freeWallsLayer(ctx, floor, this.sel.wall, pickingPoints ? null : this._tool)} ${walls ? openingsLayer(ctx, floor, walls, this.sel.opening) : nothing} ${meterLayer(ctx, floor)}
+        ${freeWallsLayer(ctx, floor, this.sel.wall, pickingPoints ? null : this._tool, this._hoverWall)} ${walls ? openingsLayer(ctx, floor, walls, this.sel.opening) : nothing} ${meterLayer(ctx, floor)}
         ${this._tool === "select" ? devicesLayer(ctx, floor, this.sel.device) : nothing}
         ${this._tool === "select" ? notesLayer(ctx, floor, this._note) : nothing}
         ${this._dims ? dimensionsLayer(ctx, floor) : nothing}
@@ -3229,6 +3245,7 @@ export class NfEditor extends LitElement {
   private onContextMenu(e: MouseEvent): void {
     e.preventDefault();
     if (this._tool !== "select" && this._tool !== "furniture") return;
+    if (this.drag?.kind === "wallmove") this.requestUpdate();
     this.drag = null;
     this.openContext(e.target as Element, this.localPoint(e as PointerEvent));
   }
@@ -3660,12 +3677,13 @@ export class NfEditor extends LitElement {
           <div class="nf-canvas-wrap">
             ${this.houseTool ? html`<div class="nf-tool-note">${this.t(this._tool === "energy" ? "energy_only_note" : "roof_only_note")}</div>` : nothing}
             <svg
-              class="nf-plan nf-tool-${this._tool}"
+              class="nf-plan nf-tool-${this._tool}${this.drag?.kind === "wallmove" ? " nf-wall-dragging" : ""}"
               @pointerdown=${this.onPointerDown}
               @pointermove=${this.onPointerMove}
               @pointerup=${this.onPointerUp}
               @pointercancel=${this.onPointerUp}
               @pointerleave=${() => {
+                this._hoverWall = null;
                 if (!this.drag) this._cursor = null;
               }}
               @wheel=${this.onWheel}

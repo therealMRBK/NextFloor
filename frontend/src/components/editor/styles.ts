@@ -1583,7 +1583,7 @@ export const editorStyles = css`
     stroke-linecap: round;
     filter: drop-shadow(0 0 6px var(--nf-accent));
   }
-  .nf-free-wall .nf-hit {
+  .nf-free-wall > .nf-hit {
     stroke: transparent;
     stroke-width: 18;
   }
@@ -1591,10 +1591,18 @@ export const editorStyles = css`
     stroke: transparent;
     stroke-width: 1;
   }
-  .nf-free-wall-sel .nf-free-wall-line {
+  .nf-free-wall-sel .nf-free-wall-line,
+  .nf-free-wall-hover .nf-free-wall-line {
     stroke: var(--nf-accent);
     stroke-width: 2;
     stroke-dasharray: 6 4;
+  }
+  .nf-free-wall:not(.nf-free-wall-sel):not(.nf-free-wall-hover) .nf-wall-ends {
+    visibility: hidden;
+  }
+  svg.nf-plan.nf-wall-dragging,
+  svg.nf-plan.nf-wall-dragging * {
+    cursor: grabbing;
   }
   .nf-draft-wall {
     stroke-width: 4;
