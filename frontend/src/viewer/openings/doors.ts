@@ -125,7 +125,7 @@ export function garageDoor(c: Ctx): void {
   const closed = Math.min(1, Math.max(0, state.cover ?? 1));
   const color = new Color(0xd4e0ff);
   const plane = info.faceRoom - 0.03;
-  if (closed > 0.01) panel(c.blinds, frame, 0.02, W - 0.02, plane, B + (T - B) * (1 - closed), T, color, fold, 0.5);
+  if (closed > 0.01) panel(c.garage, frame, 0.02, W - 0.02, plane, B + (T - B) * (1 - closed), T, color, fold, 0.5, true);
   const lifted = (1 - closed) * (T - B);
   if (lifted > 0.01) flatPanel(c.blinds, frame, 0.02, W - 0.02, plane, plane + lifted, T + 0.03, color, fold.bucket, 0.5);
 }

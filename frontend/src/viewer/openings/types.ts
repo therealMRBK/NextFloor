@@ -35,8 +35,10 @@ export interface OpeningParts {
   frames: BufferGeometry;
   glass: BufferGeometry;
   blinds: BufferGeometry;
+  garage: BufferGeometry;
   /** The triangle ranges per opening in frames, glass and blinds, so they can be tapped in 3D. */
   frameTris: TriRange[];
   glassTris: TriRange[];
   blindTris: TriRange[];
+  garageTris: TriRange[];
 }

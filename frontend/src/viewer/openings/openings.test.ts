@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { glazingBars, leafMeet, leafSplit, newFloor, type Opening } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
+import { LOWER_OFFSET } from "../geo.ts";
 import { buildOpeningParts, openingSlots, CLOSED, type OpeningState } from "../openings.ts";
 import { slidingPanes } from "./windows.ts";
 import { frontPieces } from "../../geometry/glass-front.ts";
@@ -88,7 +89,14 @@ test("front doors and glass doors have glass; room doors have none", () => {
 
 test("a garage door shows panels while closed and lifts them under the ceiling when open", () => {
   const garage = (cover: number) => build({ type: "garage", width: 2.5, sill: 0, height: 2.1 }, { cover });
-  assert.ok(triangles(garage(1).blinds) > 0);
+  assert.ok(triangles(garage(1).garage) > 0);
+  assert.equal(triangles(garage(1).blinds), 0);
+  const bucket = infosFor({ type: "garage", width: 2.5, sill: 0, height: 2.1 })[0].bucket;
+  assert.deepEqual(new Set(garage(1).garage.getAttribute("fold").array), new Set([LOWER_OFFSET + bucket, bucket]));
+  assert.equal(garage(1).garageTris[0].end, triangles(garage(1).garage));
+  assert.equal(triangles(garage(0).garage), 0);
+  assert.ok(triangles(garage(0.5).garage) > 0);
+  assert.ok(triangles(garage(0.5).blinds) > 0);
   assert.ok(triangles(garage(0).blinds) > 0, "the lifted part lies flat under the ceiling");
   assert.ok(triangles(garage(1).frames) > 0);
 });
@@ -306,7 +314,8 @@ test("the order the plan lists the pieces in does not decide where the jambs go"
 test("a garage door with a cover gets no roller blind in front of it (#85)", () => {
   const door = build({ type: "garage", width: 2.5, sill: 0, height: 2.1 }, { cover: 1 });
   const panelOnly = build({ type: "garage", width: 2.5, sill: 0, height: 2.1 }, { cover: 1, cover2: null });
-  assert.equal(triangles(door.blinds), triangles(panelOnly.blinds));
+  assert.equal(triangles(door.garage), triangles(panelOnly.garage));
+  assert.equal(triangles(door.blinds), 0);
   // the outside blind box (cassette above the opening) is not drawn: no frame part reaches 0.2 m above the top
   const ys = positions(door.frames).filter((_, i) => i % 3 === 1);
   assert.ok(Math.max(...ys) < 2.1 + 0.15, "no blind cassette above a garage door");
