@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Temporary 2D distance ruler** (#368): the ruler now snaps to the edges and crossings of free-standing walls, as well as room walls and corners.
+
 ## [0.39.6] - 2026-12-16
 
 ### Added
