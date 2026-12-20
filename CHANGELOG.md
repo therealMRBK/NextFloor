@@ -18,6 +18,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Editor 3D wall controls** (#388): the wall height and solid wall switches have their own row above the preview, keeping custom status sensors and switches accessible.
+
 - **See-through garage doors** (#379): garage door panels follow the wall transparency on the camera-facing side, so a car behind a closed garage door is visible. Raised panels and ordinary shutters stay as before.
 
 - **Waste collection sensor on the four-bin store** (#367): the garden bin store now offers **Pickup date (sensor)**, so it can light up before collection using Waste Collection Schedule or another pickup-date sensor.
