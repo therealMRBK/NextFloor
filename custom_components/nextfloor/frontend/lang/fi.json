@@ -60,6 +60,8 @@
   "find_none": "Ei tuloksia",
   "find_placeholder": "Missä on …? Laite tai huone",
   "floor_layer": "Taso (voi näyttää ja piilottaa)",
+  "floor_direction_custom": "Mukautettu asennussuunta",
+  "floor_direction_angle": "Asennussuunta (°)",
   "floor_power_share": "{n} % talosta",
   "floor_rooms": "{n} huonetta",
   "floor_rooms_one": "1 huone",

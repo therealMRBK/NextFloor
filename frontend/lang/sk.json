@@ -60,6 +60,8 @@
   "find_none": "Nič sa nenašlo",
   "find_placeholder": "Kde je …? Zariadenie alebo miestnosť",
   "floor_layer": "Vrstva (dá sa zobraziť a skryť)",
+  "floor_direction_custom": "Vlastný smer pokládky",
+  "floor_direction_angle": "Smer pokládky (°)",
   "floor_power_share": "{n} % domu",
   "floor_rooms": "{n} miestností",
   "floor_rooms_one": "1 miestnosť",

@@ -2,10 +2,10 @@
 
 import { Color } from "three";
 import { holePartInRoom, insetHole } from "../../geometry/holes.ts";
-import { roomOffset, type Floor, type Room, type Vec2 } from "../../model.ts";
+import { DIRECTIONAL_FLOOR_MATERIALS, roomOffset, type Floor, type Room, type Vec2 } from "../../model.ts";
 import { ALWAYS, EDGE_SOFT, EDGE_TOP, GeoBuffer, LineBuffer, triangulate } from "../geo.ts";
 import { counterClockwise } from "./outline.ts";
-import { FLOOR_LOOK, NEON, SLAB } from "./look.ts";
+import { FLOOR_DIRECTION_FLAG, FLOOR_LOOK, NEON, SLAB } from "./look.ts";
 import { paintCode } from "./solids.ts";
 import type { FloorGeometry } from "./types.ts";
 
@@ -78,7 +78,13 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     const top = new Color(look.color);
     // a floor tone (#263) rides on tile.x as 4 * its paint code: x mod 4 stays the atlas tile, the vertex colour stays the look's
     // the gloss (#298) rides on tile.y the same way: row + 4 * its code (1 matte, 2 glossy)
-    const tile: [number, number] = [look.tile[0] + 4 * paintCode(room.floor_color), look.tile[1] + 4 * glossCode(room.floor_gloss)];
+    const direction = room.floor_direction;
+    const customDirection = DIRECTIONAL_FLOOR_MATERIALS.has(room.floor_material) && typeof direction === "number" && Number.isFinite(direction);
+    const angle = customDirection ? (direction * Math.PI) / 180 : 0;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    // Rotate the sampling coordinates against the chosen laying direction. Positions, cuts and slab sides stay unchanged.
+    const uv = ([x, z]: Vec2): Vec2 => customDirection ? [x * cos + z * sin, z * cos - x * sin] : [x, z];
+    const tile: [number, number] = [look.tile[0] + 4 * paintCode(room.floor_color), look.tile[1] + 4 * glossCode(room.floor_gloss) + (customDirection ? FLOOR_DIRECTION_FLAG : 0)];
     // an opening snapped to the room's edge is still cut, a few millimetres in from it
     // one that runs over the room's edge (a stair under the line between two rooms) is cut where it lies in the room (#116)
     const inside = holes.flatMap((h) => {
@@ -92,7 +98,7 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
     const y = roomOffset(room);
     for (const [i, j, k] of triangulate(outline, inside)) {
       const [a, b, c] = [corners[i], corners[j], corners[k]];
-      buffer.tri([a[0], y, a[1]], [c[0], y, c[1]], [b[0], y, b[1]], top, top, top, [a[0], a[1], c[0], c[1], b[0], b[1]], ALWAYS, tile);
+      buffer.tri([a[0], y, a[1]], [c[0], y, c[1]], [b[0], y, b[1]], top, top, top, [...uv(a), ...uv(c), ...uv(b)], ALWAYS, tile);
     }
     roomTris.push({ roomId: room.id, start, end: buffer.count, color: look.color });
     slabSides(outline, y);

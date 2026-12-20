@@ -37,6 +37,8 @@
   "floor_gloss_default": "Podle materiálu",
   "floor_gloss_matte": "Matná",
   "floor_gloss_glossy": "Lesklá",
+  "floor_direction_custom": "Vlastní směr pokládky",
+  "floor_direction_angle": "Směr pokládky (°)",
   "door_color": "Barva vnitřních dveří (realistický vzhled)",
   "roof_color": "Barva střechy (realistický vzhled)",
   "shutter_box": "Box rolety",

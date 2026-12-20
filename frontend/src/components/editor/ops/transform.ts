@@ -11,7 +11,10 @@ const quarter = (degrees: number) => (degrees + 90) % 360;
 /** Applies a map of plan points to everything on a floor. With `turns`, the things that face somewhere turn a quarter as well. */
 function mapFloor(floor: Floor, at: PointMap, turns: boolean): void {
   const place = <T extends { x: number; z: number }>(thing: T) => ([thing.x, thing.z] = at([thing.x, thing.z]));
-  for (const room of floor.rooms) room.points = room.points.map(at);
+  for (const room of floor.rooms) {
+    room.points = room.points.map(at);
+    if (turns && room.floor_direction != null) room.floor_direction = quarter(room.floor_direction);
+  }
   for (const item of floor.furniture) {
     place(item);
     if (turns) item.rotation = quarter(item.rotation);

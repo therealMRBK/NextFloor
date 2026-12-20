@@ -37,6 +37,8 @@
   "floor_gloss_default": "Jak materiał",
   "floor_gloss_matte": "Matowa",
   "floor_gloss_glossy": "Błyszcząca",
+  "floor_direction_custom": "Własny kierunek układania",
+  "floor_direction_angle": "Kierunek układania (°)",
   "door_color": "Kolor drzwi wewnętrznych (wygląd realistyczny)",
   "roof_color": "Kolor dachu (wygląd realistyczny)",
   "shutter_box": "Skrzynka rolety",

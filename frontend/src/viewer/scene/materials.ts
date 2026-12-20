@@ -2,6 +2,7 @@
 // lines pass through the look (neon, blueprint, day), and the ones that follow the cut view are made foldable.
 
 import { AddEquation, AdditiveBlending, CustomBlending, NormalBlending, OneFactor, SrcAlphaFactor, ZeroFactor, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MultiplyBlending, PointsMaterial, type CanvasTexture, type Material, type Texture } from "three";
+import { FLOOR_DIRECTION_FLAG } from "../build/look.ts";
 import { makeFoldable, type FoldMasks } from "../fold.ts";
 import { deepenedShadow, lineBlending, ownGlass, themed, type Theme, type ThemeUniform } from "../theme.ts";
 import type { OwnLook } from "../../themes.ts";
@@ -37,10 +38,11 @@ export interface MaterialInputs {
 }
 
 /** Shader patch for the floor pattern: picks the atlas tile per vertex and repeats it every metre. */
-const PATTERN_VERTEX_DECLARATIONS = "#include <common>\nattribute vec2 tile;\nvarying vec2 vNfTile;";
+const PATTERN_VERTEX_DECLARATIONS = "#include <common>\nattribute vec2 tile;\nvarying vec2 vNfTile;\nvarying float vNfCustomDirection;";
 // tile.x carries a floor tone (4 * its paint code, #263) and tile.y a floor gloss (4 * its code, #298): the atlas cell is each mod 4
-export const PATTERN_TILE_PASS = "#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), mod(tile.y, 4.0));";
+export const PATTERN_TILE_PASS = `#include <begin_vertex>\nvNfTile = vec2(mod(tile.x, 4.0), mod(tile.y, 4.0));\nvNfCustomDirection = step(${FLOOR_DIRECTION_FLAG}.0, tile.y);`;
 const PATTERN_SAMPLE = `#ifdef USE_MAP
+        if (uTheme == 4 && vNfCustomDirection > 0.5) discard;
         vec2 nfCell = fract(vMapUv);
         vec2 nfUv = (vNfTile + 0.004 + nfCell * 0.992) / vec2(4.0, 4.0);
         // gradients of the unwrapped coordinates avoid mip seams at the tile borders
@@ -49,11 +51,12 @@ const PATTERN_SAMPLE = `#ifdef USE_MAP
       #endif`;
 
 /** Additive floor pattern. */
-export function patternMaterial(texture: CanvasTexture): MeshBasicMaterial {
+export function patternMaterial(texture: CanvasTexture, look: ThemeUniform): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ map: texture, transparent: true, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTheme = look;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", PATTERN_VERTEX_DECLARATIONS).replace("#include <begin_vertex>", PATTERN_TILE_PASS);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vNfTile;").replace("#include <map_fragment>", PATTERN_SAMPLE);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vNfTile;\nvarying float vNfCustomDirection;\nuniform int uTheme;").replace("#include <map_fragment>", PATTERN_SAMPLE);
   };
   material.customProgramCacheKey = () => "nf-pattern";
   return material;
@@ -80,7 +83,7 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
   const foldable = <T extends Material>(m: T, glass?: "solid" | "glass") => makeFoldable(m as never, mask, glass) as unknown as T;
   return {
     floor: themed(solid(), look, false, false, "floor"),
-    pattern: patternMaterial(textures.pattern),
+    pattern: patternMaterial(textures.pattern, look),
     wall: themed(foldable(solid(), "solid"), look, false, false, "wall"),
     // in the realistic look the glass walls are the walls themselves, with the outside / inside colours and materials (#308)
     glassWall: themed(foldable(solid({ transparent: true, depthWrite: false }), "glass"), look, false, false, "wall", true),

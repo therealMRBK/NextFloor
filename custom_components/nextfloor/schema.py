@@ -83,6 +83,7 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional("floor_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
         # gloss of the floor in the realistic look (None = the material's own, #298)
         vol.Optional("floor_gloss"): vol.Any(None, "matte", "glossy"),
+        vol.Optional("floor_direction"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=360))),
         vol.Optional("wall_material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),
         # the camera this room opens with when it is tapped (None = framed from above)
         vol.Optional("start_view", default=None): vol.Any(None, START_VIEW_SCHEMA),

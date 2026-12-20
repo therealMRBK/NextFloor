@@ -2789,6 +2789,8 @@
  "floor_gloss_default": "Comme le matériau",
  "floor_gloss_matte": "Mat",
  "floor_gloss_glossy": "Brillant",
+ "floor_direction_custom": "Sens de pose personnalisé",
+ "floor_direction_angle": "Sens de pose (°)",
  "door_color": "Couleur des portes intérieures (aspect réaliste)",
  "roof_color": "Couleur du toit (look réaliste)",
  "shutter_box": "Caisson du volet",

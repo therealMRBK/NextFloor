@@ -60,6 +60,8 @@
   "find_none": "Intet fundet",
   "find_placeholder": "Hvor er …? Enhed eller rum",
   "floor_layer": "Lag (kan vises og skjules)",
+  "floor_direction_custom": "Tilpasset læggeretning",
+  "floor_direction_angle": "Læggeretning (°)",
   "floor_power_share": "{n} % af huset",
   "floor_rooms": "{n} rum",
   "floor_rooms_one": "1 rum",

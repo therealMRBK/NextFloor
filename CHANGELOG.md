@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Floor laying direction per room** (#360): opt in to a freely adjustable angle for wood, oak, herringbone, parquet, tiles, vinyl, laminate and decking. The floor's 3D pattern follows the angle; the realistic look uses its own grain without overlapping schematic lines on those rooms. Rooms without the option keep their existing look. Older versions do not display the new setting.
+
 ### Changed
 
 - **Free-standing wall controls** (#347): movable wall guides and end handles appear on mouse hover, and the cursor shows a closed hand while dragging the wall or its ends.
