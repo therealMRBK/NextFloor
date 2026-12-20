@@ -154,6 +154,13 @@ def test_builtin_packs_are_valid() -> None:
     assert sum(len(p["items"]) for p in builtin) >= 90
 
 
+def test_garden_bin_store_has_pickup_sensor() -> None:
+    """The older four-bin store supports pickup dates, like the standalone bins."""
+    garden = next(p for p in packs.load_builtin_packs() if p["id"] == "nextfloor.garten")
+    bin_store = next(item for item in garden["items"] if item["id"] == "bin_box")
+    assert bin_store["household"] == "bin"
+
+
 async def test_import_list_and_remove(hass: HomeAssistant, hass_ws_client) -> None:
     await async_setup_component(hass, "http", {})
     entry = MockConfigEntry(domain=DOMAIN, data={})
