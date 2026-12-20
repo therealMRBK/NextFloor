@@ -17,6 +17,8 @@ export interface FloorMaterials {
   frames: MeshBasicMaterial;
   glass: MeshBasicMaterial;
   blinds: MeshBasicMaterial;
+  garage: MeshBasicMaterial;
+  glassGarage: MeshBasicMaterial;
   lamps: MeshBasicMaterial;
   halos: PointsMaterial;
   cones: MeshBasicMaterial;
@@ -91,6 +93,9 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     // window glass follows the look like the other surfaces (D#82)
     glass: themed(foldable(overlay({ side: DoubleSide, ...(ownGlass(theme, own ?? {}) ? PAINTED_GLASS : {}) })), look, false, true),
     blinds: themed(foldable(solid({ map: textures.blinds, side: DoubleSide })), look),
+    // The part of a garage door still in the opening follows the wall. The raised panels remain in blinds.
+    garage: themed(foldable(solid({ map: textures.blinds, side: DoubleSide }), "solid"), look),
+    glassGarage: themed(foldable(solid({ map: textures.blinds, side: DoubleSide, transparent: true, depthWrite: false }), "glass"), look),
     lamps: themed(solid(), look),
     halos: new PointsMaterial({ map: textures.halo, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, ...LIGHT_ONLY, depthWrite: false }),
     cones: overlay({ side: DoubleSide, ...LIGHT_ONLY }),

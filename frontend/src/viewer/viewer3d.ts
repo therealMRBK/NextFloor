@@ -168,6 +168,8 @@ interface FloorView {
   framesMesh: Mesh;
   glassMesh: Mesh;
   blindsMesh: Mesh;
+  garageMesh: Mesh;
+  glassGarageMesh: Mesh;
   lampMesh: Mesh;
   /** Sunlight falling through the windows onto the floor. */
   sunMesh: Mesh;
@@ -187,6 +189,7 @@ interface FloorView {
   frameTris: { id: string; start: number; end: number }[];
   glassTris: { id: string; start: number; end: number }[];
   blindTris: { id: string; start: number; end: number }[];
+  garageTris: { id: string; start: number; end: number }[];
   wallMesh: Mesh;
   screenMesh: Mesh;
   screenSig: string;
@@ -1881,6 +1884,9 @@ export class NextFloorViewer {
       glowMesh.visible = false;
       const framesMesh = new Mesh(new Geometry(), materials.frames);
       const blindsMesh = new Mesh(new Geometry(), materials.blinds);
+      const garageMesh = new Mesh(new Geometry(), materials.garage);
+      const glassGarageMesh = new Mesh(new Geometry(), materials.glassGarage);
+      glassGarageMesh.renderOrder = 6;
       const glassMesh = new Mesh(new Geometry(), materials.glass);
       glassMesh.renderOrder = 4;
       const lampMesh = new Mesh(new Geometry(), materials.lamps);
@@ -1900,7 +1906,7 @@ export class NextFloorViewer {
       screenMesh.visible = false;
       screenMesh.renderOrder = 5;
       // the fold shader moves hidden parts, so the bounding spheres must not cull them early
-      for (const m of [framesMesh, blindsMesh, glassMesh]) m.frustumCulled = false;
+      for (const m of [framesMesh, blindsMesh, glassMesh, garageMesh, glassGarageMesh]) m.frustumCulled = false;
       // glass walls are drawn after everything opaque in the room, so doors and furniture show through
       const glassWalls = new Mesh(geo.walls, materials.glassWall);
       const wallMesh = new Mesh(geo.walls, materials.wall);
@@ -1914,6 +1920,8 @@ export class NextFloorViewer {
         new LineSegments(geo.lines, materials.lines),
         framesMesh,
         blindsMesh,
+        garageMesh,
+        glassGarageMesh,
         glassMesh,
         lampMesh,
         sunMesh,
@@ -2038,6 +2046,8 @@ export class NextFloorViewer {
         framesMesh,
         glassMesh,
         blindsMesh,
+        garageMesh,
+        glassGarageMesh,
         lampMesh,
         sunMesh,
         sunSig: "",
@@ -2050,6 +2060,7 @@ export class NextFloorViewer {
         frameTris: [],
         glassTris: [],
         blindTris: [],
+        garageTris: [],
         wallMesh,
         screenMesh,
         screenSig: "",
@@ -2627,10 +2638,13 @@ export class NextFloorViewer {
     fv.frameTris = parts.frameTris;
     fv.glassTris = parts.glassTris;
     fv.blindTris = parts.blindTris;
+    fv.garageTris = parts.garageTris;
     for (const [mesh, geo] of [
       [fv.framesMesh, parts.frames],
       [fv.glassMesh, parts.glass],
       [fv.blindsMesh, parts.blinds],
+      [fv.garageMesh, parts.garage],
+      [fv.glassGarageMesh, parts.garage],
     ] as const) {
       mesh.geometry.dispose();
       mesh.geometry = geo;
@@ -2808,26 +2822,26 @@ export class NextFloorViewer {
         if (entity) return { entity };
       }
     }
-    const meshes = floors.flatMap((f) => [f.lampMesh, f.coneMesh, f.framesMesh, f.glassMesh, f.blindsMesh, f.wallMesh, f.floorMesh].filter((m) => m.visible));
+    const meshes = floors.flatMap((f) => [f.lampMesh, f.coneMesh, f.framesMesh, f.glassMesh, f.blindsMesh, f.garageMesh, f.wallMesh, f.floorMesh].filter((m) => m.visible));
     const inRange = (list: { id: string; start: number; end: number }[], tri: number) => list.find((r) => tri >= r.start && tri < r.end)?.id;
     for (const hit of ray.intersectObjects(meshes, false)) {
       if (hit.faceIndex == null) continue;
       const tri = hit.faceIndex;
       const fv = floors.find((f) => f.group === hit.object.parent)!;
       // only the place is asked for: lamps, light cones and windows are looked through
-      if (!devices && (hit.object === fv.lampMesh || hit.object === fv.coneMesh || hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh)) continue;
+      if (!devices && (hit.object === fv.lampMesh || hit.object === fv.coneMesh || hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh || hit.object === fv.garageMesh)) continue;
       if (hit.object === fv.lampMesh || hit.object === fv.coneMesh) {
         // a plugin's wedge on the floor is a far bigger target than the device itself
         const id = inRange(hit.object === fv.lampMesh ? fv.lampTris : fv.wedgeTris, tri);
         if (id) return { entity: id };
-      } else if (hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh) {
+      } else if (hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh || hit.object === fv.garageMesh) {
         // the part above the cut is folded away with its wall: a tap there is meant for what lies behind
         if (this.lowered && hit.face) {
           const fold = ((hit.object as Mesh).geometry.getAttribute("fold") as Float32BufferAttribute | undefined)?.getX(hit.face.a) ?? ALWAYS;
           if (fold !== ALWAYS && Math.floor(fold / 16) % 8 === 0) continue;
         }
         // the whole window counts, glass included: a small blind is a poor target
-        const id = inRange(hit.object === fv.framesMesh ? fv.frameTris : hit.object === fv.glassMesh ? fv.glassTris : fv.blindTris, tri);
+        const id = inRange(hit.object === fv.framesMesh ? fv.frameTris : hit.object === fv.glassMesh ? fv.glassTris : hit.object === fv.garageMesh ? fv.garageTris : fv.blindTris, tri);
         let entity = id ? this.pickOpenings.get(id) : undefined;
         // a wide opening with two blinds: the right half belongs to the second one
         const second = id ? this.pickOpenings2.get(id) : undefined;
@@ -3623,7 +3637,7 @@ export class NextFloorViewer {
 
   /**
    * Walls facing the camera: in the tall view they turn into glass (rooms stay whole, doors and windows
-   * stay visible); in the cut view every wall is cut at the cut height.
+   * stay visible, garage panels follow their wall); in the cut view every wall is cut at the cut height.
    */
   private updateWalls(): void {
     if (this.controls.walk) {

@@ -2,7 +2,7 @@
 // along the opening from its start, n points from the wall axis towards the room, y is up.
 
 import { Color } from "three";
-import { ALWAYS, shade, type GeoBuffer } from "../geo.ts";
+import { ALWAYS, LOWER_OFFSET, shade, type GeoBuffer } from "../geo.ts";
 
 /** Maps a local (x, n, y) to world coordinates. */
 export type Frame = (x: number, n: number, y: number) => number[];
@@ -55,17 +55,19 @@ export function splitBox(buf: GeoBuffer, frame: Frame, b: Box, side: Color, top:
 }
 
 /** A flat upright quad in a local plane (glass, slats), split at the cut height, with optional uvs (`vScale` metres per texture repeat). */
-export function panel(buf: GeoBuffer, frame: Frame, x0: number, x1: number, n: number, y0: number, y1: number, color: Color, { cut, bucket }: Fold, vScale = 0): void {
+export function panel(buf: GeoBuffer, frame: Frame, x0: number, x1: number, n: number, y0: number, y1: number, color: Color, { cut, bucket }: Fold, vScale = 0, wallPanel = false): void {
   const piece = (ya: number, yb: number, fold: number) => {
     const v = (y: number) => (vScale ? (y1 - y) / vScale : 0.5);
     const [a, b, c, d] = [frame(x0, n, ya), frame(x1, n, ya), frame(x1, n, yb), frame(x0, n, yb)];
     buf.tri(a, b, c, color, color, color, [0, v(ya), 1, v(ya), 1, v(yb)], fold);
     buf.tri(a, c, d, color, color, color, [0, v(ya), 1, v(yb), 0, v(yb)], fold);
   };
-  if (y1 <= cut + 1e-6) piece(y0, y1, ALWAYS);
+  // A garage panel in the wall needs the bucket even below the cut so it follows glass walls.
+  const lower = wallPanel ? LOWER_OFFSET + bucket : ALWAYS;
+  if (y1 <= cut + 1e-6) piece(y0, y1, lower);
   else if (y0 >= cut - 1e-6) piece(y0, y1, bucket);
   else {
-    piece(y0, cut, ALWAYS);
+    piece(y0, cut, lower);
     piece(cut, y1, bucket);
   }
 }
