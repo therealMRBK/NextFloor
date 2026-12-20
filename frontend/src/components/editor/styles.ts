@@ -266,6 +266,8 @@ export const editorStyles = css`
   }
   .nf-editor-3d {
     position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1 1 0;
     min-width: 240px;
     min-height: 0;
@@ -275,13 +277,17 @@ export const editorStyles = css`
   }
   .nf-editor-3d nf-view3d {
     display: block;
-    height: 100%;
+    flex: 1 1 0;
+    min-height: 0;
   }
+  /* Keep the wall controls above the viewer's own status sensors, even when the controls wrap. */
   .nf-3d-walls {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    flex-wrap: wrap;
+    max-width: calc(100% - 20px);
+    box-sizing: border-box;
+    margin: 10px 10px 0;
   }
   .nf-3d-bar {
     position: absolute;
