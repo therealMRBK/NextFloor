@@ -6,17 +6,24 @@ import type { Camera, Object3D, WebGLRenderer } from "three";
  */
 export function precompile(renderer: WebGLRenderer, scene: Object3D, camera: Camera, done: () => void, debug = false): void {
   const t0 = performance.now();
+  if (debug) console.info("[nextfloor] shader precompile started");
   let promise: Promise<unknown>;
   try {
-    if (renderer.getContext().isContextLost()) return done();
+    if (renderer.getContext().isContextLost()) {
+      if (debug) console.info("[nextfloor] shader precompile skipped (WebGL context lost)");
+      return done();
+    }
     promise = renderer.compileAsync(scene, camera);
-  } catch {
+  } catch (error) {
+    if (debug) console.info("[nextfloor] shader precompile could not start", error);
     return done();
   }
   promise
     .then(() => {
       if (debug) console.info(`[nextfloor] shaders ready in ${Math.round(performance.now() - t0)} ms`);
     })
-    .catch(() => undefined)
+    .catch((error: unknown) => {
+      if (debug) console.info(`[nextfloor] shader precompile failed after ${Math.round(performance.now() - t0)} ms`, error);
+    })
     .finally(done);
 }
