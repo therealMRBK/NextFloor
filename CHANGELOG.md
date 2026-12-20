@@ -4,11 +4,15 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.7] - 2026-12-20
+
 ### Added
 
 - **Floor laying direction per room** (#360): opt in to a freely adjustable angle for wood, oak, herringbone, parquet, tiles, vinyl, laminate and decking. The floor's 3D pattern follows the angle; the realistic look uses its own grain without overlapping schematic lines on those rooms. Rooms without the option keep their existing look. Older versions do not display the new setting.
 
 ### Changed
+
+- **Optional project support**: the README now includes a Ko-fi link.
 
 - **Free-standing wall controls** (#347): movable wall guides and end handles appear on mouse hover, and the cursor shows a closed hand while dragging the wall or its ends.
 
@@ -1250,7 +1254,9 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...main
+[0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
+[0.39.6]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...v0.39.6
 [0.39.5]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...v0.39.5
 [0.39.4]: https://github.com/therealMRBK/NextFloor/compare/v0.39.3...v0.39.4
 [0.29.0.3]: https://github.com/therealMRBK/NextFloor/compare/v0.29.0.2...v0.29.0.3
