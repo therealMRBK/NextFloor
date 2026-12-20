@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
+- **Free-standing wall controls** (#347): movable wall guides and end handles appear on mouse hover, and the cursor shows a closed hand while dragging the wall or its ends.
+
 - **Temporary 2D distance ruler** (#368): the ruler now snaps to the edges and crossings of free-standing walls, as well as room walls and corners.
 
 - **Shader diagnostics** (#307): opt-in debug logging reports when shader pre-compilation starts, succeeds, fails or is skipped, helping to diagnose missing timing output.
