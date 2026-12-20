@@ -27,6 +27,8 @@ description: Etagen, Räume, Wände, Türen, Fenster, Treppen und Vorlagen im Pl
 
 Beschreibe jeden Raum in der Seitenleiste: Name, **Bereich** (die Verbindung zu deinen Home-Assistant-Geräten) und **Boden**-Material. Position und Größe lassen sich eintippen. An den Eckgriffen formst du um, das **+** auf einer Kante fügt eine Ecke ein. Eine gewählte Ecke zeigt ihren *Innenwinkel*: Tippst du einen Wert ein, dreht sich die nächste Ecke um sie, die Wand dazwischen behält ihre Länge. Ein rechteckiger Raum zeigt sein Innenmaß von Wand zu Wand.
 
+Für Holz, Eiche, Fischgrät, Parkett, Fliesen, Vinyl, Laminat und Terrassendielen aktiviere **Eigene Verlegerichtung** und gib den Winkel in Grad ein. Das Muster dreht sich in der 3D-Ansicht entsprechend. Im Look Realistisch sieht man dabei das Materialmuster ohne schematische Linien. Deaktiviere das Kontrollkästchen, um die bisherige Richtung und Darstellung wiederherzustellen. Beim Drehen der ganzen Etage oder des Hauses um 90° dreht sich die eingestellte Verlegerichtung mit.
+
 > [!TIP]
 > **＋ Bereich im Raum** nimmt Home-Assistant-Bereiche dazu, die Teil des Raums sind, aber keine eigenen Wände haben, etwa eine Leseecke oder eine Küchenzeile. Ihre Geräte gehören dann zum Raum.
 

@@ -60,6 +60,8 @@
   "find_none": "Bir şey bulunamadı",
   "find_placeholder": "… nerede? Cihaz veya oda",
   "floor_layer": "Katman (gösterilip gizlenebilir)",
+  "floor_direction_custom": "Özel döşeme yönü",
+  "floor_direction_angle": "Döşeme yönü (°)",
   "floor_power_share": "Evin %{n}'i",
   "floor_rooms": "{n} oda",
   "floor_rooms_one": "1 oda",

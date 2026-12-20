@@ -37,6 +37,8 @@
   "floor_gloss_default": "Som materialet",
   "floor_gloss_matte": "Matt",
   "floor_gloss_glossy": "Blank",
+  "floor_direction_custom": "Anpassad läggningsriktning",
+  "floor_direction_angle": "Läggningsriktning (°)",
   "door_color": "Färg på innerdörrar (realistiskt utseende)",
   "roof_color": "Takets färg (realistiskt utseende)",
   "shutter_box": "Rullgardinslåda",

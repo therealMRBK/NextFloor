@@ -459,3 +459,12 @@ def test_room_floor_gloss_is_matte_glossy_or_none() -> None:
     for bad in ("shiny", 1, 0.5, ""):
         with pytest.raises(vol.Invalid):
             ROOM_SCHEMA({**ROOM, "floor_gloss": bad})
+
+
+def test_room_floor_direction_is_optional_and_bounded() -> None:
+    assert "floor_direction" not in ROOM_SCHEMA(ROOM)
+    for ok in (None, 0, 45.25, 90, 360):
+        assert ROOM_SCHEMA({**ROOM, "floor_direction": ok})["floor_direction"] == ok
+    for bad in (-1, 361, "east"):
+        with pytest.raises(vol.Invalid):
+            ROOM_SCHEMA({**ROOM, "floor_direction": bad})

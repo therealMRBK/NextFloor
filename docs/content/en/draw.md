@@ -27,6 +27,8 @@ Open the **Editor** tab (administrators only). The toolbar holds the tools, the 
 
 Describe each room in the side panel: name, **Area** (the link to your Home Assistant devices) and **Floor** material. Position and size can be typed. Drag a corner handle to reshape the room; the **+** on an edge adds a corner. A selected corner shows its *Angle inside the room*: type a value and the next corner turns about it, the wall between keeps its length. A rectangular room shows its inside size from wall to wall.
 
+For wood, oak, herringbone, parquet, tiles, vinyl, laminate and decking, enable **Custom laying direction** and type the angle in degrees. The pattern rotates with that setting in the 3D view. In the Realistic look the room uses the material pattern alone. Clear the checkbox to restore the previous direction and appearance. Turning the whole floor or house by 90° turns custom directions along with it.
+
 > [!TIP]
 > **＋ Area within the room** adds Home Assistant areas that are part of the room but have no walls of their own, such as a reading corner or a kitchenette. Their devices then belong to the room.
 

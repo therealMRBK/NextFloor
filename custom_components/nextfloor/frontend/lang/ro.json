@@ -60,6 +60,8 @@
   "find_none": "Nu s-a găsit nimic",
   "find_placeholder": "Unde este …? Dispozitiv sau cameră",
   "floor_layer": "Strat (poate fi afișat și ascuns)",
+  "floor_direction_custom": "Direcție de montare personalizată",
+  "floor_direction_angle": "Direcție de montare (°)",
   "floor_power_share": "{n} % din casă",
   "floor_rooms": "{n} camere",
   "floor_rooms_one": "1 cameră",

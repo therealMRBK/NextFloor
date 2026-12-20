@@ -60,6 +60,8 @@
   "find_none": "Nič ni najdeno",
   "find_placeholder": "Kje je …? Naprava ali prostor",
   "floor_layer": "Plast (je mogoče prikazati in skriti)",
+  "floor_direction_custom": "Smer polaganja po meri",
+  "floor_direction_angle": "Smer polaganja (°)",
   "floor_power_share": "{n} % hiše",
   "floor_rooms": "{n} prostorov",
   "floor_rooms_one": "1 prostor",

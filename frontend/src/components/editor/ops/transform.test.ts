@@ -75,3 +75,23 @@ test("turning a floor without rooms does nothing", () => {
   doc.floors[0].rooms = [];
   assert.equal(turnQuarterClockwise(doc, { floorId: "g", allFloors: false }), false);
 });
+
+
+test("custom laying directions follow the turned floor, while unset ones stay unset", () => {
+  const doc = house();
+  const ground = doc.floors[0];
+  ground.rooms[0].floor_direction = 45;
+  ground.rooms.push({ ...box("unset", 5, 0, 7, 2), floor_direction: null });
+  const upper = doc.floors[1];
+  upper.rooms[0].floor_direction = 0;
+  const scope = { floorId: "g", allFloors: false };
+  translate(doc, scope, 1, 2);
+  assert.equal(ground.rooms[0].floor_direction, 45);
+  turnQuarterClockwise(doc, scope);
+  assert.equal(ground.rooms[0].floor_direction, 135);
+  assert.equal(ground.rooms[1].floor_direction, null);
+  assert.equal(upper.rooms[0].floor_direction, 0);
+  turnQuarterClockwise(doc, { ...scope, allFloors: true });
+  assert.equal(ground.rooms[0].floor_direction, 225);
+  assert.equal(upper.rooms[0].floor_direction, 90);
+});

@@ -37,6 +37,8 @@
   "floor_gloss_default": "Come il materiale",
   "floor_gloss_matte": "Opaco",
   "floor_gloss_glossy": "Lucido",
+  "floor_direction_custom": "Direzione di posa personalizzata",
+  "floor_direction_angle": "Direzione di posa (°)",
   "door_color": "Colore delle porte interne (aspetto realistico)",
   "roof_color": "Colore del tetto (aspetto realistico)",
   "shutter_box": "Cassonetto della tapparella",

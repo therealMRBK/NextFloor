@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newFloor, type Room, type Vec2 } from "../../model.ts";
 import { buildFloors } from "./floors.ts";
+import { FLOOR_DIRECTION_FLAG, FLOOR_LOOK } from "./look.ts";
 import { materialOfSide, paintOfSide, paintTile, wallMaterialOf, wallPaintOf, type WallPaint } from "./solids.ts";
 
 // a wall 0.2 m thick along z = 0 (from x = 0 to 4): the room "a" lies north of it (z < 0), the room "b" south (z > 0)
@@ -93,4 +94,37 @@ test("a room's floor gloss rides on the floor's tile.y as 4 * its code and leave
   assert.equal(tileOf("matte")?.[1], 1 + 4);
   assert.equal(tileOf("glossy")?.[1], 1 + 8);
   assert.equal(tileOf("matte")?.[0], tileOf(null)?.[0], "the tone in tile.x is untouched");
+});
+
+
+test("the custom room direction rotates only its floor UV and preserves gloss, tone, atlas cell and slabs", () => {
+  const room: Room = { id: "r", name: "r", area_id: null, points: [[0, 0], [4, 0], [4, 3], [0, 3]], floor_material: "oak", floor_color: "#3b2a1e", floor_gloss: "glossy" };
+  const floor = newFloor("f", "F", 0);
+  const make = (floor_direction?: number | null, floor_material = "oak", floor_gloss = room.floor_gloss) =>
+    buildFloors({ ...floor, rooms: [{ ...room, floor_direction, floor_material, floor_gloss }] }, []);
+  const legacy = make();
+  const legacyEnd = legacy.roomTris[0].end * 3 * 2;
+  for (const [direction, cosine, sine] of [[0, 1, 0], [90, 0, 1], [45, Math.SQRT1_2, Math.SQRT1_2]]) {
+    const custom = make(direction);
+    assert.deepEqual(custom.buffer.p, legacy.buffer.p);
+    assert.deepEqual(custom.buffer.c, legacy.buffer.c);
+    assert.deepEqual(custom.buffer.uv?.slice(legacyEnd), legacy.buffer.uv?.slice(legacyEnd));
+    assert.deepEqual(custom.buffer.tile?.slice(legacyEnd), legacy.buffer.tile?.slice(legacyEnd));
+    for (let i = 0; i < legacyEnd; i += 2) {
+      const [x, z] = legacy.buffer.uv!.slice(i, i + 2);
+      assert.ok(Math.abs(custom.buffer.uv![i] - (x * cosine + z * sine)) < 1e-8);
+      assert.ok(Math.abs(custom.buffer.uv![i + 1] - (z * cosine - x * sine)) < 1e-8);
+      assert.equal(custom.buffer.tile![i], legacy.buffer.tile![i]);
+      assert.equal(custom.buffer.tile![i + 1], legacy.buffer.tile![i + 1] + FLOOR_DIRECTION_FLAG);
+    }
+  }
+  for (const gloss of [null, "matte", "glossy"] as const) {
+    const row = FLOOR_LOOK.oak.tile[1];
+    const rowCode = gloss === null ? 0 : gloss === "matte" ? 1 : 2;
+    assert.equal(make(90, "oak", gloss).buffer.tile![1], row + 4 * rowCode + FLOOR_DIRECTION_FLAG);
+  }
+  assert.deepEqual(make(null).buffer.uv, legacy.buffer.uv);
+  assert.deepEqual(make(null).buffer.tile, legacy.buffer.tile);
+  assert.deepEqual(make(45, "carpet").buffer.uv, make(undefined, "carpet").buffer.uv);
+  assert.deepEqual(make(45, "carpet").buffer.tile, make(undefined, "carpet").buffer.tile);
 });

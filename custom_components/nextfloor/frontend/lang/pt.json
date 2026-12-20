@@ -37,6 +37,8 @@
   "floor_gloss_default": "Como o material",
   "floor_gloss_matte": "Fosco",
   "floor_gloss_glossy": "Brilhante",
+  "floor_direction_custom": "Direção de assentamento personalizada",
+  "floor_direction_angle": "Direção de assentamento (°)",
   "door_color": "Cor das portas interiores (aspeto realista)",
   "roof_color": "Cor do telhado (aspeto realista)",
   "shutter_box": "Caixa do estore",

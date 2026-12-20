@@ -37,6 +37,8 @@
   "floor_gloss_default": "Como el material",
   "floor_gloss_matte": "Mate",
   "floor_gloss_glossy": "Brillante",
+  "floor_direction_custom": "Dirección de colocación personalizada",
+  "floor_direction_angle": "Dirección de colocación (°)",
   "door_color": "Color de las puertas interiores (aspecto realista)",
   "roof_color": "Color del tejado (aspecto realista)",
   "shutter_box": "Cajón de la persiana",

@@ -24,3 +24,22 @@ test("the glass walls take the realistic wall materials, and their cyan glass ti
   // the other looks keep their glass walls as they were: nothing but the real look maps them
   assert.ok(!shader.fragmentShader.includes("nfThemed(diffuseColor.rgb"), "no other look touches them");
 });
+
+
+test("only the custom laying direction hides schematic lines in the realistic floor pass", () => {
+  const look = { value: 4 };
+  const { floor, pattern } = makeFloorMaterials({
+    mask: { standing: { value: 0xffff }, glass: { value: 0 } }, look, theme: "real", textures: {} as never,
+  });
+  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <begin_vertex>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <map_fragment>\n#include <color_fragment>" };
+  pattern.onBeforeCompile(shader as never, undefined as never);
+  assert.equal(shader.uniforms.uTheme, look);
+  assert.match(shader.vertexShader, /vNfCustomDirection = step\(12\.0, tile\.y\)/);
+  assert.match(shader.fragmentShader, /uTheme == 4 && vNfCustomDirection > 0\.5/);
+  const floorShader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+  floor.onBeforeCompile(floorShader as never, undefined as never);
+  assert.match(floorShader.vertexShader, /vNfFloorUv = uv/);
+  assert.match(floorShader.fragmentShader, /float gl = mod\(rowCode, 3\.0\)/);
+  assert.match(floorShader.fragmentShader, /if \(rowCode >= 3\.0\) floorUv = vNfFloorUv/);
+  assert.match(floorShader.fragmentShader, /floorUv : floorUv\.yx/, "both parquet axes rotate");
+});

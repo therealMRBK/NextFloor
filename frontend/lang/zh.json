@@ -1837,6 +1837,8 @@
  "floor_gloss_default": "随材质",
  "floor_gloss_matte": "哑光",
  "floor_gloss_glossy": "高光",
+ "floor_direction_custom": "自定义铺设方向",
+ "floor_direction_angle": "铺设方向（°）",
  "door_color": "室内门颜色（写实外观）",
  "roof_color": "屋顶颜色（写实外观）",
  "shutter_box": "卷帘盒",

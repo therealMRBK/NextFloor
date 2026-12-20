@@ -2779,6 +2779,8 @@
  "floor_gloss_default": "Com el material",
  "floor_gloss_matte": "Opac",
  "floor_gloss_glossy": "Brillant",
+ "floor_direction_custom": "Direcció de col·locació personalitzada",
+ "floor_direction_angle": "Direcció de col·locació (°)",
  "door_color": "Color de les portes interiors (aspecte realista)",
  "roof_color": "Color de la teulada (aspecte realista)",
  "shutter_box": "Calaix de la persiana",
