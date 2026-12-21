@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
+
 ## [0.39.7] - 2026-12-20
 
 ### Added
