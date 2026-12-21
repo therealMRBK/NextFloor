@@ -314,6 +314,36 @@ test("between a lowered and a higher lowered room the step spans just the differ
   assert.ok(ys.some((y) => Math.abs(y + 0.4) < 1e-6) && ys.every((y) => y <= -0.4 + 1e-6), "never above the higher floor");
 });
 
+test("floor openings follow the room level and close its raised plinth (#392)", () => {
+  const hole: Vec2[] = [[1, 1], [3, 1], [3, 2], [1, 2]];
+  for (const [level, bottom] of [[0, -0.2], [0.17, -0.03], [0.4, 0], [-0.39, -0.59]]) {
+    const floor = floorOf([{ ...room("r", 0, 0, 4, 3), floor_offset: level }]);
+    const g = buildFloorGeometry(floor, OUTER, INNER, [hole]);
+    const pos = g.floor.getAttribute("position");
+    const inside = (x: number, z: number) => x > 0.9 && x < 3.1 && z > 0.9 && z < 2.1;
+    const faces: number[][] = [];
+    for (let t = 0; t < pos.count; t += 3) {
+      const vertices = [0, 1, 2].map((i) => [pos.getX(t + i), pos.getY(t + i), pos.getZ(t + i)]);
+      if (!vertices.every(([x, , z]) => inside(x, z))) continue;
+      const ys = vertices.map(([, y]) => y);
+      if (Math.max(...ys) - Math.min(...ys) > 0.001) faces.push(ys);
+    }
+    assert.equal(faces.length, 8, "the opening has two side triangles per edge");
+    for (const ys of faces) {
+      near(Math.max(...ys), level);
+      near(Math.min(...ys), bottom);
+    }
+    const lines = g.lines.getAttribute("position");
+    const rimYs: number[] = [];
+    for (let i = 0; i < lines.count; i++) {
+      if (inside(lines.getX(i), lines.getZ(i))) rimYs.push(lines.getY(i));
+    }
+    assert.equal(rimYs.length, 16, "the opening has an upper and lower rim");
+    near(Math.min(...rimYs), bottom);
+    near(Math.max(...rimYs), level + 0.006);
+  }
+});
+
 test("a stair under the line between two rooms upstairs opens both of them (#116)", () => {
   const stairs: Furniture = { id: "st", type: "stairs", x: 3, z: 2, rotation: 0, w: 2, d: 2.6, h: 2.8, variant: null, entity: null, power: null };
   const lower = { ...floorOf([room("a", 0, 0, 6, 4)], [], [stairs]), id: "g", elevation: 0 };
