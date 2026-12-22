@@ -2,6 +2,7 @@
 // live balance reads is loaded, and the balance is worked out again for every quarter hour, so the curves always mean what the
 // numbers on the card mean (automatic sensors included).
 
+import { toCelsius } from "../entities/kinds.ts";
 import type { HomeAssistant } from "../types.ts";
 import { hassAt, type History } from "./time-travel.ts";
 
@@ -34,6 +35,22 @@ export function dayCurves(hass: HomeAssistant, history: History, from: number, t
     use.push(s.consumption);
   }
   return { solar, use };
+}
+
+/** A room's temperature history in °C at `samples` evenly spread moments between from and to. */
+export function temperatureCurve(hass: HomeAssistant, history: History, sources: readonly string[], from: number, to: number, samples = 96): (number | null)[] {
+  const curve: (number | null)[] = [];
+  for (let i = 1; i <= samples; i++) {
+    const at = hassAt(hass, history, from + ((to - from) * i) / samples);
+    const values = sources
+      .map((id) => {
+        const st = at.states[id];
+        return id.startsWith("climate.") ? Number(st?.attributes.current_temperature) : toCelsius(Number(st?.state), st?.attributes.unit_of_measurement);
+      })
+      .filter(Number.isFinite);
+    curve.push(values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+  }
+  return curve;
 }
 
 /** An SVG path through the values (missing ones break the line), scaled into width × height with `top` as the highest value. */
