@@ -7398,7 +7398,8 @@ void main() {
       .nf-find {
         position: absolute;
         left: 12px;
-        bottom: calc(10px + var(--nf-bottom-inset, 0px));
+        /* The compact panel footer shares the search button's row, so the open field sits above it. */
+        bottom: calc(10px + var(--nf-bottom-inset, 0px) + var(--nf-find-extra-inset, 0px));
         width: min(340px, calc(100% - 24px));
         display: flex;
         flex-direction: column-reverse;
@@ -8271,8 +8272,13 @@ void main() {
   .nf-opts-btn {
     display: none;
   }
-  /* phones: the view options fold behind ⚙ (one header row instead of three) */
-  @media (max-width: 700px) {
+  /* Phones and short landscape screens keep the view options behind the gear. */
+  @media (max-width: 700px), (max-width: 1000px) and (max-height: 600px) {
+    .nf-header {
+      min-height: 48px;
+      gap: 4px;
+      padding: 4px 8px;
+    }
     .nf-opts-btn {
       display: grid;
       place-items: center;
@@ -8305,6 +8311,28 @@ void main() {
     }
     .nf-header .nf-grow {
       display: none;
+    }
+  }
+  /* The four mode tabs remain direct targets on a phone, alongside the gear and version. */
+  @media (max-width: 700px) {
+    .nf-header h1 {
+      margin: 0;
+    }
+    .nf-brand-name,
+    .nf-header [role="tab"] > span {
+      display: none;
+    }
+    .nf-header [role="tablist"] {
+      padding: 3px;
+      gap: 2px;
+    }
+    .nf-header [role="tab"] {
+      min-width: 36px;
+      padding: 4px;
+      font-size: 15px;
+    }
+    .nf-header [role="tab"]::before {
+      content: attr(data-short);
     }
   }
   /* the installed version, at the far right of the header */
@@ -8561,6 +8589,40 @@ void main() {
       width: auto;
     }
   }
+  /* Where the stage has room for both sets of controls, share the viewer's bottom row. */
+  @container nf (min-width: 380px) and (max-width: 900px) {
+    .nf-compact-footer nf-view3d {
+      --nf-bottom-inset: var(--nf-safe-bottom, env(safe-area-inset-bottom, 0px));
+      --nf-find-extra-inset: 52px;
+    }
+    .nf-compact-footer .nf-overlay {
+      left: 236px;
+      bottom: calc(12px + var(--nf-safe-bottom, env(safe-area-inset-bottom, 0px)));
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .nf-compact-footer .nf-switches-toggle {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nf-compact-footer .nf-overlay-back {
+      flex: 0 0 36px;
+      padding: 4px;
+    }
+    .nf-compact-footer .nf-overlay-back::before {
+      content: "←";
+    }
+    .nf-compact-footer .nf-overlay-back > span {
+      display: none;
+    }
+    .nf-compact-footer .nf-switches {
+      left: auto;
+      width: min(520px, calc(100cqw - 24px));
+      max-height: min(60vh, 420px, max(64px, calc(100cqh - 70px)));
+      box-sizing: border-box;
+    }
+  }
   /* the switches: a menu that opens upwards from the bar, over the stage, closed by a tap beside it or Escape */
   .nf-switches-veil {
     position: fixed;
@@ -8695,10 +8757,10 @@ void main() {
           <button aria-pressed=${e.viewOnly} title=${this.t("view_only_hint")} @click=${()=>this.setPref("viewOnly",!e.viewOnly)}>👁 ${this.t("view_only")}</button>
           <button aria-pressed=${e.stats} title=${this.t("fps_title")} @click=${()=>this.setPref("stats",!e.stats)}>${this.t("fps")}</button>
         </div>
-      </div>`}renderHeader(e){let t=this.data.saveState,n=(o,s,a="")=>g`<button role="tab" class=${a} aria-pressed=${this._mode===o} @click=${()=>this.setMode(o)}>${s}</button>`,r=t==="saving"?"saving":t==="saved"?"saved":"save_error";return g`<header class="nf-header">
+      </div>`}renderHeader(e){let t=this.data.saveState,n=(o,s,a,l="")=>g`<button role="tab" class=${l} aria-pressed=${this._mode===o} aria-label=${s} title=${s} data-short=${a} @click=${()=>this.setMode(o)}><span>${s}</span></button>`,r=t==="saving"?"saving":t==="saved"?"saved":"save_error";return g`<header class="nf-header">
       <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
-      <h1>${Dm}NextFloor</h1>
-      ${this.isAdmin?g`<div class="nf-seg" role="tablist">${n("view",this.t("view"))}${n("editor",this.t("editor"))}${n("settings",`\u2699 ${this.t("settings")}`)}${n("extensions",`\u2726 ${this.t("ext_tab")}`,"nf-tab-ext")}</div>`:b}
+      <h1 aria-label="NextFloor">${Dm}<span class="nf-brand-name">NextFloor</span></h1>
+      ${this.isAdmin?g`<div class="nf-seg" role="tablist">${n("view",this.t("view"),"3D")}${n("editor",this.t("editor"),"\u270E")}${n("settings",`\u2699 ${this.t("settings")}`,"\u2699")}${n("extensions",`\u2726 ${this.t("ext_tab")}`,"\u2726","nf-tab-ext")}</div>`:b}
       <span class="nf-grow"></span>
       ${this._mode==="view"&&e?.floors.some(o=>o.rooms.length)?this.renderViewOptions():b}
       ${this._mode==="view"&&e?g`<button class="nf-opts-btn" title=${this.t("controls_hide")} aria-label=${this.t("controls_hide")} @click=${()=>this.setPref("clean",!0)}>🖥️</button>`:b}
@@ -8739,7 +8801,7 @@ void main() {
         </button>`)]),l=this.t(r?"nav_row":"nav_wrap");return g`<nav class="nf-nav ${r?"nf-nav-wrap":""}" @wheel=${this.onNavWheel}>
       ${s}${a}
       <button class="nf-chip nf-nav-toggle" title=${l} aria-label=${l} aria-pressed=${r} @click=${()=>this.setPref("navWrap",!r)}>${r?"\u2194":"\u2261"}</button>
-    </nav>`}toggleChip(e,t,n){return g`<button class="nf-chip" aria-pressed=${this._prefs[e]} title=${n?this.t(n):b} @click=${()=>this.setPref(e,!this._prefs[e])}>${this.t(t)}</button>`}renderOverlay(e){let t=this._prefs,n=this.t,r=(u,d)=>g`<div class="nf-seg">${[u,d].map(([h,f,p])=>g`<button aria-pressed=${h} @click=${f}>${p}</button>`)}</div>`,o=["none","temperature","humidity","co2","mould","comfort","power","sun","values","wifi"],s=["dim","stacked","single"],a=e.floors.length>1,l=this._roomId||this._floorId&&a?g`<button class="nf-chip" @click=${()=>this.back()}>${n("back")}</button>`:b,c=g`<button class="nf-chip" aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${()=>this._switchesOpen=!this._switchesOpen}>☰ ${n("bars_unfold")} <span class="nf-caret">${this._switchesOpen?"\u25BE":"\u25B4"}</span></button>`;return this._switchesOpen?g`<div class="nf-overlay">
+    </nav>`}toggleChip(e,t,n){return g`<button class="nf-chip" aria-pressed=${this._prefs[e]} title=${n?this.t(n):b} @click=${()=>this.setPref(e,!this._prefs[e])}>${this.t(t)}</button>`}renderOverlay(e){let t=this._prefs,n=this.t,r=(u,d)=>g`<div class="nf-seg">${[u,d].map(([h,f,p])=>g`<button aria-pressed=${h} @click=${f}>${p}</button>`)}</div>`,o=["none","temperature","humidity","co2","mould","comfort","power","sun","values","wifi"],s=["dim","stacked","single"],a=e.floors.length>1,l=this._roomId||this._floorId&&a?g`<button class="nf-chip nf-overlay-back" aria-label=${n("back")} title=${n("back")} @click=${()=>this.back()}><span>${n("back")}</span></button>`:b,c=g`<button class="nf-chip nf-switches-toggle" aria-label=${n("bars_unfold")} title=${n("bars_unfold")} aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${()=>this._switchesOpen=!this._switchesOpen}>☰ ${n("bars_unfold")} <span class="nf-caret">${this._switchesOpen?"\u25BE":"\u25B4"}</span></button>`;return this._switchesOpen?g`<div class="nf-overlay">
       <div class="nf-switches-veil" @click=${()=>this._switchesOpen=!1}></div>
       <div class="nf-switches" role="group" aria-label=${n("bars_unfold")} @keydown=${u=>u.key==="Escape"&&(this._switchesOpen=!1)}>
       <div class="nf-seg">
@@ -8762,12 +8824,12 @@ void main() {
       ${t.timeSlider?this.renderTimeOfDay():b}
       </div>
       ${c}${l}
-    </div>`:g`<div class="nf-overlay">${c}${l}</div>`}renderView(e){if(!e.floors.some(r=>r.rooms.length))return g`<div class="nf-empty">
+    </div>`:g`<div class="nf-overlay">${c}${l}</div>`}renderView(e){if(!e.floors.some(s=>s.rooms.length))return g`<div class="nf-empty">
         <p>${this.t(this.isAdmin?e.floors.length?"no_rooms_admin":"no_building_admin":"no_building")}</p>
         ${this.isAdmin?g`<button class="nf-btn nf-primary" @click=${()=>this.setMode("editor")}>${this.t("open_editor")}</button>`:b}
-      </div>`;let t=this._prefs,n=e.floors.flatMap(r=>r.rooms).find(r=>r.id===this._roomId)??null;return this.furnishHost.hass=this.hass,this.furnishHost.building=e,g`
+      </div>`;let t=this._prefs,n=e.floors.flatMap(s=>s.rooms).find(s=>s.id===this._roomId)??null;this.furnishHost.hass=this.hass,this.furnishHost.building=e;let r=e.settings.quick_controls?.length&&e.settings.tablet_ui?.show_quick_dock!==!1,o=!t.clean&&!t.stats&&!this._roomId&&!this._outside&&!this._furnish&&!r;return g`
       ${t.clean&&!e.settings.tablet_ui?.show_nav_in_kiosk?b:this.renderNav(e)}
-      <div class="nf-stage-wrap ${this._roomId?"nf-room-open":""}">
+      <div class="nf-stage-wrap ${this._roomId?"nf-room-open":""} ${o?"nf-compact-footer":""}">
         <nf-view3d
           class="nf-body"
           ?floor-tabs=${e.floors.length>1&&(!t.clean||e.settings.tablet_ui?.show_nav_in_kiosk)}
@@ -8811,16 +8873,16 @@ void main() {
           .zoom=${t.zoom/100}
           ?furnish=${this._furnish}
           .selectedFurniture=${this._selFurniture}
-          @furniture-select=${r=>this._selFurniture=r.detail.id}
-          @furniture-move=${r=>this.applyEdit(o=>Tm(o,r.detail.id,r.detail.x,r.detail.z))}
-          @device-select=${r=>this._selDevice=r.detail.id}
-          @device-move=${r=>this.applyEdit(o=>Em(o,r.detail.id,r.detail.x,r.detail.z))}
+          @furniture-select=${s=>this._selFurniture=s.detail.id}
+          @furniture-move=${s=>this.applyEdit(a=>Tm(a,s.detail.id,s.detail.x,s.detail.z))}
+          @device-select=${s=>this._selDevice=s.detail.id}
+          @device-move=${s=>this.applyEdit(a=>Em(a,s.detail.id,s.detail.x,s.detail.z))}
           .quality=${t.quality}
           ?showStats=${t.stats}
           @room-tap=${this.onRoomTap}
-            @floor-tap=${r=>this.openFloor(r.detail.floorId)}
+            @floor-tap=${s=>this.openFloor(s.detail.floorId)}
           @back=${()=>this.back()}
-          @low-change=${r=>{this._low=r.detail,this.toggleAttribute("low",r.detail)}}
+          @low-change=${s=>{this._low=s.detail,this.toggleAttribute("low",s.detail)}}
         ></nf-view3d>
         ${n?g`<nf-room-panel
               ?low=${this._low}
@@ -8828,11 +8890,11 @@ void main() {
               class="nf-room-panel"
               .hass=${wn(this.hass,t.viewOnly)}
               .room=${n}
-              .floor=${e.floors.find(r=>r.rooms.some(o=>o.id===this._roomId))??null}
+              .floor=${e.floors.find(s=>s.rooms.some(a=>a.id===this._roomId))??null}
               .confirmEntities=${sn(this.hass,e.floors)}
               .phrases=${e.settings.announce_phrases??null}
-              .rooms=${e.floors.flatMap(r=>r.rooms)}
-              @mood-change=${r=>this.saveMoods(r.detail.roomId,r.detail.moods)}
+              .rooms=${e.floors.flatMap(s=>s.rooms)}
+              @mood-change=${s=>this.saveMoods(s.detail.roomId,s.detail.moods)}
               @close=${()=>this._roomId=null}
             ></nf-room-panel>`:this._outside?g`<nf-room-panel
                 ?low=${this._low}

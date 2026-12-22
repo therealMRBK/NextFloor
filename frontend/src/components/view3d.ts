@@ -4431,7 +4431,8 @@ export class NfView3d extends LitElement {
       .nf-find {
         position: absolute;
         left: 12px;
-        bottom: calc(10px + var(--nf-bottom-inset, 0px));
+        /* The compact panel footer shares the search button's row, so the open field sits above it. */
+        bottom: calc(10px + var(--nf-bottom-inset, 0px) + var(--nf-find-extra-inset, 0px));
         width: min(340px, calc(100% - 24px));
         display: flex;
         flex-direction: column-reverse;

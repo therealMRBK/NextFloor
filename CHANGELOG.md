@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Compact mobile controls** (#345): the panel keeps its mode tabs and view options in a compact header on phones, folds view options on short landscape screens, and shares the bottom row between navigation and view switches where there is room.
+
 ### Fixed
 
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
