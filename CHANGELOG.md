@@ -10,6 +10,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Floor openings at room levels** (#392): stairwell and floor-opening sides now reach the raised or lowered room’s own floor level, including the buildup to the storey floor, so the opening no longer has a visible gap around its rim.
 
+- **Tilted ceiling fans** (#398): the native fan body and spinning blades now follow its furniture tilt about the mounting point, including when a ceiling fan is set sideways at wall height.
+
 ## [0.39.7] - 2026-12-20
 
 ### Added

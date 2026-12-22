@@ -115,6 +115,9 @@ export interface DeviceMarker {
   lightY?: number;
   /** Hanging lamps and fans: the ceiling they hang from (null = the floor height). */
   ceiling?: number;
+  /** Native ceiling fan: tilt about its width and depth axes (degrees), around the mounting point. */
+  tiltX?: number;
+  tiltZ?: number;
   /** Ceiling fan: turns of its blades per second (0 or unset = standing still). */
   spin?: number;
   /** A colour effect runs (colour loop …): the colour is animated in 3D. */
