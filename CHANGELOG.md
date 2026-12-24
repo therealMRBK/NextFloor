@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Room-only views**: shared doors and windows remain visible from either room. Stairs crossing room boundaries and their floor openings also remain visible when the source room or floor is hidden.
+
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
 
 - **Floor openings at room levels** (#392): stairwell and floor-opening sides now reach the raised or lowered room’s own floor level, including the buildup to the storey floor, so the opening no longer has a visible gap around its rim.
