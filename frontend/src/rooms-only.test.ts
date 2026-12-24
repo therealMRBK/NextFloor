@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyBuilding, newFloor, type Building, type Furniture, type OutdoorArea, type Room } from "./model.ts";
-import { roomsOnly } from "./rooms-only.ts";
+import { floorWalls } from "./geometry/walls.ts";
+import { emptyBuilding, newFloor, type Building, type Furniture, type Opening, type OutdoorArea, type Room } from "./model.ts";
+import { roomViewSource, roomsOnly } from "./rooms-only.ts";
+import { stairHoles } from "./viewer/build/build.ts";
+import { bucketWalls, placeOpenings, roofLimits } from "./viewer/build/placement.ts";
 
 const room = (id: string, x0: number, x1: number): Room => ({ id, name: id, area_id: null, points: [[x0, 0], [x1, 0], [x1, 4], [x0, 4]], floor_material: "wood" });
 const sofa = (id: string, x: number): Furniture => ({ id, type: "sofa", x, z: 2, rotation: 0, w: 2, d: 1, h: 0.8, variant: null });
@@ -39,4 +42,82 @@ test("rooms of several floors keep their floors; unknown ids are ignored; the pl
   assert.equal(r.floors[0].rooms.length, 1);
   assert.equal(b.floors[0].rooms.length, 3, "the original keeps all its rooms");
   assert.equal(roomsOnly(b, ["zzz"]).floors.length, 0);
+});
+
+test("a shared door is visible from either room without changing the saved opening", () => {
+  const b = house();
+  const floor = b.floors[0];
+  const door = { ...floor.openings[0], id: "shared", room_id: "a", edge: 1, offset: 1.5 } as Opening;
+  floor.openings = [door];
+  const original = JSON.stringify(b);
+  const view = roomsOnly(b, ["b"]).floors[0];
+  assert.equal(view.openings.length, 1);
+  assert.deepEqual([view.openings[0].id, view.openings[0].room_id, view.openings[0].edge, view.openings[0].offset], ["shared", "b", 3, 2.5]);
+  const walls = floorWalls(view, b.settings);
+  const { openings } = placeOpenings(view, walls, bucketWalls(walls).wallBucket, roofLimits());
+  assert.equal(openings.length, 1, "the opening can be resolved on the reduced wall");
+  assert.equal(openings[0].opening.style, "interior");
+  assert.equal(roomsOnly(b, ["a", "b"]).floors[0].openings.length, 1, "no duplicate when both rooms are visible");
+  assert.equal(roomsOnly(b, ["c"]).floors[0].openings.length, 0, "an unrelated room gets no opening");
+  assert.equal(JSON.stringify(b), original);
+});
+
+test("a shared window survives when rooms are drawn with a gap between their faces", () => {
+  const b = house();
+  b.settings.rooms_as_drawn = true;
+  const floor = b.floors[0];
+  floor.rooms[1] = room("b", 4.2, 8);
+  floor.openings = [{ ...floor.openings[0], id: "window", room_id: "a", edge: 1, offset: 1, type: "window", sill: 0.9 } as Opening];
+  const view = roomsOnly(b, ["b"]).floors[0];
+  assert.equal(view.openings.length, 1);
+  assert.equal(view.openings[0].room_id, "b");
+  const walls = floorWalls(view, b.settings);
+  assert.equal(placeOpenings(view, walls, bucketWalls(walls).wallBucket, roofLimits()).openings.length, 1);
+});
+
+test("viewing a shared opening from the other room preserves its hinge and swing", () => {
+  for (const type of ["door", "window"] as const) {
+    for (const swing of ["in", "out"] as const) {
+      const b = house();
+      const floor = b.floors[0];
+      floor.openings = [{ ...floor.openings[0], room_id: "a", edge: 1, offset: 1.5, type, swing } as Opening];
+      const view = roomsOnly(b, ["b"]).floors[0];
+      const resolve = (f: typeof floor) => {
+        const walls = floorWalls(f, b.settings);
+        return placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits()).openings[0];
+      };
+      const before = resolve(floor);
+      const after = resolve(view);
+      const hinge = (o: typeof before) => o.start.map((v, i) => v + o.axis[i] * (o.hingeAtStart ? 0 : o.width));
+      const direction = (o: typeof before) => o.toRoom.map((v) => v * (type === "door" && o.opening.swing === "out" ? -1 : 1));
+      assert.deepEqual(hinge(after), hinge(before), type + " hinge");
+      direction(after).forEach((v, i) => assert.ok(Math.abs(v - direction(before)[i]) < 1e-6, type + " swing"));
+    }
+  }
+});
+
+test("stairs and stairwells crossing a room boundary remain visible from either side", () => {
+  const b = house();
+  const floor = b.floors[0];
+  const stair = { ...sofa("stairs", 3), type: "stairs", w: 4, d: 1 };
+  const well = { ...sofa("well", 5), type: "stairwell", w: 4, d: 1 };
+  floor.furniture = [stair, well, sofa("unrelated", 2)];
+  assert.deepEqual(roomsOnly(b, ["a"]).floors[0].furniture.map((f) => f.id), ["stairs", "well", "unrelated"]);
+  assert.deepEqual(roomsOnly(b, ["b"]).floors[0].furniture.map((f) => f.id), ["stairs", "well"]);
+  assert.deepEqual(roomsOnly(b, ["c"]).floors[0].furniture, []);
+});
+
+test("an upstairs room retains the opening made by stairs on a hidden lower floor", () => {
+  const b = house();
+  b.floors[0].furniture = [{ ...sofa("stairs", 2), type: "stairs", h: 3.2 }];
+  const upper = b.floors[1];
+  const view = roomsOnly(b, ["d"]);
+  assert.equal(view.floors.length, 1);
+  const source = roomViewSource(view.floors[0]);
+  assert.ok(source);
+  assert.equal(roomViewSource({ ...view.floors[0] }), source, "live view copies retain the source");
+  assert.doesNotThrow(() => JSON.stringify(view), "source context stays out of saved plans");
+  assert.equal(stairHoles(source.floors, source.floor).length, 1);
+  assert.equal(stairHoles(view.floors, view.floors[0]).length, 0, "the reduced floors alone lose the stair");
+  assert.equal(source.floor, upper);
 });

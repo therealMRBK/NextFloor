@@ -26,6 +26,7 @@ import { outlineOf } from "./outline.ts";
 import { bucketWalls, placeOpenings, roofLimits } from "./placement.ts";
 import { buildShadow } from "./shadow.ts";
 import { buildWallSolids, type WallMaterial, type WallPaint } from "./solids.ts";
+import { appendConnectedStair, type ConnectedStair } from "./stair-context.ts";
 import type { FloorGeometry } from "./types.ts";
 
 export function buildFloorGeometry(
@@ -46,6 +47,7 @@ export function buildFloorGeometry(
   asDrawn = false,
   /** Wall materials for each side face. */
   wallMaterial?: WallMaterial,
+  connected: ConnectedStair[] = [],
 ): FloorGeometry {
   const { walls, open: openRooms } = generateWalls(floor.rooms, { exterior: wallExterior, interior: wallInterior, ...(asDrawn ? { asDrawn } : {}) }, floor.walls ?? []);
   const limits = roofLimits(roofUnder);
@@ -93,6 +95,16 @@ export function buildFloorGeometry(
       cutLinesAbove(lines, firstLine, cut, FURN_OFFSET);
     }
     furnitureTris.push({ id: piece.id, start, end: wallBuf.count });
+  }
+  // The selected room may be on the other end of a stair whose owning floor
+  // was removed from the room-only plan. Keep its steps visible in the opening.
+  for (const stair of connected) {
+    const start = wallBuf.count;
+    const firstLine = lines.p.length / 6;
+    appendConnectedStair(wallBuf, lines, stair, floor, stair.clipRooms ?? floor.rooms);
+    cutAbove(wallBuf, start, cut, FURN_OFFSET);
+    cutLinesAbove(lines, firstLine, cut, FURN_OFFSET);
+    furnitureTris.push({ id: stair.piece.id, start, end: wallBuf.count });
   }
 
   return {
