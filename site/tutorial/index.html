@@ -78,7 +78,7 @@
           note: "英语配音。字幕有英语、德语和简体中文（播放器里的 CC 按钮）。视频里的演示使用虚构设备，不会切换任何真实设备。点右侧章节可跳转。",
         },
       }[LANG];
-      document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG;
+      document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
       document.title = TXT.pageTitle;
       document.getElementById("h1").textContent = TXT.title;
       document.getElementById("demo").textContent = TXT.demo;
@@ -86,7 +86,9 @@
       guide.textContent = TXT.guide;
       guide.href = TXT.guideHref;
       document.getElementById("note").textContent = TXT.note;
-      document.getElementById("chaptersTitle").textContent = TXT.chapters;
+      const chaptersTitle = document.getElementById("chaptersTitle");
+      chaptersTitle.textContent = TXT.chapters;
+      chaptersTitle.closest("nav").setAttribute("aria-label", TXT.chapters);
       const video = document.getElementById("v");
       const box = document.getElementById("chapters");
       const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

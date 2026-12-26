@@ -10,7 +10,7 @@
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=therealMRBK&repository=NextFloor&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="在 HACS 中打开"></a>
 <a href="https://therealmrbk.github.io/NextFloor/docs/en/"><img src="https://img.shields.io/badge/%F0%9F%93%9A-Documentation-1f6feb?style=for-the-badge" alt="文档"></a>
 <a href="https://therealmrbk.github.io/NextFloor/"><img src="https://img.shields.io/badge/%E2%96%B6-Online%20demo-00b4d8?style=for-the-badge" alt="在线演示"></a>
-<a href="https://therealmrbk.github.io/NextFloor/preview/index.html?showcase&lang=en"><img src="https://img.shields.io/badge/%E2%96%A6-All%20models-8a63d2?style=for-the-badge" alt="全部模型"></a>
+<a href="https://therealmrbk.github.io/NextFloor/preview/index.html?showcase&lang=zh"><img src="https://img.shields.io/badge/%E2%96%A6-All%20models-8a63d2?style=for-the-badge" alt="全部模型"></a>
 <a href="https://ko-fi.com/therealmrbk"><img src="https://img.shields.io/badge/%E2%98%95-Support%20on%20Ko--fi-ff5e5b?style=for-the-badge" alt="在 Ko-fi 上支持 NextFloor"></a>
 </p>
 

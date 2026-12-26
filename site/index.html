@@ -15,7 +15,7 @@
     </style>
     <script>
       // German browsers get the German demo, Chinese browsers the Chinese one, everyone else the English one
-      const l = (navigator.language || "en").toLowerCase();
+      const l = (new URLSearchParams(location.search).get("lang") || navigator.language || "en").toLowerCase();
       const lang = l.startsWith("de") ? "de" : l.startsWith("zh") ? "zh" : "en";
       location.replace("preview/index.html?site&lang=" + lang);
     </script>
