@@ -69,7 +69,7 @@ import type { Vec2 } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
-import { createDevicePin, pinReadout, type PinHooks } from "./scene/pins.ts";
+import { createDevicePin, pinReadout, pinStateText, type PinHooks } from "./scene/pins.ts";
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
@@ -885,16 +885,17 @@ export class NextFloorViewer {
         pin.icon = d.icon;
         el.querySelector(".nf-dev-icon")!.innerHTML = d.icon;
       }
-      if (pin.text !== d.text) {
-        pin.text = d.text;
-        el.querySelector(".nf-dev-text")!.textContent = d.text;
+      const watt = pinReadout(d);
+      const text = pinStateText(d, watt);
+      if (pin.text !== text) {
+        pin.text = text;
+        el.querySelector(".nf-dev-text")!.textContent = text;
       }
       const caption = d.caption ?? "";
       if (pin.caption !== caption) {
         pin.caption = caption;
         el.querySelector(".nf-dev-name")!.textContent = caption;
       }
-      const watt = pinReadout(d);
       if (pin.watt !== watt) {
         pin.watt = watt;
         el.querySelector(".nf-dev-watt")!.textContent = watt;
