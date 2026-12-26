@@ -2721,7 +2721,7 @@ ${i}`}else o=qf(s)}}catch(s){let a=s.message,c={not_json:"import_error_not_json"
     font-weight: var(--nf-dim-weight, 600);
     fill: var(--nf-text);
     paint-order: stroke;
-    stroke: rgba(10, 16, 32, 0.85);
+    stroke: var(--nf-bg);
     stroke-width: var(--nf-dim-stroke, 3px);
   }
   .nf-note rect {
