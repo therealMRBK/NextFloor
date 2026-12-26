@@ -13,3 +13,11 @@ export function ownTaps(b: Building, markers: readonly { id: string; furnitureId
   // only a tap action needs a pin of its own: a plain pin with nothing to tap would be dead
   return { pins, bare: items.filter(({ item }) => item.tap?.action && !pinned.has(item.id)) };
 }
+
+/** The entity shown by an item's own action marker. */
+export function tapStatusEntity(item: Furniture): string | null {
+  if (!item.tap?.action) return null;
+  if (item.tap.action === "more_info" && item.tap.target?.startsWith("cover.")) return item.tap.target;
+  const target = item.tap.data?.entity_id;
+  return typeof target === "string" ? target : item.entity ?? null;
+}
