@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.8] - 2026-12-26
+
 ### Changed
 
 - **Chinese translations** (#418): expanded Simplified and Traditional Chinese interface and furniture names, plus Simplified Chinese guides, furniture builder and tutorial.
@@ -1277,7 +1279,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...main
+[0.39.8]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...v0.39.8
 [0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
 [0.39.6]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...v0.39.6
 [0.39.5]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...v0.39.5
