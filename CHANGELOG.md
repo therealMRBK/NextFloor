@@ -10,6 +10,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Dimension labels in light themes** (#412): the outline behind dimensions in the plan editor now follows the theme background for readable text.
+
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
 - **Room temperatures in °F** (#400): sensor and thermostat history show the correct 24-hour temperature range, and live thermostat readings use the correct unit in floor summaries.
 
