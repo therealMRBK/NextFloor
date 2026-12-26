@@ -42,6 +42,19 @@ test("temperature history is converted from sensor units to Celsius", () => {
   assert.deepEqual(temperatureCurve(h, history, ["climate.room"], 0, 100_000, 2), [21, 21]);
 });
 
+test("temperature history converts thermostat attributes from the Home Assistant display unit", () => {
+  const h = {
+    config: { unit_system: { temperature: "°F" } },
+    states: {
+      "climate.room": { entity_id: "climate.room", state: "heat", attributes: { current_temperature: 77 } },
+      "climate.missing": { entity_id: "climate.missing", state: "heat", attributes: { current_temperature: null } },
+    },
+  } as unknown as HomeAssistant;
+  const history = parseHistory({ "climate.room": [{ s: "heat", a: { current_temperature: 68 }, lu: 0 }, { s: "heat", a: { current_temperature: 77 }, lu: 75 }] });
+  assert.deepEqual(temperatureCurve(h, history, ["climate.room", "climate.missing"], 0, 100_000, 2), [20, 25]);
+  assert.deepEqual(temperatureCurve(h, history, ["climate.missing"], 0, 100_000, 2), [null, null]);
+});
+
 test("a curve is a path scaled to its box; missing values break it", () => {
   assert.equal(curvePath([0, 50, 100], 100, 10, 100), "M0.0,10.0L50.0,5.0L100.0,0.0");
   assert.equal(curvePath([0, null, 100], 100, 10, 100), "M0.0,10.0M100.0,0.0");

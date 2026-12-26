@@ -7,7 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
-- **Room heating curve in °F** (#400): the 24-hour temperature curve converts sensor history to Celsius before showing it, so a sensor reporting in Fahrenheit is no longer converted a second time.
+- **Room temperatures in °F** (#400): sensor and thermostat history show the correct 24-hour temperature range, and live thermostat readings use the correct unit in floor summaries.
 
 ## [0.39.7] - 2026-12-20
 

@@ -2,7 +2,7 @@
 // live balance reads is loaded, and the balance is worked out again for every quarter hour, so the curves always mean what the
 // numbers on the card mean (automatic sensors included).
 
-import { toCelsius } from "../entities/kinds.ts";
+import { tempUnit, toCelsius } from "../entities/kinds.ts";
 import type { HomeAssistant } from "../types.ts";
 import { hassAt, type History } from "./time-travel.ts";
 
@@ -45,7 +45,11 @@ export function temperatureCurve(hass: HomeAssistant, history: History, sources:
     const values = sources
       .map((id) => {
         const st = at.states[id];
-        return id.startsWith("climate.") ? Number(st?.attributes.current_temperature) : toCelsius(Number(st?.state), st?.attributes.unit_of_measurement);
+        if (id.startsWith("climate.")) {
+          const value = st?.attributes.current_temperature;
+          return typeof value === "number" ? toCelsius(value, tempUnit(hass)) : NaN;
+        }
+        return toCelsius(Number(st?.state), st?.attributes.unit_of_measurement);
       })
       .filter(Number.isFinite);
     curve.push(values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
