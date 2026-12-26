@@ -12,6 +12,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Duplicate device power** (#405): a device marker no longer repeats the same watt reading in the state text and the power badge.
+
 - **Dimension labels in light themes** (#412): the outline behind dimensions in the plan editor now follows the theme background for readable text.
 
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
