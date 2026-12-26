@@ -21,6 +21,12 @@ export function pinReadout(d: { power?: number | null; powerText?: string; tempT
   return d.tempText && d.tempText !== d.text ? d.tempText : "";
 }
 
+/** State text and the power badge share one pin; keep the reading in the badge. */
+export function pinStateText(d: { text: string; power?: number | null; look?: string }, readout: string): string {
+  if (!readout || (d.power ?? 0) < 1 || d.look === "pill") return d.text;
+  return d.text.split(" · ").filter((part) => part !== readout).join(" · ");
+}
+
 /** How long a press must last to count as a hold. */
 export const HOLD_MS = 500;
 

@@ -13,7 +13,7 @@ import { type CarState, roomClimateValue, entityName, furnitureEntities, isActiv
 import { liveScreens, liveSprays, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./view3d/live-inputs.ts";
 import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
-import { ownTaps } from "./view3d/own-taps.ts";
+import { ownTaps, tapStatusEntity } from "./view3d/own-taps.ts";
 import { lightAnimation, lightEffectSource } from "../light-effects.ts";
 import { hexColor, ON_AMBER, pinEffect, stateLook } from "../on-look.ts";
 import type { PlacementInfo } from "../plugins/api.ts";
@@ -1689,15 +1689,16 @@ export class NfView3d extends LitElement {
     for (const { floor, item: f } of own.bare) {
       const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
       const name = f.name || furnitureName(hass, f.type);
-      const tapEnt = typeof f.tap?.data?.entity_id === "string" ? f.tap.data.entity_id : f.entity;
+      const tapEnt = tapStatusEntity(f);
       const st = tapEnt ? hass.states[tapEnt] : undefined;
       const isScene = tapEnt?.startsWith("scene.") || tapEnt?.startsWith("script.");
       const sceneOn = tapEnt?.startsWith("scene.") ? sceneEntitiesOn(hass, tapEnt, f.entity) : [];
-      const active = tapEnt?.startsWith("scene.") ? sceneOn.length > 0 : st?.state === "on";
+      const isCover = tapEnt?.startsWith("cover.");
+      const active = isCover ? isActive(st) : tapEnt?.startsWith("scene.") ? sceneOn.length > 0 : st?.state === "on";
       const isSwitch = tapEnt?.startsWith("switch.") || tapEnt?.startsWith("input_boolean.");
       const defaultIcon = tapEnt?.startsWith("light.") ? "lightbulb" : isSwitch ? "power-socket-eu" : isScene ? "lightbulb-on" : "gesture-tap-button";
-      const text = st ? (active ? translate(hass, "state_on") : translate(hass, "state_off")) : "";
-      const glowSt = active ? (sceneOn.length ? hass.states[sceneOn[0]] : st) : undefined;
+      const text = isCover ? stateText(hass, st) : st ? (active ? translate(hass, "state_on") : translate(hass, "state_off")) : "";
+      const glowSt = active && !isCover ? (sceneOn.length ? hass.states[sceneOn[0]] : st) : undefined;
       const glow = glowSt ? lightGlow(glowSt) : null;
       markers.push({ id: `tap:${f.id}`, floorId: floor.id, roomId: room?.id ?? null, x: f.x, z: f.z, y: markerHeight(f) + mountBase(floor, f), icon: mdiIcon(f.icon || defaultIcon), name, ownName: f.name || undefined, showName: !!f.show_name, text, active, unavailable: false, glow, furnitureId: f.id, show: f.marker ?? "always", fromFurniture: true });
     }
@@ -1940,6 +1941,7 @@ export class NfView3d extends LitElement {
       glow: !isStatusDevice(f.type) && ((st && shinesAsLamp(st)) || others.length) ? scaleGlow(tintGlow(fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.light_kelvin), f.glow_scale) : null,
       lamp: model,
       rotation: f.rotation,
+      ...(f.type === "ceiling_fan" ? { tiltX: f.tilt_x ?? 0, tiltZ: f.tilt_z ?? 0 } : {}),
       mirror: !!f.mirror,
       roll: f.tilt ?? 0,
       upright: !!f.upright,
@@ -4430,7 +4432,8 @@ export class NfView3d extends LitElement {
       .nf-find {
         position: absolute;
         left: 12px;
-        bottom: calc(10px + var(--nf-bottom-inset, 0px));
+        /* The compact panel footer shares the search button's row, so the open field sits above it. */
+        bottom: calc(10px + var(--nf-bottom-inset, 0px) + var(--nf-find-extra-inset, 0px));
         width: min(340px, calc(100% - 24px));
         display: flex;
         flex-direction: column-reverse;

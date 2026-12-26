@@ -113,13 +113,15 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
       }
     });
     for (const hole of inside) {
-      // the hole's inner faces look into the hole
-      slabSides([...counterClockwise(hole)].reverse());
+      // The hole's inner faces look into the hole and close the slab at the room's own level,
+      // including a raised floor's buildup down to the base level.
+      const bottom = Math.min(0, y - SLAB);
+      slabSides([...counterClockwise(hole)].reverse(), y, bottom);
       hole.forEach((a, i) => {
         const b = hole[(i + 1) % hole.length];
         // a bright rim like the walls' tops, so the opening reads from above
         holeLines.seg([a[0], y + 0.006, a[1]], [b[0], y + 0.006, b[1]], EDGE_TOP);
-        holeLines.seg([a[0], y - SLAB, a[1]], [b[0], y - SLAB, b[1]], EDGE_SOFT);
+        holeLines.seg([a[0], bottom, a[1]], [b[0], bottom, b[1]], EDGE_SOFT);
       });
     }
   }

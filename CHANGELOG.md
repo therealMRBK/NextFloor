@@ -4,6 +4,31 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.8] - 2026-12-26
+
+### Changed
+
+- **Chinese translations** (#418): expanded Simplified and Traditional Chinese interface and furniture names, plus Simplified Chinese guides, furniture builder and tutorial.
+
+- **Catalan translations** (#394): ten updated interface strings for materials, the ruler and roof-aligned glass, contributed by Joan Montané.
+
+- **Compact mobile controls** (#345): the panel keeps its mode tabs and view options in a compact header on phones, folds view options on short landscape screens, and shares the bottom row between navigation and view switches where there is room.
+
+### Fixed
+
+- **Cover status on furniture action markers** (discussion #396): markers linked to a cover show its position and movement state.
+
+- **Duplicate device power** (#405): a device marker no longer repeats the same watt reading in the state text and the power badge.
+
+- **Dimension labels in light themes** (#412): the outline behind dimensions in the plan editor now follows the theme background for readable text.
+
+- **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
+- **Room temperatures in °F** (#400): sensor and thermostat history show the correct 24-hour temperature range, and live thermostat readings use the correct unit in floor summaries.
+
+- **Floor openings at room levels** (#392): stairwell and floor-opening sides now reach the raised or lowered room’s own floor level, including the buildup to the storey floor, so the opening no longer has a visible gap around its rim.
+
+- **Tilted ceiling fans** (#398): the native fan body and spinning blades now follow its furniture tilt about the mounting point, including when a ceiling fan is set sideways at wall height.
+
 ## [0.39.7] - 2026-12-20
 
 ### Added
@@ -1254,7 +1279,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...main
+[0.39.8]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...v0.39.8
 [0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
 [0.39.6]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...v0.39.6
 [0.39.5]: https://github.com/therealMRBK/NextFloor/compare/v0.39.4...v0.39.5
