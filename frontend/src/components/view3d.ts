@@ -1940,6 +1940,7 @@ export class NfView3d extends LitElement {
       glow: !isStatusDevice(f.type) && ((st && shinesAsLamp(st)) || others.length) ? scaleGlow(tintGlow(fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.light_kelvin), f.glow_scale) : null,
       lamp: model,
       rotation: f.rotation,
+      ...(f.type === "ceiling_fan" ? { tiltX: f.tilt_x ?? 0, tiltZ: f.tilt_z ?? 0 } : {}),
       mirror: !!f.mirror,
       roll: f.tilt ?? 0,
       upright: !!f.upright,
