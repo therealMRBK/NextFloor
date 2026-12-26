@@ -14,8 +14,9 @@
       a { color: #00e5ff; }
     </style>
     <script>
-      // German browsers get the German demo, everyone else the English one
-      const lang = (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+      // German browsers get the German demo, Chinese browsers the Chinese one, everyone else the English one
+      const l = (new URLSearchParams(location.search).get("lang") || navigator.language || "en").toLowerCase();
+      const lang = l.startsWith("de") ? "de" : l.startsWith("zh") ? "zh" : "en";
       location.replace("preview/index.html?site&lang=" + lang);
     </script>
   </head>
