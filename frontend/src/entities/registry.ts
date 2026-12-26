@@ -5,7 +5,7 @@
 import { pointInPolygon, type Floor, type Room } from "../model.ts";
 import type { HomeAssistant } from "../types.ts";
 import { onPluginsChanged, pluginKind } from "../plugins/registry.ts";
-import { domainOf, entityName, isPlaceable, isUnavailable, KIND_ORDER, kindOf, toCelsius, type DeviceKind } from "./kinds.ts";
+import { domainOf, entityName, isPlaceable, isUnavailable, KIND_ORDER, kindOf, tempUnit, toCelsius, type DeviceKind } from "./kinds.ts";
 
 /** Sensor classes that get a marker: room climate, air quality, power and energy, meters, light. */
 const SHOWN_SENSOR_CLASSES = new Set([
@@ -263,6 +263,7 @@ export function roomClimateValue(hass: HomeAssistant, floor: Floor | null, room:
   const climates = roomEntities(hass, room)
     .filter((id) => id.startsWith("climate."))
     .map((id) => hass.states[id]?.attributes[attr])
-    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+    .map((v) => key === "temperature" ? toCelsius(v, tempUnit(hass)) : v);
   return climates.length ? climates.reduce((sum, v) => sum + v, 0) / climates.length : null;
 }

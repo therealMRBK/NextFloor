@@ -11,6 +11,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
+- **Room temperatures in °F** (#400): sensor and thermostat history show the correct 24-hour temperature range, and live thermostat readings use the correct unit in floor summaries.
 
 - **Floor openings at room levels** (#392): stairwell and floor-opening sides now reach the raised or lowered room’s own floor level, including the buildup to the storey floor, so the opening no longer has a visible gap around its rim.
 
