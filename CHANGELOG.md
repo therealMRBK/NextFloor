@@ -12,6 +12,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Cover status on furniture action markers** (discussion #396): markers linked to a cover show its position and movement state.
+
 - **Duplicate device power** (#405): a device marker no longer repeats the same watt reading in the state text and the power badge.
 
 - **Dimension labels in light themes** (#412): the outline behind dimensions in the plan editor now follows the theme background for readable text.

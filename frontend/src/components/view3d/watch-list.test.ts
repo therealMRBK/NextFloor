@@ -65,3 +65,9 @@ test("every heating circuit of a room's floor heating is watched", () => {
   for (const id of ["climate.living_a", "climate.living_b", "climate.living_c"]) assert.ok(ids.includes(id), id);
   assert.equal(ids.includes("none"), false);
 });
+
+test("an entity targeted by a furniture tap updates its marker (discussion #396)", () => {
+  const b = building();
+  b.floors[0].furniture = [{ ...tv, tap: { action: "more_info", target: "cover.screen" } }];
+  assert.ok(watchedEntities(inputs({ building: b })).includes("cover.screen"));
+});
