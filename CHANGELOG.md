@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
+- **Catalan translations** (#394): ten updated interface strings for materials, the ruler and roof-aligned glass, contributed by Joan Montané.
+
 - **Compact mobile controls** (#345): the panel keeps its mode tabs and view options in a compact header on phones, folds view options on short landscape screens, and shares the bottom row between navigation and view switches where there is room.
 
 ### Fixed
