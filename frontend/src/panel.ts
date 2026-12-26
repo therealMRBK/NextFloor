@@ -389,13 +389,13 @@ export class NextFloorPanel extends LitElement {
 
   private renderHeader(building: Building | null) {
     const saveState = this.data.saveState;
-    const tab = (mode: Mode, label: string, extra = "") =>
-      html`<button role="tab" class=${extra} aria-pressed=${this._mode === mode} @click=${() => this.setMode(mode)}>${label}</button>`;
+    const tab = (mode: Mode, label: string, short: string, extra = "") =>
+      html`<button role="tab" class=${extra} aria-pressed=${this._mode === mode} aria-label=${label} title=${label} data-short=${short} @click=${() => this.setMode(mode)}><span>${label}</span></button>`;
     const saveLabel: Key = saveState === "saving" ? "saving" : saveState === "saved" ? "saved" : "save_error";
     return html`<header class="nf-header">
       <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
-      <h1>${NEXTFLOOR_MARK}NextFloor</h1>
-      ${this.isAdmin ? html`<div class="nf-seg" role="tablist">${tab("view", this.t("view"))}${tab("editor", this.t("editor"))}${tab("settings", `⚙ ${this.t("settings")}`)}${tab("extensions", `✦ ${this.t("ext_tab")}`, "nf-tab-ext")}</div>` : nothing}
+      <h1 aria-label="NextFloor">${NEXTFLOOR_MARK}<span class="nf-brand-name">NextFloor</span></h1>
+      ${this.isAdmin ? html`<div class="nf-seg" role="tablist">${tab("view", this.t("view"), "3D")}${tab("editor", this.t("editor"), "✎")}${tab("settings", `⚙ ${this.t("settings")}`, "⚙")}${tab("extensions", `✦ ${this.t("ext_tab")}`, "✦", "nf-tab-ext")}</div>` : nothing}
       <span class="nf-grow"></span>
       ${this._mode === "view" && building?.floors.some((f) => f.rooms.length) ? this.renderViewOptions() : nothing}
       ${this._mode === "view" && building ? html`<button class="nf-opts-btn" title=${this.t("controls_hide")} aria-label=${this.t("controls_hide")} @click=${() => this.setPref("clean", true)}>🖥️</button>` : nothing}
@@ -558,9 +558,9 @@ export class NextFloorPanel extends LitElement {
     const heats: HeatMode[] = ["none", "temperature", "humidity", "co2", "mould", "comfort", "power", "sun", "values", "wifi"];
     const stacks: FloorStack[] = ["dim", "stacked", "single"];
     const several = building.floors.length > 1;
-    const back = this._roomId || (this._floorId && several) ? html`<button class="nf-chip" @click=${() => this.back()}>${t("back")}</button>` : nothing;
+    const back = this._roomId || (this._floorId && several) ? html`<button class="nf-chip nf-overlay-back" aria-label=${t("back")} title=${t("back")} @click=${() => this.back()}><span>${t("back")}</span></button>` : nothing;
     // one button for all switches, opening a menu upwards: the stage keeps the house in view, on a phone above all
-    const toggle = html`<button class="nf-chip" aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${() => (this._switchesOpen = !this._switchesOpen)}>☰ ${t("bars_unfold")} <span class="nf-caret">${this._switchesOpen ? "▾" : "▴"}</span></button>`;
+    const toggle = html`<button class="nf-chip nf-switches-toggle" aria-label=${t("bars_unfold")} title=${t("bars_unfold")} aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${() => (this._switchesOpen = !this._switchesOpen)}>☰ ${t("bars_unfold")} <span class="nf-caret">${this._switchesOpen ? "▾" : "▴"}</span></button>`;
     if (!this._switchesOpen) return html`<div class="nf-overlay">${toggle}${back}</div>`;
     return html`<div class="nf-overlay">
       <div class="nf-switches-veil" @click=${() => (this._switchesOpen = false)}></div>
@@ -605,9 +605,11 @@ export class NextFloorPanel extends LitElement {
     const room = building.floors.flatMap((f) => f.rooms).find((r) => r.id === this._roomId) ?? null;
     this.furnishHost.hass = this.hass;
     this.furnishHost.building = building;
+    const quickDock = building.settings.quick_controls?.length && building.settings.tablet_ui?.show_quick_dock !== false;
+    const compactFooter = !p.clean && !p.stats && !this._roomId && !this._outside && !this._furnish && !quickDock;
     return html`
       ${p.clean && !building.settings.tablet_ui?.show_nav_in_kiosk ? nothing : this.renderNav(building)}
-      <div class="nf-stage-wrap ${this._roomId ? "nf-room-open" : ""}">
+      <div class="nf-stage-wrap ${this._roomId ? "nf-room-open" : ""} ${compactFooter ? "nf-compact-footer" : ""}">
         <nf-view3d
           class="nf-body"
           ?floor-tabs=${building.floors.length > 1 && (!p.clean || building.settings.tablet_ui?.show_nav_in_kiosk)}

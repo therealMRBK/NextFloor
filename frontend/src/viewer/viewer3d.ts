@@ -2351,7 +2351,7 @@ export class NextFloorViewer {
     const shapeSig =
       this.wallMode +
       (this.lowQuality ? "L" : this.highQuality ? "H" : "M") +
-      lamps.map((d) => `${d.id},${d.lamp},${d.variant},${d.x},${d.z},${d.y},${d.rotation ?? 0},${d.roll ?? 0},${d.upright ? 1 : 0},${d.rise ?? 0},${d.size?.join("/")},${d.base ?? 0},${d.pack ?? ""},${d.mirror ? 1 : 0},${d.ceiling ?? ""},${this.fanPhase(d)}`).join(";");
+      lamps.map((d) => `${d.id},${d.lamp},${d.variant},${d.x},${d.z},${d.y},${d.rotation ?? 0},${d.tiltX ?? 0},${d.tiltZ ?? 0},${d.roll ?? 0},${d.upright ? 1 : 0},${d.rise ?? 0},${d.size?.join("/")},${d.base ?? 0},${d.pack ?? ""},${d.mirror ? 1 : 0},${d.ceiling ?? ""},${this.fanPhase(d)}`).join(";");
     const glows = lamps.map((d) => this.glowOf(d));
     const wedges = this.devices.filter((d) => d.floorId === fv.floor.id && d.wedge);
     const colorSig =
@@ -3123,6 +3123,7 @@ export class NextFloorViewer {
     }
     // the front edge a little brighter at floor level, so the direction is clear
     lines.seg(corner(-f.w / 2, f.d / 2 + 0.03, y0 + 0.02), corner(f.w / 2, f.d / 2 + 0.03, y0 + 0.02), new Color(1, 1, 1));
+    if (f.type === "ceiling_fan" && (f.tilt_x || f.tilt_z)) tiltBuilt(new GeoBuffer(), lines, { vertex: 0, line: 0 }, { ...f, x, z }, H);
     this.ghost = new LineSegments(lines.geometry(), new LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true }));
     this.ghost.position.y = fv.floor.elevation + fv.y;
     this.ghost.renderOrder = 20;
@@ -4061,7 +4062,7 @@ export function createViewer(host: HTMLElement, options?: ViewerOptions): NextFl
 /** Model of a lamp into a buffer (3D view and furniture previews); `H` is the ceiling height. */
 export function pushLampModel(
   buf: GeoBuffer,
-  d: Pick<DeviceMarker, "x" | "z" | "size" | "base" | "rotation" | "variant" | "roll" | "upright" | "rise"> & { lamp: LampModel; phase?: number },
+  d: Pick<DeviceMarker, "x" | "z" | "size" | "base" | "rotation" | "variant" | "roll" | "upright" | "rise" | "tiltX" | "tiltZ"> & { lamp: LampModel; phase?: number },
   H: number,
   shadeCol: number,
 ): void {
@@ -4112,6 +4113,7 @@ export function pushLampModel(
       break;
     }
     case "fan": {
+      const start = buf.p.length;
       // canopy at the ceiling, a downrod when it hangs lower, the motor with the blades and the light kit underneath
       const bottom = Math.max(0.05, H - Math.max(0.22, h));
       const motorTop = bottom + 0.16;
@@ -4128,6 +4130,8 @@ export function pushLampModel(
         const at = (along: number, across: number): [number, number] => [d.x + along * c - across * s, d.z + along * s + across * c];
         pushPrism(buf, [at(0.1, -0.035), at(reach, -0.075), at(reach, 0.075), at(0.1, 0.035)], bladeY, bladeY + 0.012, FAN_BLADE, FAN_BLADE, { aoFrom: 0, bottom: true });
       }
+      // Tilt the complete fan after constructing the current blade phase; the canopy stays at the mount.
+      if (d.tiltX || d.tiltZ) tiltBuilt(buf, new LineBuffer(), { vertex: start, line: 0 }, { x: d.x, z: d.z, rotation: d.rotation ?? 0, tilt_x: d.tiltX, tilt_z: d.tiltZ }, H);
       break;
     }
     case "downlight":

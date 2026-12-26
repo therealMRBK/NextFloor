@@ -4,10 +4,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Compact mobile controls** (#345): the panel keeps its mode tabs and view options in a compact header on phones, folds view options on short landscape screens, and shares the bottom row between navigation and view switches where there is room.
+
 ### Fixed
 
 - **Cancelled wall moves**: cancelling a free-standing wall drag or starting a two-finger pinch restores the wall to its position before the drag.
 - **Room temperatures in °F** (#400): sensor and thermostat history show the correct 24-hour temperature range, and live thermostat readings use the correct unit in floor summaries.
+
+- **Floor openings at room levels** (#392): stairwell and floor-opening sides now reach the raised or lowered room’s own floor level, including the buildup to the storey floor, so the opening no longer has a visible gap around its rim.
+
+- **Tilted ceiling fans** (#398): the native fan body and spinning blades now follow its furniture tilt about the mounting point, including when a ceiling fan is set sideways at wall height.
 
 ## [0.39.7] - 2026-12-20
 
