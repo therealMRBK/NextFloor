@@ -66,6 +66,8 @@ function plans() {
   const door = ground.openings.find((o) => o.type === "door");
   if (door) door.color = "#7a5c3e";
   base.settings.own_look = { dark: "#3b2a1e", light: "#c9b79c", lines: "#f0c080", background: "#17120e", glass: "#88bbdd" };
+  // light presets of the room panel: a colour, a white tone and an effect
+  base.settings.light_presets = [{ id: "light_a", color: "#ff8000" }, { id: "light_b", kelvin: 3000 }, { id: "light_c", effect: "Fire" }];
   base.energy.solar_invert = true;
   base.energy.flow_min_w = 2.5;
   base.energy.pipes = [{ id: "riser", name: "Strang", kind: "supply", entity: null }, { id: "branch", name: "Abzweig", kind: "supply", entity: "climate.wohnzimmer" }];

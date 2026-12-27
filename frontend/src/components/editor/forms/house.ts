@@ -3,7 +3,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { entityName, outsideEntities } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
-import { BUTTON_ACTIONS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
+import { BUTTON_ACTIONS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type LightPreset, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
 import { entityOptions, isNumeric, isPresenceSource } from "../entities.ts";
 import { actions, checkField, colorField, entityField, hint, iconField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
@@ -15,6 +15,7 @@ const FAVORITE_DOMAINS = ["scene", "script", "automation", "button", "input_butt
 const MAX_FAVORITES = 40;
 const MAX_BUTTONS = 20;
 const MAX_PRESETS = 30;
+const MAX_LIGHT_PRESETS = 20;
 const PRESET_TYPES = ["music", "url", "playlist", "SPOTIFY", "AMAZON_MUSIC", "TUNEIN", "APPLE_MUSIC"];
 
 export const TARGET_EXAMPLES: Record<ButtonAction, string> = { navigate: "/lovelace/rollos", more_info: "cover.wohnzimmer", service: "script.turn_on", fire_dom_event: "" };
@@ -189,6 +190,38 @@ function mediaPresets(host: EditorHost): TemplateResult {
     ${list.length < MAX_PRESETS ? actions(html`<button class="nf-btn" @click=${() => store([...list, { id: uid("preset"), label: "Radio", type: "music", content: "" }])}>+ ${host.t("preset_add")}</button>`) : nothing}`;
 }
 
+/** The preset buttons of the lights in the room panel; without any, the built-in colours show. */
+function lightPresets(host: EditorHost): TemplateResult {
+  const list = host.doc.settings.light_presets ?? [];
+  const store = (next: LightPreset[]) => host.change((d) => (d.settings.light_presets = orUndefined(next)));
+  const put = (i: number, value: Omit<LightPreset, "id">) => store(list.map((p, j) => (j === i ? { id: p.id, ...value } : p)));
+  const effects = [...new Set(Object.values(host.hass?.states ?? {}).flatMap((st) => (st.entity_id.startsWith("light.") && Array.isArray(st.attributes.effect_list) ? (st.attributes.effect_list as string[]) : [])))].sort();
+  const card = (p: LightPreset, i: number) => {
+    const kind = p.kelvin !== undefined ? "kelvin" : p.effect !== undefined ? "effect" : "color";
+    return html`<div class="nf-form nf-own-button">
+      ${selectField(host, host.t("light_preset_kind"), kind, [["color", host.t("color")], ["kelvin", host.t("color_temp")], ["effect", host.t("light_preset_effect")]] as const, (v) => put(i, v === "kelvin" ? { kelvin: 3000 } : v === "effect" ? { effect: effects[0] ?? "" } : { color: "#ffb547" }))}
+      ${kind === "kelvin"
+        ? numberField(host, `${host.t("color_temp")} (K)`, p.kelvin!, (v) => put(i, { kelvin: Math.round(Math.max(1000, Math.min(12000, v))) }), 50, 1000)
+        : kind === "effect"
+          ? html`<label class="nf-field"
+              >${host.t("light_preset_effect")}
+              <input type="text" list="nf-light-effects" maxlength="255" .value=${p.effect ?? ""} ?disabled=${!host.admin} @change=${(e: Event) => put(i, { effect: (e.target as HTMLInputElement).value })}
+            /></label>`
+          : colorField(host, host.t("color"), p.color, "#ffb547", (v) => put(i, { color: v ?? "#ffb547" }))}
+      <div class="nf-actions nf-wide">
+        <button class="nf-btn" ?disabled=${i === 0} aria-label=${host.t("move_up")} @click=${() => store(moveWithin(list, i, -1))}>↑</button>
+        <button class="nf-btn" ?disabled=${i === list.length - 1} aria-label=${host.t("move_down")} @click=${() => store(moveWithin(list, i, 1))}>↓</button>
+        <button class="nf-btn nf-danger" @click=${() => store(removeAt(list, i))}>${host.t("delete")}</button>
+      </div>
+    </div>`;
+  };
+  return html`<h4>${host.t("light_presets")}</h4>
+    ${hint(host.t("light_presets_hint"))}
+    <datalist id="nf-light-effects">${effects.map((name) => html`<option value=${name}></option>`)}</datalist>
+    ${list.map(card)}
+    ${list.length < MAX_LIGHT_PRESETS ? actions(html`<button class="nf-btn" @click=${() => store([...list, { id: uid("light"), color: "#ffb547" }])}>+ ${host.t("light_preset_add")}</button>`) : nothing}`;
+}
+
 /** The extra data of an own button, as JSON; a text that is not an object is flagged on the field instead of being stored. */
 export function dataField(host: EditorHost, button: { action: string; data?: Record<string, unknown> | null }, onData: (data: Record<string, unknown> | null) => void): TemplateResult {
   const example = button.action === "fire_dom_event" ? '{"browser_mod": {"service": "browser_mod.popup", "data": {"title": "Rollos", "content": {"type": "custom:my-cover-card"}}}}' : '{"entity_id": "script.party"}';
@@ -343,7 +376,7 @@ export function renderQuickControlsSection(host: EditorHost): TemplateResult {
 
 /** The favourites section with the own buttons and station presets below it (they all belong to the star menu). */
 export function renderFavorites(host: EditorHost): TemplateResult {
-  return html`<details class="nf-section">${favorites(host)} ${ownButtons(host)} ${ownAlerts(host)} ${circuits(host)} ${calendars(host)} ${mediaPresets(host)} ${roomFacts(host)}</details>`;
+  return html`<details class="nf-section">${favorites(host)} ${ownButtons(host)} ${ownAlerts(host)} ${circuits(host)} ${calendars(host)} ${mediaPresets(host)} ${lightPresets(host)} ${roomFacts(host)}</details>`;
 }
 
 /** Outside as a section of its own (#83): the camera it opens with first, then the devices its panel leaves out. */

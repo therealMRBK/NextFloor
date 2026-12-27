@@ -1042,6 +1042,22 @@ SETTINGS_SCHEMA = vol.Schema(
         # plan lock: rooms, walls, doors, windows and outdoor areas cannot be moved by accident
         vol.Optional("lock_plan", default=False): bool,
         vol.Optional("rooms_as_drawn", default=False): bool,
+        # light presets of the room panel: a colour, a colour temperature or an effect each;
+        # no default, so plans stay as stored
+        vol.Optional("light_presets"): vol.All(
+            [
+                vol.Schema(
+                    {
+                        vol.Required("id"): vol.All(str, vol.Length(min=1, max=64)),
+                        vol.Optional("color"): vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                        vol.Optional("kelvin"): vol.All(int, vol.Range(min=1000, max=12000)),
+                        vol.Optional("effect"): vol.All(str, vol.Length(max=255)),
+                    },
+                    extra=vol.ALLOW_EXTRA,
+                )
+            ],
+            vol.Length(max=20),
+        ),
         # stations and playlists for the speakers' quick menu (media_player.play_media type + content id)
         vol.Optional("media_presets", default=list): vol.All(
             [

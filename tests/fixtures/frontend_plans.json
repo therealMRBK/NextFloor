@@ -93,7 +93,21 @@
     "lines": "#f0c080",
     "background": "#17120e",
     "glass": "#88bbdd"
-   }
+   },
+   "light_presets": [
+    {
+     "id": "light_a",
+     "color": "#ff8000"
+    },
+    {
+     "id": "light_b",
+     "kelvin": 3000
+    },
+    {
+     "id": "light_c",
+     "effect": "Fire"
+    }
+   ]
   },
   "floors": [
    {

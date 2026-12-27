@@ -68,7 +68,7 @@ A door takes a **smart lock**: tap the door to lock or unlock, and it glows whil
 
 ## Favourites, buttons and warnings
 
-**Favourites and own buttons** (Settings, *Favourites*): scenes, scripts, automations, switches and buttons for the central menu. Own buttons open a dashboard path, entity details, a service call or a browser_mod popup. *Station or playlist* adds speaker presets, and a preset can be kept to some speakers.
+**Favourites and own buttons** (Settings, *Favourites*): scenes, scripts, automations, switches and buttons for the central menu. Own buttons open a dashboard path, entity details, a service call or a browser_mod popup. *Station or playlist* adds speaker presets, and a preset can be kept to some speakers. *Light preset* sets the buttons below a light in the room panel: a colour, a colour temperature or an effect.
 
 **Tap, double tap and hold on a piece** (furniture settings, *Tapping the item*, *Double tap on the item*, *Holding the item*): each can switch the piece's entity on or off, do nothing, or run an own action (open a path, entity details, a service call, a browser_mod popup). Left empty, a tap, a double tap and a hold work as before (in 3D a double click still acts on the room or goes back). Only a piece with a double tap action makes its single tap wait a moment (0.3 s).
 

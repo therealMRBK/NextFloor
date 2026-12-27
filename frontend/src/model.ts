@@ -767,6 +767,14 @@ export interface MediaPreset {
   speakers?: string[];
 }
 
+/** A preset button of the lights in the room panel: exactly one of a colour ("#rrggbb"), a colour temperature or an effect's name. */
+export interface LightPreset {
+  id: string;
+  color?: string;
+  kelvin?: number;
+  effect?: string;
+}
+
 /** What a Bluetooth tag's signal looked like at the scanners while it was in a room (dBm per scanner source). */
 export interface BleFingerprint {
   room: string;
@@ -837,6 +845,8 @@ export interface BuildingSettings {
   ble?: { tags: BleTag[] } | null;
   /** Stations and playlists for the speakers' quick menu (Klang). */
   media_presets?: MediaPreset[];
+  /** The light presets of the room panel; missing or empty = the six built-in colours. */
+  light_presets?: LightPreset[];
   /** Favourites of the house: scenes, scripts, automations, buttons and switches in the central menu of the 3D view (#145). */
   favorites?: string[];
   /** Devices Outside leaves out of its panel (they stay in the plan) – #83. */
