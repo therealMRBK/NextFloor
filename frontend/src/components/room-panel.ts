@@ -18,8 +18,8 @@ import { powerText, sinceText } from "../presence.ts";
 import { carryMood, lightSetting, moodCalls } from "../live/moods.ts";
 import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
-import { hassAt, loadHistory } from "../live/time-travel.ts";
-import { curvePath } from "../live/day-curves.ts";
+import { loadHistory } from "../live/time-travel.ts";
+import { curvePath, temperatureCurve } from "../live/day-curves.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
@@ -203,14 +203,7 @@ export class NfRoomPanel extends LitElement {
     try {
       const history = await loadHistory(this.hass, sources, from, to, !ids.length ? false : true);
       if (this.room?.id !== room.id) return;
-      const curve: (number | null)[] = [];
-      for (let i = 1; i <= 96; i++) {
-        const at = hassAt(this.hass, history, from + ((to - from) * i) / 96);
-        const values = sources
-          .map((id) => (id.startsWith("climate.") ? Number(at.states[id]?.attributes.current_temperature) : Number(at.states[id]?.state)))
-          .filter(Number.isFinite);
-        curve.push(values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
-      }
+      const curve = temperatureCurve(this.hass, history, sources, from, to);
       this._curve = curve.some((v) => v !== null) ? curve : null;
     } catch {
       this._curve = null;

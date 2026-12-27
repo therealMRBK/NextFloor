@@ -91,6 +91,21 @@ test("floor counts and their text leave out what is zero", () => {
   assert.ok(floorInfoText(hass, { rooms: 2, lightsOn: 0, open: 0, persons: 0, power: 640 }).endsWith("⚡ 640 W"));
 });
 
+test("floor temperature ranges agree in rooms with Fahrenheit sensors and thermostats (#400)", () => {
+  const { hass, building } = home({
+    "sensor.temp": ["68", { device_class: "temperature", unit_of_measurement: "°F" }],
+    "climate.thermostat": ["heat", { current_temperature: 77 }],
+  });
+  hass.config = { unit_system: { temperature: "°F" } };
+  hass.entities = {
+    "sensor.temp": { entity_id: "sensor.temp", area_id: "living_room" },
+    "climate.thermostat": { entity_id: "climate.thermostat", area_id: "kitchen" },
+  };
+  const counts = floorCounts(hass, building, new Map(), []).get("g")!;
+  assert.deepEqual(counts.temps, [20, 25]);
+  assert.ok(floorInfoText(hass, counts).endsWith("68–77 °F"));
+});
+
 test("a span of time reads as minutes, then hours", () => {
   assert.equal(sinceText(30_000), "0 min");
   assert.equal(sinceText(12 * 60_000), "12 min");

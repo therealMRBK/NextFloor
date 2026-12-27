@@ -13,7 +13,7 @@ import { type CarState, roomClimateValue, entityName, furnitureEntities, isActiv
 import { liveScreens, liveSprays, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./view3d/live-inputs.ts";
 import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
-import { ownTaps } from "./view3d/own-taps.ts";
+import { ownTaps, tapStatusEntity } from "./view3d/own-taps.ts";
 import { lightAnimation, lightEffectSource } from "../light-effects.ts";
 import { hexColor, ON_AMBER, pinEffect, stateLook } from "../on-look.ts";
 import type { PlacementInfo } from "../plugins/api.ts";
@@ -1540,7 +1540,6 @@ export class NfView3d extends LitElement {
         // further named temperatures (a boiler's flow and return, #118)
         const named = !isCooling(f.type) ? namedTemps(hass, f) : [];
         const tempFmt = (c: number) => `${formatNumber(hass, fromCelsius(hass, c), 1)} ${tempUnit(hass)}`;
-        const deviceTempText = [deviceTemp === null ? "" : `🌡 ${tempFmt(deviceTemp)}`, ...named.map((n) => `${n.label ? `${n.label} ` : "🌡 "}${tempFmt(n.celsius)}`)].filter(Boolean).join(" · ");
         const hottest = Math.max(deviceTemp ?? -Infinity, ...named.map((n) => n.celsius));
         const extraRef = f.type === "home_battery" ? f.soc : f.type === "wallbox" ? f.status : temps ? (f.temp_entity && f.temp_entity !== "none" ? f.temp_entity : f.temp_entity2) : deviceTemp !== null ? f.temp_entity : named.length ? named[0].entity : null;
         const extra = extraRef && extraRef !== "none" ? extraRef : null;
@@ -1553,6 +1552,12 @@ export class NfView3d extends LitElement {
         const readings = [...(deviceTemp !== null && f.temp_entity ? [{ id: f.temp_entity, label: "" }] : []), ...named.map((n) => ({ id: n.entity, label: n.label }))];
         if (readings.length > 1 && readings.some((r) => r.id === id)) tempLists.set(id, readings);
         const st = link.entity ? hass.states[link.entity] : undefined;
+        const entityTemperature = temperatureBadge(hass, st);
+        const deviceTemperature = deviceTemp === null ? "" : tempFmt(deviceTemp);
+        const deviceTempText = [
+          deviceTemperature && deviceTemperature !== entityTemperature ? `🌡 ${deviceTemperature}` : "",
+          ...named.map((n) => `${n.label ? `${n.label} ` : "🌡 "}${tempFmt(n.celsius)}`),
+        ].filter(Boolean).join(" · ");
         // the meter's sensor is the grid (+ = import), the battery's can point the other way as well;
         // a sub-meter (advanced energy mode) measures its branch (+ = drawn) with its own sign
         const sub = subMeters.has(f.id);
@@ -1655,7 +1660,7 @@ export class NfView3d extends LitElement {
           accent: hexColor(f.on_color),
           accentEffect: pinEffect(f.on_effect),
           // a thermostat or thermometer writes its temperature inside the pin, like the watts of an appliance (#289)
-          tempText: temps ? undefined : deviceTemp !== null ? tempFmt(deviceTemp) : temperatureBadge(hass, st) || undefined,
+          tempText: temps ? undefined : (deviceTemperature || entityTemperature || undefined),
           // its pin grabs the item when furnishing
           furnitureId: f.id,
           // inverter, battery, wallbox: their own text (watts, charge, status) is always worth a pin
@@ -1689,15 +1694,16 @@ export class NfView3d extends LitElement {
     for (const { floor, item: f } of own.bare) {
       const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
       const name = f.name || furnitureName(hass, f.type);
-      const tapEnt = typeof f.tap?.data?.entity_id === "string" ? f.tap.data.entity_id : f.entity;
+      const tapEnt = tapStatusEntity(f);
       const st = tapEnt ? hass.states[tapEnt] : undefined;
       const isScene = tapEnt?.startsWith("scene.") || tapEnt?.startsWith("script.");
       const sceneOn = tapEnt?.startsWith("scene.") ? sceneEntitiesOn(hass, tapEnt, f.entity) : [];
-      const active = tapEnt?.startsWith("scene.") ? sceneOn.length > 0 : st?.state === "on";
+      const isCover = tapEnt?.startsWith("cover.");
+      const active = isCover ? isActive(st) : tapEnt?.startsWith("scene.") ? sceneOn.length > 0 : st?.state === "on";
       const isSwitch = tapEnt?.startsWith("switch.") || tapEnt?.startsWith("input_boolean.");
       const defaultIcon = tapEnt?.startsWith("light.") ? "lightbulb" : isSwitch ? "power-socket-eu" : isScene ? "lightbulb-on" : "gesture-tap-button";
-      const text = st ? (active ? translate(hass, "state_on") : translate(hass, "state_off")) : "";
-      const glowSt = active ? (sceneOn.length ? hass.states[sceneOn[0]] : st) : undefined;
+      const text = isCover ? stateText(hass, st) : st ? (active ? translate(hass, "state_on") : translate(hass, "state_off")) : "";
+      const glowSt = active && !isCover ? (sceneOn.length ? hass.states[sceneOn[0]] : st) : undefined;
       const glow = glowSt ? lightGlow(glowSt) : null;
       markers.push({ id: `tap:${f.id}`, floorId: floor.id, roomId: room?.id ?? null, x: f.x, z: f.z, y: markerHeight(f) + mountBase(floor, f), icon: mdiIcon(f.icon || defaultIcon), name, ownName: f.name || undefined, showName: !!f.show_name, text, active, unavailable: false, glow, furnitureId: f.id, show: f.marker ?? "always", fromFurniture: true });
     }
@@ -1940,6 +1946,7 @@ export class NfView3d extends LitElement {
       glow: !isStatusDevice(f.type) && ((st && shinesAsLamp(st)) || others.length) ? scaleGlow(tintGlow(fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others, f.color_entity && f.color_entity !== "none" ? hass.states[f.color_entity] : undefined), f.light_kelvin), f.glow_scale) : null,
       lamp: model,
       rotation: f.rotation,
+      ...(f.type === "ceiling_fan" ? { tiltX: f.tilt_x ?? 0, tiltZ: f.tilt_z ?? 0 } : {}),
       mirror: !!f.mirror,
       roll: f.tilt ?? 0,
       upright: !!f.upright,
@@ -3684,7 +3691,8 @@ export class NfView3d extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .nf-dev-watt:empty {
+      .nf-dev-watt:empty,
+      .nf-dev-full.nf-dev-temp-in-text .nf-dev-watt {
         display: none;
       }
       .nf-dev-watt {
@@ -4430,7 +4438,8 @@ export class NfView3d extends LitElement {
       .nf-find {
         position: absolute;
         left: 12px;
-        bottom: calc(10px + var(--nf-bottom-inset, 0px));
+        /* The compact panel footer shares the search button's row, so the open field sits above it. */
+        bottom: calc(10px + var(--nf-bottom-inset, 0px) + var(--nf-find-extra-inset, 0px));
         width: min(340px, calc(100% - 24px));
         display: flex;
         flex-direction: column-reverse;

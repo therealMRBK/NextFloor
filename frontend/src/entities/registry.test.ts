@@ -129,6 +129,20 @@ test("a room's climate: automatic from the area, or a chosen sensor, or none", (
   assert.deepEqual(roomClimateSensors(hass, null, { ...room, climate: { temperature: ["sensor.t1", "sensor.chosen", "sensor.gone"] } }, "temperature"), ["sensor.t1", "sensor.chosen"], "several chosen sensors are all read");
 });
 
+test("room thermostat temperatures use the Home Assistant display unit before averaging", () => {
+  const room = box("r", 0, 0, 4, 3, "a");
+  for (const [unit, first, second] of [["°F", 68, 77], ["°C", 20, 25]] as const) {
+    const hass = hassOf([
+      entity("climate.first", "heat", { current_temperature: first, current_humidity: 40 }),
+      entity("climate.second", "heat", { current_temperature: second, current_humidity: 44 }),
+      entity("climate.missing", "heat", { current_temperature: null }),
+    ], { "climate.first": { area_id: "a" }, "climate.second": { area_id: "a" }, "climate.missing": { area_id: "a" } }, { config: { unit_system: { temperature: unit } } });
+    assert.equal(roomClimateValue(hass, null, room, "temperature"), 22.5);
+    assert.equal(roomClimateValue(hass, null, room, "humidity"), 42);
+    assert.equal(roomClimateValue(hass, null, { ...room, climate: { temperature: "none" } }, "temperature"), null);
+  }
+});
+
 test("a sensor of the area placed in another room counts there, one placed inside counts here", () => {
   const here = box("here", 0, 0, 4, 3, "a");
   const there = box("there", 5, 0, 9, 3, "a");

@@ -150,8 +150,13 @@ export const panelStyles = css`
   .nf-opts-btn {
     display: none;
   }
-  /* phones: the view options fold behind ⚙ (one header row instead of three) */
-  @media (max-width: 700px) {
+  /* Phones and short landscape screens keep the view options behind the gear. */
+  @media (max-width: 700px), (max-width: 1000px) and (max-height: 600px) {
+    .nf-header {
+      min-height: 48px;
+      gap: 4px;
+      padding: 4px 8px;
+    }
     .nf-opts-btn {
       display: grid;
       place-items: center;
@@ -184,6 +189,28 @@ export const panelStyles = css`
     }
     .nf-header .nf-grow {
       display: none;
+    }
+  }
+  /* The four mode tabs remain direct targets on a phone, alongside the gear and version. */
+  @media (max-width: 700px) {
+    .nf-header h1 {
+      margin: 0;
+    }
+    .nf-brand-name,
+    .nf-header [role="tab"] > span {
+      display: none;
+    }
+    .nf-header [role="tablist"] {
+      padding: 3px;
+      gap: 2px;
+    }
+    .nf-header [role="tab"] {
+      min-width: 36px;
+      padding: 4px;
+      font-size: 15px;
+    }
+    .nf-header [role="tab"]::before {
+      content: attr(data-short);
     }
   }
   /* the installed version, at the far right of the header */
@@ -430,6 +457,10 @@ export const panelStyles = css`
   .nf-overlay > * {
     pointer-events: auto;
   }
+  /* The open menu and its dismiss surface sit above floating viewer controls. */
+  .nf-switches-open {
+    z-index: 8;
+  }
   /* phones: the bar only holds the switches button and "back", so it can span the bottom; the buttons of the view sit above it */
   @container nf (max-width: 700px) {
     .nf-overlay {
@@ -438,6 +469,54 @@ export const panelStyles = css`
     .nf-switches {
       left: 0;
       width: auto;
+    }
+  }
+  /* On narrow panels, camera bookmarks belong immediately above the star and search. */
+  @container nf (max-width: 700px) {
+    .nf-app:not(.nf-clean) nf-view3d {
+      --nf-camera-views-left: 12px;
+      --nf-camera-views-bottom: calc(102px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: calc(100% - 24px);
+    }
+  }
+  @container nf (min-width: 701px) and (max-width: 900px) {
+    .nf-compact-footer nf-view3d {
+      --nf-camera-views-bottom: calc(14px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: min(360px, calc(100% - 432px));
+    }
+  }
+  /* Where the stage has room for both sets of controls, share the viewer's bottom row. */
+  @container nf (min-width: 380px) and (max-width: 900px) {
+    .nf-compact-footer nf-view3d {
+      --nf-bottom-inset: var(--nf-safe-bottom, env(safe-area-inset-bottom, 0px));
+      --nf-find-extra-inset: 52px;
+    }
+    .nf-compact-footer .nf-overlay {
+      left: 236px;
+      bottom: calc(12px + var(--nf-safe-bottom, env(safe-area-inset-bottom, 0px)));
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .nf-compact-footer .nf-switches-toggle {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nf-compact-footer .nf-overlay-back {
+      flex: 0 0 36px;
+      padding: 4px;
+    }
+    .nf-compact-footer .nf-overlay-back::before {
+      content: "←";
+    }
+    .nf-compact-footer .nf-overlay-back > span {
+      display: none;
+    }
+    .nf-compact-footer .nf-switches {
+      left: auto;
+      width: min(520px, calc(100cqw - 24px));
+      max-height: min(60vh, 420px, max(64px, calc(100cqh - 70px)));
+      box-sizing: border-box;
     }
   }
   /* the switches: a menu that opens upwards from the bar, over the stage, closed by a tap beside it or Escape */

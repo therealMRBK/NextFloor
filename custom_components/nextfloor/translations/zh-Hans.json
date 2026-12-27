@@ -44,6 +44,16 @@
      "description": "代替平面图里选定的那个，或第一个。"
     }
    }
+  },
+  "reload_screens": {
+   "name": "重新加载屏幕",
+   "description": "让已打开的 NextFloor 屏幕重新加载页面，每隔几秒一个，例如在更新之后。",
+   "fields": {
+    "template": {
+     "name": "卡片模板",
+     "description": "仅重新加载卡片使用此模板的屏幕。留空：所有已打开的屏幕。"
+    }
+   }
   }
  },
  "exceptions": {

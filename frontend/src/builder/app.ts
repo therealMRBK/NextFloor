@@ -46,6 +46,8 @@ export class NfBuilder extends LitElement {
 
   constructor() {
     super();
+    document.title = t("title");
+    document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG;
     this._pack = loadStored();
     this._item = 0;
     this._part = -1;
