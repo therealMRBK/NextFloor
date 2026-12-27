@@ -75,7 +75,7 @@ import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
 import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
 import { roomViewSource } from "../rooms-only.ts";
-import { connectedStairs } from "./build/stair-context.ts";
+import { connectedStairs, type ConnectedStair } from "./build/stair-context.ts";
 import { generateWalls, wallOptions } from "../geometry/walls.ts";
 import { OrbitControls, type OrbitView } from "./controls.ts";
 import { type FoldMasks } from "./fold.ts";
@@ -1865,6 +1865,14 @@ export class NextFloorViewer {
     if (!b) return;
     applyFurnitureColors({ ...b.settings.furniture_colors, ...this.furnitureColors });
     const ordered = [...b.floors].sort((p, q) => p.elevation - q.elevation);
+    const active = b.floors.find((f) => f.id === this.floorId);
+    const selectedRoom = active?.rooms.find((r) => r.id === this.roomId);
+    const activeSource = active && roomViewSource(active);
+    const focusedStairs = active && selectedRoom ? connectedStairs(activeSource?.floors ?? b.floors, activeSource?.floor ?? active, [selectedRoom])
+      .filter((s) => this.floorStack !== "stacked" || s.floor.elevation > active.elevation)
+      .map((s) => ({ ...s, clipRooms: [selectedRoom] })) : [];
+    const stairIsPresent = ({ floor, piece }: ConnectedStair) =>
+      b.floors.some((f) => f.id === floor.id && f.furniture.some((p) => p.id === piece.id));
     for (const floor of b.floors) {
       // solar fields in the garden stand on the ground floor, wall fields hang on their floor's walls
       const fields = b.settings.roof?.solar ?? [];
@@ -1889,18 +1897,16 @@ export class NextFloorViewer {
         : undefined;
       const source = roomViewSource(floor);
       const holes = source ? stairHoles(source.floors, source.floor) : stairHoles(b.floors, floor);
-      const selectedRoom = floor.id === this.floorId ? floor.rooms.find((r) => r.id === this.roomId) : undefined;
-      const connected = source ? connectedStairs(source.floors, source.floor, floor.rooms)
-        .flatMap((s) => {
-          const present = b.floors.some((f) => f.id === s.floor.id && f.furniture.some((p) => p.id === s.piece.id));
-          if (!present) return [s];
-          return selectedRoom && (this.floorStack !== "stacked" || s.floor.elevation > floor.elevation)
-            ? [{ ...s, clipRooms: [selectedRoom] }] : [];
-        })
-        : selectedRoom ? connectedStairs(b.floors, floor, [selectedRoom])
-          .filter((s) => this.floorStack !== "stacked" || s.floor.elevation > floor.elevation)
-          .map((s) => ({ ...s, clipRooms: [selectedRoom] })) : [];
-      const geo = buildFloorGeometry(this.withoutFurniture(withVehicles(floor, this.parked)), b.settings.wall_exterior, b.settings.wall_interior, holes, garden, roofUnder, this.wallPaint(floor), !!b.settings.rooms_as_drawn, wallMaterialOf(b.settings, floor), connected);
+      const focused = floor === active ? focusedStairs : [];
+      const connected = source ? [
+        ...connectedStairs(source.floors, source.floor, floor.rooms).filter((s) => !stairIsPresent(s)),
+        ...focused.filter(stairIsPresent),
+      ] : focused;
+      // The focused copy is at the true elevation. Its original would otherwise also be visible 0.4 m below it.
+      const relocated = this.floorStack === "dim" && active && floor.elevation < active.elevation
+        ? new Set(focusedStairs.filter((s) => s.floor.id === floor.id).map((s) => s.piece.id)) : null;
+      const drawnFloor = relocated?.size ? { ...floor, furniture: floor.furniture.filter((piece) => !relocated.has(piece.id)) } : floor;
+      const geo = buildFloorGeometry(this.withoutFurniture(withVehicles(drawnFloor, this.parked)), b.settings.wall_exterior, b.settings.wall_interior, holes, garden, roofUnder, this.wallPaint(floor), !!b.settings.rooms_as_drawn, wallMaterialOf(b.settings, floor), connected);
       const mask: FoldMasks = { standing: { value: 0xffff }, glass: { value: 0 }, slope: { value: new Vector4() }, slopeY: { value: new Vector2() }, glassAlpha: this.glassAlpha };
       const materials = makeFloorMaterials({ mask, look: this.themeUniform, theme: this.theme, own: this.own, textures: { pattern: this.patternTexture, blinds: this.blindTexture, halo: this.haloTexture } });
       const group = new Group();

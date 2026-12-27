@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { floorWalls } from "./geometry/walls.ts";
+import { hiddenFurniture, withoutHidden } from "./entities/visibility.ts";
+import { watchedEntities } from "./components/view3d/watch-list.ts";
+import { connectedStairs } from "./viewer/build/stair-context.ts";
+import type { HomeAssistant } from "./types.ts";
 import { emptyBuilding, newFloor, type Building, type Furniture, type Opening, type OutdoorArea, type Room } from "./model.ts";
 import { roomViewSource, roomsOnly } from "./rooms-only.ts";
 import { stairHoles } from "./viewer/build/build.ts";
@@ -120,4 +124,29 @@ test("an upstairs room retains the opening made by stairs on a hidden lower floo
   assert.equal(stairHoles(source.floors, source.floor).length, 1);
   assert.equal(stairHoles(view.floors, view.floors[0]).length, 0, "the reduced floors alone lose the stair");
   assert.equal(source.floor, upper);
+});
+
+
+test("a hidden stair on an omitted floor contributes neither steps nor its hole to a room-only view", () => {
+  const b = house();
+  b.floors[0].furniture = [{
+    ...sofa("steps", 2), type: "stairs", h: 3.2,
+    show_when: { entity: "input_boolean.steps" },
+  }];
+  const reduced = roomsOnly(b, ["d"]);
+  const hass = (state: string) => ({ states: { "input_boolean.steps": { state } } } as unknown as HomeAssistant);
+  const watches = watchedEntities({
+    hass: hass("off"), building: reduced, openingLinks: new Map(), furnitureLinks: new Map(),
+    needsRoomSensors: false, alertSources: null, weatherEntityId: null,
+  });
+  assert.ok(watches.includes("input_boolean.steps"));
+  const hidden = hiddenFurniture(hass("off"), reduced);
+  assert.deepEqual(hidden, ["steps"]);
+  const invisible = roomViewSource(withoutHidden(reduced, hidden).floors[0])!;
+  assert.deepEqual(connectedStairs(invisible.floors, invisible.floor, invisible.floor.rooms), []);
+  assert.deepEqual(stairHoles(invisible.floors, invisible.floor), []);
+
+  const visible = roomViewSource(withoutHidden(reduced, hiddenFurniture(hass("on"), reduced)).floors[0])!;
+  assert.equal(connectedStairs(visible.floors, visible.floor, visible.floor.rooms).length, 1);
+  assert.equal(stairHoles(visible.floors, visible.floor).length, 1);
 });

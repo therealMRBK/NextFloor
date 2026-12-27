@@ -13,6 +13,14 @@ import { packItem } from "./packs.ts";
 const ROOM_VIEW_SOURCE = Symbol.for("nextfloor.room-view-source");
 type RoomViewSource = { floors: readonly Floor[]; floor: Floor };
 export const roomViewSource = (floor: Floor) => (floor as Floor & { [ROOM_VIEW_SOURCE]?: RoomViewSource })[ROOM_VIEW_SOURCE];
+export const withRoomViewSource = (floor: Floor, source: RoomViewSource) => ({ ...floor, [ROOM_VIEW_SOURCE]: source });
+const isStairContextPiece = (type: string): boolean => type === "stairs" || type === "stairwell" || !!packItem(type)?.hole;
+
+/** Structural furniture may still be visible through a stair opening after its floor has been omitted. */
+export function roomViewStairPieces(building: Building): Furniture[] {
+  const source = building.floors[0] && roomViewSource(building.floors[0]);
+  return source?.floors.flatMap((f) => f.furniture.filter((piece) => isStairContextPiece(piece.type))) ?? [];
+}
 
 /** Retain openings in a shared wall even when their owning room is hidden. */
 function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settings"]): Opening[] {
@@ -65,7 +73,7 @@ export function roomsOnly(building: Building, ids: readonly string[]): Building 
       rooms,
       openings: visibleOpenings(floor, rooms, building.settings),
       furniture: floor.furniture.filter((f: Furniture) =>
-        f.type === "stairs" || f.type === "stairwell" || packItem(f.type)?.hole
+        isStairContextPiece(f.type)
           ? rooms.some((r) => r.points.length >= 3 && !!holePartInRoom(furnitureFootprint(f), r.points))
           : inside(f.x, f.z)),
       placements: floor.placements.filter((p: Placement) => inside(p.x, p.z)),
@@ -73,8 +81,7 @@ export function roomsOnly(building: Building, ids: readonly string[]): Building 
       outdoor: [],
     };
     // Object spreads used by the live view must retain this symbol. JSON omits symbols.
-    Object.defineProperty(reduced, ROOM_VIEW_SOURCE, { value: { floors: building.floors, floor }, enumerable: true });
-    floors.push(reduced);
+    floors.push(withRoomViewSource(reduced, { floors: building.floors, floor }));
   }
   const roof = { ...building.settings.roof, type: "none" as const, sections: [], solar: [] };
   return { ...building, floors, settings: { ...building.settings, roof } };
