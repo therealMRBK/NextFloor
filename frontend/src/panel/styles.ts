@@ -457,6 +457,10 @@ export const panelStyles = css`
   .nf-overlay > * {
     pointer-events: auto;
   }
+  /* The open menu and its dismiss surface sit above floating viewer controls. */
+  .nf-switches-open {
+    z-index: 8;
+  }
   /* phones: the bar only holds the switches button and "back", so it can span the bottom; the buttons of the view sit above it */
   @container nf (max-width: 700px) {
     .nf-overlay {
@@ -465,6 +469,20 @@ export const panelStyles = css`
     .nf-switches {
       left: 0;
       width: auto;
+    }
+  }
+  /* On narrow panels, camera bookmarks belong immediately above the star and search. */
+  @container nf (max-width: 700px) {
+    .nf-app:not(.nf-clean) nf-view3d {
+      --nf-camera-views-left: 12px;
+      --nf-camera-views-bottom: calc(102px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: calc(100% - 24px);
+    }
+  }
+  @container nf (min-width: 701px) and (max-width: 900px) {
+    .nf-compact-footer nf-view3d {
+      --nf-camera-views-bottom: calc(14px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: min(360px, calc(100% - 432px));
     }
   }
   /* Where the stage has room for both sets of controls, share the viewer's bottom row. */

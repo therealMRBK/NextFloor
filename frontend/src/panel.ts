@@ -562,7 +562,7 @@ export class NextFloorPanel extends LitElement {
     // one button for all switches, opening a menu upwards: the stage keeps the house in view, on a phone above all
     const toggle = html`<button class="nf-chip nf-switches-toggle" aria-label=${t("bars_unfold")} title=${t("bars_unfold")} aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${() => (this._switchesOpen = !this._switchesOpen)}>☰ ${t("bars_unfold")} <span class="nf-caret">${this._switchesOpen ? "▾" : "▴"}</span></button>`;
     if (!this._switchesOpen) return html`<div class="nf-overlay">${toggle}${back}</div>`;
-    return html`<div class="nf-overlay">
+    return html`<div class="nf-overlay nf-switches-open">
       <div class="nf-switches-veil" @click=${() => (this._switchesOpen = false)}></div>
       <div class="nf-switches" role="group" aria-label=${t("bars_unfold")} @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this._switchesOpen = false)}>
       <div class="nf-seg">

@@ -6,6 +6,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Mobile camera bookmarks** (#345): camera controls align with the lower 3D controls on small screens and stay behind the open Switches menu.
+
 - **Repeated thermostat temperatures** (#427): a full marker shows the current reading once, while a compact marker keeps its temperature badge. A distinct sensor reading or setpoint stays visible.
 
 ## [0.39.8] - 2026-12-26
