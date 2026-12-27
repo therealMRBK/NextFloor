@@ -63,3 +63,6 @@ export const FURNITURE_MATERIAL_INDEX: Record<string, number> = {
 export const SLAB = 0.2;
 /** Exterior walls are sorted into this many compass sectors; each sector is one fold bucket. */
 export const SECTORS = 8;
+
+/** Marks the top faces of walls: the realistic look must not take a top that follows a roof slope for a piece of roof. */
+export const WALL_TOP_TILE: [number, number] = [9, 1];

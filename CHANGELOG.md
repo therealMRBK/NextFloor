@@ -6,6 +6,12 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Window and door reveals** (#413): straight wall openings show only their visible jambs, without dark internal end faces. The two sides of each jamb use their matching room or exterior paint.
+
+- **Opaque glass walls** (#413): at full opacity, walls occlude geometry and lights behind them.
+
+- **Realistic wall materials** (#413): solid walls retain their material under the paint tint, and sloping wall tops no longer show roof tiles.
+
 - **Room-only views** (#417): shared doors and windows remain visible from either room. Connected native stairs and their floor openings stay visible from the adjoining floor, including when the stair’s floor is hidden.
 
 - **Mobile camera bookmarks** (#345): camera controls align with the lower 3D controls on small screens and stay behind the open Switches menu.
