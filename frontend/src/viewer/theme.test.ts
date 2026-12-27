@@ -139,3 +139,19 @@ test("a green floor colour (a heat map's low end, #310) keeps the room's floor m
   assert.ok(floorBranch.includes("fm == 6"), "found the floor branch");
   assert.ok(!floorBranch.includes("uTexGrass") && !floorBranch.includes("nfGrass"), "floors never pick the grass");
 });
+
+test("the shades of lit lamps are kept out of the neutral tone for stock neon blue", () => {
+  const uniform = { value: 4 };
+  const lamp = themed(new MeshBasicMaterial(), uniform, false, false, "", false, true);
+  const plain = themed(new MeshBasicMaterial(), uniform);
+  assert.notEqual(lamp.customProgramCacheKey(), plain.customProgramCacheKey());
+  const compile = (m: MeshBasicMaterial) => {
+    const shader = { uniforms: {}, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+    m.onBeforeCompile(shader as never, undefined as never);
+    return shader;
+  };
+  assert.ok(compile(lamp).fragmentShader.startsWith("#define NF_LIT"));
+  assert.ok(compile(lamp).vertexShader.includes("vNfLit = lit;"));
+  assert.ok(!compile(plain).fragmentShader.includes("#define NF_LIT"));
+  assert.ok(!compile(plain).vertexShader.includes("vNfLit"));
+});
