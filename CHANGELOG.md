@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Repeated thermostat temperatures** (#427): a full marker shows the current reading once, while a compact marker keeps its temperature badge. A distinct sensor reading or setpoint stays visible.
+
 ## [0.39.8] - 2026-12-26
 
 ### Changed

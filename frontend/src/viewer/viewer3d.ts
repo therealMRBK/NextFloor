@@ -69,7 +69,7 @@ import type { Vec2 } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
-import { createDevicePin, pinReadout, pinStateText, type PinHooks } from "./scene/pins.ts";
+import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText, type PinHooks } from "./scene/pins.ts";
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
@@ -887,6 +887,7 @@ export class NextFloorViewer {
       }
       const watt = pinReadout(d);
       const text = pinStateText(d, watt);
+      el.classList.toggle("nf-dev-temp-in-text", pinTemperatureInText(d));
       if (pin.text !== text) {
         pin.text = text;
         el.querySelector(".nf-dev-text")!.textContent = text;
