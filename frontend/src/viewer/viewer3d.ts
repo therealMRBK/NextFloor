@@ -1303,6 +1303,7 @@ export class NextFloorViewer {
     const value = Math.min(1, Math.max(0, alpha));
     if (value === this.glassAlpha.value) return;
     this.glassAlpha.value = value;
+    for (const fv of this.floors) fadeMaterials(fv.materials, fv.o, value);
     this.invalidate();
   }
 
@@ -2320,7 +2321,7 @@ export class NextFloorViewer {
     fv.shadowMesh.visible = fv.o > 0.98 && !this.lowQuality;
     if (Math.abs(fv.appliedO - fv.o) < 1e-3) return;
     fv.appliedO = fv.o;
-    fadeMaterials(fv.materials, fv.o);
+    fadeMaterials(fv.materials, fv.o, this.glassAlpha.value);
   }
 
   /** One frame of the floor animation; true while something still moves. */

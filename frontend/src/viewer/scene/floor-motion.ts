@@ -54,7 +54,7 @@ export function easeFloor(pose: FloorPose, share: number): { moving: boolean; se
 }
 
 /** Fades every material of a floor to an opacity. Solid materials write depth, see-through ones do not. */
-export function fadeMaterials(materials: FloorMaterials, opacity: number): void {
+export function fadeMaterials(materials: FloorMaterials, opacity: number, glassAlpha = 0): void {
   const solid = opacity > 0.999;
   for (const material of [materials.floor, materials.wall, materials.frames, materials.blinds, materials.garage, materials.lamps]) {
     if (material.transparent === solid) {
@@ -63,6 +63,12 @@ export function fadeMaterials(materials: FloorMaterials, opacity: number): void 
       material.needsUpdate = true;
     }
     material.opacity = opacity;
+  }
+  // fully opaque "glass" is a wall like any other: without depth its back faces and the light behind it were drawn over its front
+  const opaque = solid && glassAlpha > 0.995;
+  if (materials.glassWall.depthWrite !== opaque) {
+    materials.glassWall.depthWrite = opaque;
+    materials.glassWall.needsUpdate = true;
   }
   for (const ghost of materials.ghosts) ghost.material.opacity = ghost.base * opacity;
   for (const material of [materials.pattern, materials.glow, materials.lines, materials.glass, materials.glassWall, materials.glassGarage, materials.halos, materials.cones, materials.screens]) material.opacity = opacity;

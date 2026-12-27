@@ -75,6 +75,9 @@ export function makeFoldable<T extends Material>(material: T, masks: FoldMasks, 
         "#include <color_fragment>",
         `#include <color_fragment>
         #ifdef USE_COLOR
+        #ifdef NF_REAL
+        if (uTheme != 4) // the realistic look shows painted walls in their material, tinted with the paint (see nfReal)
+        #endif
         if (vNfPaint > 0.5) diffuseColor.rgb = vColor.rgb;
         #endif`,
       );

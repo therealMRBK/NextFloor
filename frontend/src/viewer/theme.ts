@@ -442,10 +442,10 @@ vec3 nfReal(vec3 c, int kind) {
     if (pt < -0.5) s.rgb = nfPaint(pt) * dot(s.rgb, vec3(0.299, 0.587, 0.114)) * 2.4;
   } else {
     vec2 q;
-    if (n.y > 0.94) {
+    if (n.y > 0.94 || (vNfTile.x > 8.5 && n.y > 0.0)) {
       // the tops of walls and slabs: clean, light edges that outline the rooms
       s = uTexB.z > 0.5 ? nfPhoto(uTexConcrete, P.xz, 2.4, tint, 0.0, 0.1) : nfConcrete(P.xz, tint);
-      if (c.b >= c.g * 0.95) s.rgb = mix(s.rgb, vec3(0.93, 0.92, 0.9), 0.72);
+      if (c.b >= c.g * 0.95 || vNfTile.x > 8.5) s.rgb = mix(s.rgb, vec3(0.93, 0.92, 0.9), 0.72);
     } else if (n.y > 0.22) {
       vec2 along = normalize(n.xz + vec2(0.0001));
       q = vec2(dot(P.xz, vec2(-along.y, along.x)), dot(P.xz, along) / max(n.y, 0.3) * 0.9 + P.y * 0.2);
@@ -469,6 +469,11 @@ vec3 nfReal(vec3 c, int kind) {
         s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
       }
       else s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, tint, 0.12, 0.05) * vec4(1.12, 1.12, 1.12, 1.0) : nfPlaster(q, tint);
+      // These materials supply their own base colours. Paint replaces the hue while their brightness pattern and bump remain.
+      if (wm >= 1 && wm <= 7 && vNfTile.y < -0.5) {
+        float materialLight = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+        s.rgb = nfPaint(vNfTile.y) * (0.33 + 1.65 * materialLight);
+      }
     }
   }
   vec3 nb = (kind == 2 || plant) ? n : nfBump(P, n, s.a, kind == 1 ? 0.025 : 0.02);
