@@ -1318,20 +1318,20 @@ A plugin runs with the same rights as NextFloor in your browser. The file has be
   .nf-cam-views {
     position: absolute;
     /* beside the round buttons at the bottom left (the star, search, eye, lock, walk), not over them */
-    left: 236px;
-    bottom: 22px;
+    left: var(--nf-camera-views-left, 236px);
+    bottom: var(--nf-camera-views-bottom, 22px);
     z-index: 6;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    max-width: min(360px, calc(100% - 260px));
+    max-width: var(--nf-camera-views-width, min(360px, calc(100% - 260px)));
     pointer-events: auto;
   }
   @media (max-width: 620px) {
     .nf-cam-views {
-      left: 14px;
-      bottom: 150px;
-      max-width: calc(100% - 28px);
+      left: var(--nf-camera-views-left, 14px);
+      bottom: var(--nf-camera-views-bottom, 150px);
+      max-width: var(--nf-camera-views-width, calc(100% - 28px));
     }
   }
   .nf-cam-pill {
@@ -8580,6 +8580,10 @@ void main() {
   .nf-overlay > * {
     pointer-events: auto;
   }
+  /* The open menu and its dismiss surface sit above floating viewer controls. */
+  .nf-switches-open {
+    z-index: 8;
+  }
   /* phones: the bar only holds the switches button and "back", so it can span the bottom; the buttons of the view sit above it */
   @container nf (max-width: 700px) {
     .nf-overlay {
@@ -8588,6 +8592,20 @@ void main() {
     .nf-switches {
       left: 0;
       width: auto;
+    }
+  }
+  /* On narrow panels, camera bookmarks belong immediately above the star and search. */
+  @container nf (max-width: 700px) {
+    .nf-app:not(.nf-clean) nf-view3d {
+      --nf-camera-views-left: 12px;
+      --nf-camera-views-bottom: calc(102px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: calc(100% - 24px);
+    }
+  }
+  @container nf (min-width: 701px) and (max-width: 900px) {
+    .nf-compact-footer nf-view3d {
+      --nf-camera-views-bottom: calc(14px + var(--nf-bottom-inset, 0px));
+      --nf-camera-views-width: min(360px, calc(100% - 432px));
     }
   }
   /* Where the stage has room for both sets of controls, share the viewer's bottom row. */
@@ -8802,7 +8820,7 @@ void main() {
         </button>`)]),l=this.t(r?"nav_row":"nav_wrap");return g`<nav class="nf-nav ${r?"nf-nav-wrap":""}" @wheel=${this.onNavWheel}>
       ${s}${a}
       <button class="nf-chip nf-nav-toggle" title=${l} aria-label=${l} aria-pressed=${r} @click=${()=>this.setPref("navWrap",!r)}>${r?"\u2194":"\u2261"}</button>
-    </nav>`}toggleChip(e,t,n){return g`<button class="nf-chip" aria-pressed=${this._prefs[e]} title=${n?this.t(n):b} @click=${()=>this.setPref(e,!this._prefs[e])}>${this.t(t)}</button>`}renderOverlay(e){let t=this._prefs,n=this.t,r=(u,d)=>g`<div class="nf-seg">${[u,d].map(([h,f,p])=>g`<button aria-pressed=${h} @click=${f}>${p}</button>`)}</div>`,o=["none","temperature","humidity","co2","mould","comfort","power","sun","values","wifi"],s=["dim","stacked","single"],a=e.floors.length>1,l=this._roomId||this._floorId&&a?g`<button class="nf-chip nf-overlay-back" aria-label=${n("back")} title=${n("back")} @click=${()=>this.back()}><span>${n("back")}</span></button>`:b,c=g`<button class="nf-chip nf-switches-toggle" aria-label=${n("bars_unfold")} title=${n("bars_unfold")} aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${()=>this._switchesOpen=!this._switchesOpen}>☰ ${n("bars_unfold")} <span class="nf-caret">${this._switchesOpen?"\u25BE":"\u25B4"}</span></button>`;return this._switchesOpen?g`<div class="nf-overlay">
+    </nav>`}toggleChip(e,t,n){return g`<button class="nf-chip" aria-pressed=${this._prefs[e]} title=${n?this.t(n):b} @click=${()=>this.setPref(e,!this._prefs[e])}>${this.t(t)}</button>`}renderOverlay(e){let t=this._prefs,n=this.t,r=(u,d)=>g`<div class="nf-seg">${[u,d].map(([h,f,p])=>g`<button aria-pressed=${h} @click=${f}>${p}</button>`)}</div>`,o=["none","temperature","humidity","co2","mould","comfort","power","sun","values","wifi"],s=["dim","stacked","single"],a=e.floors.length>1,l=this._roomId||this._floorId&&a?g`<button class="nf-chip nf-overlay-back" aria-label=${n("back")} title=${n("back")} @click=${()=>this.back()}><span>${n("back")}</span></button>`:b,c=g`<button class="nf-chip nf-switches-toggle" aria-label=${n("bars_unfold")} title=${n("bars_unfold")} aria-haspopup="true" aria-expanded=${this._switchesOpen} @click=${()=>this._switchesOpen=!this._switchesOpen}>☰ ${n("bars_unfold")} <span class="nf-caret">${this._switchesOpen?"\u25BE":"\u25B4"}</span></button>`;return this._switchesOpen?g`<div class="nf-overlay nf-switches-open">
       <div class="nf-switches-veil" @click=${()=>this._switchesOpen=!1}></div>
       <div class="nf-switches" role="group" aria-label=${n("bars_unfold")} @keydown=${u=>u.key==="Escape"&&(this._switchesOpen=!1)}>
       <div class="nf-seg">
