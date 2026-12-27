@@ -17,8 +17,16 @@ export interface PinHooks {
 /** The reading written inside a pin: the power when there is one (1 W or more), else the temperature (#289). */
 export function pinReadout(d: { power?: number | null; powerText?: string; tempText?: string; text?: string }): string {
   if (d.power !== null && d.power !== undefined && d.power >= 1) return d.powerText ?? `${Math.round(d.power)} W`;
-  // a pin whose own text already is the temperature does not repeat it
-  return d.tempText && d.tempText !== d.text ? d.tempText : "";
+  return d.tempText ?? "";
+}
+
+/** The temperature badge is redundant when the visible state already includes that same reading. */
+export function pinTemperatureInText(d: { text: string; power?: number | null; tempText?: string }): boolean {
+  const reading = d.tempText;
+  if (!reading || (d.power ?? 0) >= 1) return false;
+  return d.text.split(" · ").some((part) =>
+    part === reading || part === `🌡 ${reading}` || part.startsWith(`${reading} → `) ||
+    part === `${reading} 🔥` || part === `${reading} ❄️`);
 }
 
 /** State text and the power badge share one pin; keep the reading in the badge. */

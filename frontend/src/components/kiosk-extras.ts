@@ -116,20 +116,20 @@ export const kioskExtrasStyles = css`
   .nf-cam-views {
     position: absolute;
     /* beside the round buttons at the bottom left (the star, search, eye, lock, walk), not over them */
-    left: 236px;
-    bottom: 22px;
+    left: var(--nf-camera-views-left, 236px);
+    bottom: var(--nf-camera-views-bottom, 22px);
     z-index: 6;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    max-width: min(360px, calc(100% - 260px));
+    max-width: var(--nf-camera-views-width, min(360px, calc(100% - 260px)));
     pointer-events: auto;
   }
   @media (max-width: 620px) {
     .nf-cam-views {
-      left: 14px;
-      bottom: 150px;
-      max-width: calc(100% - 28px);
+      left: var(--nf-camera-views-left, 14px);
+      bottom: var(--nf-camera-views-bottom, 150px);
+      max-width: var(--nf-camera-views-width, calc(100% - 28px));
     }
   }
   .nf-cam-pill {

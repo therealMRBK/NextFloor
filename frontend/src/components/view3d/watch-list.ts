@@ -10,6 +10,7 @@ import type { Building } from "../../model.ts";
 import { parkingEntities } from "../../parking.ts";
 import { pluginWatched } from "../../plugins/registry.ts";
 import { screenWatched } from "../../live/screen-sources.ts";
+import { roomViewStairPieces } from "../../rooms-only.ts";
 import type { HomeAssistant } from "../../types.ts";
 import { mapCameraFor } from "../../live/vacuum-map.ts";
 import { weatherEntity } from "../../weather.ts";
@@ -77,6 +78,7 @@ export function watchedEntities(inputs: WatchInputs): string[] {
     // what plugins draw for a device may follow further entities (a camera's motion sensor)
     ...placed.flatMap((id) => (hass.states[id] ? pluginWatched({ hass, entityId: id, state: hass.states[id] }, pluginData.get(id) ?? undefined) : [])),
     ...furnitureIds(inputs),
+    ...roomViewStairPieces(b).map((f) => f.show_when?.entity),
     ...roofIds(b),
     energy.grid,
     energy.solar,

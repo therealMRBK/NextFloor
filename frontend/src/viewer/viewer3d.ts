@@ -69,11 +69,13 @@ import type { Vec2 } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
-import { createDevicePin, pinReadout, pinStateText, type PinHooks } from "./scene/pins.ts";
+import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText, type PinHooks } from "./scene/pins.ts";
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
 import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
+import { roomViewSource } from "../rooms-only.ts";
+import { connectedStairs, type ConnectedStair } from "./build/stair-context.ts";
 import { generateWalls, wallOptions } from "../geometry/walls.ts";
 import { OrbitControls, type OrbitView } from "./controls.ts";
 import { type FoldMasks } from "./fold.ts";
@@ -743,6 +745,7 @@ export class NextFloorViewer {
 
   /** Show one floor (null = the whole house). */
   setFloor(floorId: string | null, animate = true): void {
+    const hadStairContext = this.hasRoomStairContext(this.roomId);
     // from one floor to another the camera may keep its side, height and distance (a tablet set up to look one way)
     const v = this.controls.view;
     const now = { theta: v.theta, phi: v.phi, radius: v.radius };
@@ -758,6 +761,7 @@ export class NextFloorViewer {
     }
     this.floorId = floorId;
     this.roomId = null;
+    if (hadStairContext) this.rebuild();
     // a room closed by the floor switch: the switch places the camera, the view from before the room is gone
     this.beforeRoom = null;
     this.labelsDirty = true;
@@ -785,6 +789,7 @@ export class NextFloorViewer {
   setFloorStack(mode: FloorStack): void {
     if (mode === this.floorStack) return;
     this.floorStack = mode;
+    if (this.hasRoomStairContext(this.roomId)) this.rebuild();
     this.applyTargets(false);
   }
 
@@ -803,9 +808,11 @@ export class NextFloorViewer {
 
   /** Highlight a room and fly into it (null = back to the camera from before the room was opened). */
   selectRoom(roomId: string | null): void {
+    const hadStairContext = this.hasRoomStairContext(this.roomId);
     const step = roomCamera(this.roomId, roomId, this.beforeRoom, () => this.controls.settledView);
     this.beforeRoom = step.remembered;
     this.roomId = roomId;
+    if (hadStairContext || this.hasRoomStairContext(roomId)) this.rebuild();
     this.labelsDirty = true;
     this.applyHighlight();
     if (!roomId) {
@@ -830,6 +837,16 @@ export class NextFloorViewer {
     const zs = room.points.map((p) => p[1]);
     const size = new Vector3(Math.max(...xs) - Math.min(...xs), fv.floor.cut_height, Math.max(...zs) - Math.min(...zs));
     this.controls.flyTo({ target: new Vector3(cx, fv.floor.elevation + fv.ty + 0.3, cz), radius: Math.max(4, this.distanceFor(size) * 1.05), phi: 0.72 });
+  }
+
+  /** Whether opening or closing this room changes the connected stair geometry. */
+  private hasRoomStairContext(roomId: string | null): boolean {
+    const b = this.building;
+    const floor = b?.floors.find((f) => f.id === this.floorId && f.rooms.some((r) => r.id === roomId));
+    const room = floor?.rooms.find((r) => r.id === roomId);
+    if (!b || !floor || !room) return false;
+    const source = roomViewSource(floor);
+    return connectedStairs(source?.floors ?? b.floors, source?.floor ?? floor, [room]).length > 0;
   }
 
   /** Walls lowered in this mode (cut flat, or sloped): ceiling lamps and the roof would float above them. */
@@ -887,6 +904,7 @@ export class NextFloorViewer {
       }
       const watt = pinReadout(d);
       const text = pinStateText(d, watt);
+      el.classList.toggle("nf-dev-temp-in-text", pinTemperatureInText(d));
       if (pin.text !== text) {
         pin.text = text;
         el.querySelector(".nf-dev-text")!.textContent = text;
@@ -1285,6 +1303,7 @@ export class NextFloorViewer {
     const value = Math.min(1, Math.max(0, alpha));
     if (value === this.glassAlpha.value) return;
     this.glassAlpha.value = value;
+    for (const fv of this.floors) fadeMaterials(fv.materials, fv.o, value);
     this.invalidate();
   }
 
@@ -1849,6 +1868,14 @@ export class NextFloorViewer {
     if (!b) return;
     applyFurnitureColors({ ...b.settings.furniture_colors, ...this.furnitureColors });
     const ordered = [...b.floors].sort((p, q) => p.elevation - q.elevation);
+    const active = b.floors.find((f) => f.id === this.floorId);
+    const selectedRoom = active?.rooms.find((r) => r.id === this.roomId);
+    const activeSource = active && roomViewSource(active);
+    const focusedStairs = active && selectedRoom ? connectedStairs(activeSource?.floors ?? b.floors, activeSource?.floor ?? active, [selectedRoom])
+      .filter((s) => this.floorStack !== "stacked" || s.floor.elevation > active.elevation)
+      .map((s) => ({ ...s, clipRooms: [selectedRoom] })) : [];
+    const stairIsPresent = ({ floor, piece }: ConnectedStair) =>
+      b.floors.some((f) => f.id === floor.id && f.furniture.some((p) => p.id === piece.id));
     for (const floor of b.floors) {
       // solar fields in the garden stand on the ground floor, wall fields hang on their floor's walls
       const fields = b.settings.roof?.solar ?? [];
@@ -1871,7 +1898,18 @@ export class NextFloorViewer {
             return y === null ? null : y - floor.elevation;
           }
         : undefined;
-      const geo = buildFloorGeometry(this.withoutFurniture(withVehicles(floor, this.parked)), b.settings.wall_exterior, b.settings.wall_interior, stairHoles(b.floors, floor), garden, roofUnder, this.wallPaint(floor), !!b.settings.rooms_as_drawn, wallMaterialOf(b.settings, floor));
+      const source = roomViewSource(floor);
+      const holes = source ? stairHoles(source.floors, source.floor) : stairHoles(b.floors, floor);
+      const focused = floor === active ? focusedStairs : [];
+      const connected = source ? [
+        ...connectedStairs(source.floors, source.floor, floor.rooms).filter((s) => !stairIsPresent(s)),
+        ...focused.filter(stairIsPresent),
+      ] : focused;
+      // The focused copy is at the true elevation. Its original would otherwise also be visible 0.4 m below it.
+      const relocated = this.floorStack === "dim" && active && floor.elevation < active.elevation
+        ? new Set(focusedStairs.filter((s) => s.floor.id === floor.id).map((s) => s.piece.id)) : null;
+      const drawnFloor = relocated?.size ? { ...floor, furniture: floor.furniture.filter((piece) => !relocated.has(piece.id)) } : floor;
+      const geo = buildFloorGeometry(this.withoutFurniture(withVehicles(drawnFloor, this.parked)), b.settings.wall_exterior, b.settings.wall_interior, holes, garden, roofUnder, this.wallPaint(floor), !!b.settings.rooms_as_drawn, wallMaterialOf(b.settings, floor), connected);
       const mask: FoldMasks = { standing: { value: 0xffff }, glass: { value: 0 }, slope: { value: new Vector4() }, slopeY: { value: new Vector2() }, glassAlpha: this.glassAlpha };
       const materials = makeFloorMaterials({ mask, look: this.themeUniform, theme: this.theme, own: this.own, textures: { pattern: this.patternTexture, blinds: this.blindTexture, halo: this.haloTexture } });
       const group = new Group();
@@ -2283,7 +2321,7 @@ export class NextFloorViewer {
     fv.shadowMesh.visible = fv.o > 0.98 && !this.lowQuality;
     if (Math.abs(fv.appliedO - fv.o) < 1e-3) return;
     fv.appliedO = fv.o;
-    fadeMaterials(fv.materials, fv.o);
+    fadeMaterials(fv.materials, fv.o, this.glassAlpha.value);
   }
 
   /** One frame of the floor animation; true while something still moves. */

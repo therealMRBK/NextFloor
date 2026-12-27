@@ -3,7 +3,7 @@
 import type { Wall } from "../../geometry/walls.ts";
 import { DEFAULT_PAINT_INSIDE, DEFAULT_PAINT_OUTSIDE, pointInPolygon, roomOffset, type BuildingSettings, type Floor, type Vec2 } from "../../model.ts";
 import { CAP_OFFSET, LOWER_OFFSET, PAINT_OFFSET, pushPrism, type GeoBuffer } from "../geo.ts";
-import { NEON, SLAB, WALL_MATERIAL_INDEX } from "./look.ts";
+import { NEON, SLAB, WALL_MATERIAL_INDEX, WALL_TOP_TILE } from "./look.ts";
 import { clipAlong, unit } from "./outline.ts";
 import { glassJoins } from "./glass-joins.ts";
 import { wallBottomAt, wallTops, type roofLimits } from "./placement.ts";
@@ -92,12 +92,19 @@ function sideTarget(poly: Vec2[], a: Vec2, b: Vec2): Vec2 {
   return [m[0] + n[0] * 0.06, m[1] + n[1] * 0.06];
 }
 
-export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] {
-  const front = sideTarget(poly, a, b);
-  const own = mat.rooms.find((r) => pointInPolygon(front, r.points));
-  const paint = mat.paint ? paintTile(paintOfSide(poly, a, b, mat.paint, rooms)) : 0;
+/** The paint at a point in front of a wall: the room's own colour, the inside colour in a room without one, else the outside colour. */
+const paintAt = (p: Vec2, paint: WallPaint, rooms: { points: Vec2[] }[]): number =>
+  paint.rooms.find((r) => pointInPolygon(p, r.points))?.color ?? (rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points)) ? paint.inside : paint.outside);
+
+const materialAt = (p: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] => {
+  const paint = mat.paint ? paintTile(paintAt(p, mat.paint, rooms)) : 0;
+  const own = mat.rooms.find((r) => pointInPolygon(p, r.points));
   if (own) return [own.index, paint];
-  return [rooms.some((r) => r.points.length >= 3 && pointInPolygon(front, r.points)) ? mat.inside : mat.outside, paint];
+  return [rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points)) ? mat.inside : mat.outside, paint];
+};
+
+export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] {
+  return materialAt(sideTarget(poly, a, b), mat, rooms);
 }
 
 /**
@@ -105,10 +112,7 @@ export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial
  * of its own is there, the outside colour when no room is.
  */
 export function paintOfSide(poly: Vec2[], a: Vec2, b: Vec2, paint: WallPaint, rooms: { points: Vec2[] }[]): number {
-  const front = sideTarget(poly, a, b);
-  const own = paint.rooms.find((r) => pointInPolygon(front, r.points));
-  if (own) return own.color;
-  return rooms.some((r) => r.points.length >= 3 && pointInPolygon(front, r.points)) ? paint.inside : paint.outside;
+  return paintAt(sideTarget(poly, a, b), paint, rooms);
 }
 
 /**
@@ -135,6 +139,36 @@ function piecesOf(spans: Span[], height: number, bottom = -SLAB): Piece[] {
   return pieces;
 }
 
+/** The heights within `from`…`to` that none of the ranges fills: there a neighbouring piece leaves an opening. */
+export function gapsOf(ranges: readonly [number, number][], from: number, to: number): [number, number][] {
+  const out: [number, number][] = [];
+  let y = from;
+  for (const [lower, upper] of [...ranges].sort((a, b) => a[0] - b[0])) {
+    if (lower > y + 1e-4) out.push([y, Math.min(lower, to)]);
+    y = Math.max(y, upper);
+    if (y >= to) return out;
+  }
+  if (to > y + 1e-4) out.push([y, to]);
+  return out;
+}
+
+/**
+ * A point in front of the wall face a part of a reveal belongs to. A reveal (the wall's thickness seen in an opening) looks
+ * neither into a room nor outdoors itself: the half towards a room takes that room's paint, the half towards the outside the
+ * outside paint. Without this every reveal got the outside paint, also inside the house.
+ */
+function revealTarget(wall: Wall, a: Vec2, b: Vec2, intoOpening: number): Vec2 {
+  const axis = unit([wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]]);
+  const n: Vec2 = [-axis[1], axis[0]];
+  const across = (p: Vec2) => (p[0] - wall.a[0]) * n[0] + (p[1] - wall.a[1]) * n[1];
+  const faces = wall.footprint.map(across);
+  const [lo, hi] = [Math.min(...faces), Math.max(...faces)];
+  const m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const d = across(m);
+  const move = (d > (lo + hi) / 2 ? hi + 0.06 : lo - 0.06) - d;
+  return [m[0] + n[0] * move + axis[0] * intoOpening, m[1] + n[1] * move + axis[1] * intoOpening];
+}
+
 export function buildWallSolids(
   buf: GeoBuffer,
   floor: Floor,
@@ -150,8 +184,6 @@ export function buildWallSolids(
 ): void {
   const cut = Math.min(floor.cut_height, floor.height);
   const offset = paint ? PAINT_OFFSET : 0;
-  const sideColor = paint ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => paintOfSide(poly, a, b, paint, floor.rooms) : null;
-  const sideTile = wallMat ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => materialOfSide(poly, a, b, wallMat, floor.rooms) : null;
   const top = paint ? PAINT_TOP : NEON.wallTop;
   // the two wall ends at an internal join of one pane are not a jamb: without this, a full-height wall
   // face stays there, which reads as a frame across the glass
@@ -174,6 +206,14 @@ export function buildWallSolids(
   };
   for (const wall of walls) {
     const bucket = wallBucket.get(wall)!;
+    // a wall between two rooms has no outside: its ends stand against other walls and must not take the outside paint
+    const inner = !!wall.roomLeft && !!wall.roomRight;
+    const paintHere = paint && inner ? { ...paint, outside: paint.inside } : paint;
+    // solid walls have a paint on every side (the defaults too): the realistic look tints the material with it
+    const tint = paint ?? wallMat?.paint;
+    const matHere = wallMat && { ...wallMat, outside: inner ? wallMat.inside : wallMat.outside, paint: tint && { ...tint, outside: inner ? tint.inside : tint.outside } };
+    const sideColor = paintHere ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => paintOfSide(poly, a, b, paintHere, floor.rooms) : null;
+    const sideTile = matHere ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => materialOfSide(poly, a, b, matHere, floor.rooms) : null;
     const axis = unit([wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]]);
     const list = (spans.get(wall) ?? []).sort((p, q) => p.s0 - q.s0);
     const tops = wallTops(wall, floor.height, limits);
@@ -206,13 +246,34 @@ export function buildWallSolids(
     // the overflow before the start of the wall, and beyond its end, only where the pane runs on
     const bandStart = nearJoin(wall.a) ? bandOf(list[0]) : null;
     const bandEnd = nearJoin(wall.b) ? bandOf(list[list.length - 1]) : null;
-    for (const step of steps) {
+    // Raw ranges agree with the emitted solids only on flat, grounded pieces away from a pane join.
+    const simpleReveals = !underRoof && !tops.varies && !hangAt && !nearJoin(wall.a) && !nearJoin(wall.b);
+    const across = (p: Vec2) => (p[1] - wall.a[1]) * axis[0] - (p[0] - wall.a[0]) * axis[1];
+    const kept = steps.flatMap((step) => {
       const poly = clipAlong(wall.footprint, wall.a, axis, step.t0, step.t1);
-      if (poly.length < 3) continue;
+      return poly.length < 3 ? [] : [{ step, poly }];
+    });
+    for (const [index, { step, poly }] of kept.entries()) {
       const overflow = step.t1 <= 1e-6 && step.t0 < 0 ? bandStart : step.t0 >= length - 1e-6 ? bandEnd : null;
       const ranges = overflow ? cutBand(step.ranges, overflow) : step.ranges;
       // the faces between two steps of one piece lie inside the wall: leave them out, or they show as stripes through see-through walls
       const at = (p: Vec2, t: number) => Math.abs(along(p) - t) < 1e-4;
+      // where two pieces meet at an opening's edge, the wall goes on: their end faces are no surfaces of the wall. Only the part
+      // next to the opening is one (the reveal), drawn below on its own
+      const prev = kept[index - 1]?.step;
+      const next = kept[index + 1]?.step;
+      // An end clipped by a mitre may not span both wall faces. Keep its original solids.
+      const straightJoint = (t: number) => simpleReveals && t > 1e-4 && t < length - 1e-4 && poly.some((p, i) => {
+        const q = poly[(i + 1) % poly.length];
+        if (!at(p, t) || !at(q, t)) return false;
+        const [u, v] = [across(p), across(q)];
+        return Math.abs(Math.min(u, v) + wall.right) < 1e-4 && Math.abs(Math.max(u, v) - wall.left) < 1e-4;
+      });
+      const meets0 = prev && Math.abs(prev.t1 - step.t0) < 1e-6 && straightJoint(step.t0) ? prev : null;
+      const meets1 = next && Math.abs(next.t0 - step.t1) < 1e-6 && straightJoint(step.t1) ? next : null;
+      const onStart = (p: Vec2, q: Vec2) => at(p, step.t0) && at(q, step.t0);
+      const onEnd = (p: Vec2, q: Vec2) => at(p, step.t1) && at(q, step.t1);
+      const joined = (p: Vec2, q: Vec2) => (!!meets0 && onStart(p, q)) || (!!meets1 && onEnd(p, q));
       const roofSide = (p: Vec2, q: Vec2) => (step.inner0 && at(p, step.t0) && at(q, step.t0)) || (step.inner1 && at(p, step.t1) && at(q, step.t1));
       // a short end face that starts at an internal join is the wall showing through the bend; a real wall
       // face is longer than half a metre, so it is never taken for one
@@ -220,7 +281,7 @@ export function buildWallSolids(
         if (!joins.points.length || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5) return false;
         return joins.points.some((j) => Math.min(Math.hypot(j[0] - p[0], j[1] - p[1]), Math.hypot(j[0] - q[0], j[1] - q[1])) < 0.05);
       };
-      const skipSide = (p: Vec2, q: Vec2) => roofSide(p, q) || paneSide(p, q);
+      const skipSide = (p: Vec2, q: Vec2) => roofSide(p, q) || paneSide(p, q) || joined(p, q);
       // the roof over this step: the lowest point of its footprint decides what is left of each range
       const roofTop = underRoof ? Math.min(...poly.map(([x, z]) => topAt(x, z))) : H;
       for (const [y0, y1raw] of ranges) {
@@ -237,10 +298,34 @@ export function buildWallSolids(
           // the top face at the cut height is only seen while the wall is cut
           const topFold = y1 > cut + 1e-6 ? CAP_OFFSET + bucket : LOWER_OFFSET + bucket;
           const capped = sloped && roofTop < cut ? (x: number, z: number) => Math.min(cut, topOf(x, z)) : Math.min(y1, cut);
-          pushPrism(buf, poly, foot, capped, NEON.wall, top, { aoFrom: 0, bottom: lintel, fold: offset + LOWER_OFFSET + bucket, topFold: offset + topFold, skipSide, sideColor: sideColor?.(poly), sideTile: sideTile?.(poly) });
+          pushPrism(buf, poly, foot, capped, NEON.wall, top, { aoFrom: 0, bottom: lintel, fold: offset + LOWER_OFFSET + bucket, topFold: offset + topFold, skipSide, sideColor: sideColor?.(poly), sideTile: sideTile?.(poly), topTile: WALL_TOP_TILE });
         }
         if (y1 > cut + 1e-6 && roofTop > cut + 1e-6) {
-          pushPrism(buf, poly, footAbove(cut), sloped ? topOf : y1, NEON.wall, top, { aoFrom: 0, fold: offset + bucket, bottom: lintel && low >= cut, skipSide, sideColor: sideColor?.(poly), sideTile: sideTile?.(poly) });
+          pushPrism(buf, poly, footAbove(cut), sloped ? topOf : y1, NEON.wall, top, { aoFrom: 0, fold: offset + bucket, bottom: lintel && low >= cut, skipSide, sideColor: sideColor?.(poly), sideTile: sideTile?.(poly), topTile: WALL_TOP_TILE });
+        }
+        // the reveals: what this piece shows of its end faces where the piece beside it has an opening
+        for (const [neighbour, onFace, into] of [[meets0, onStart, -0.02], [meets1, onEnd, 0.02]] as const) {
+          if (!neighbour) continue;
+          // each reveal in two halves, so its paint can change in the middle of the wall
+          const halves = poly.flatMap((p, i) => {
+            const q = poly[(i + 1) % poly.length];
+            return onFace(p, q) ? [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as Vec2] : [p];
+          });
+          const target = (p: Vec2, q: Vec2) => revealTarget(wall, p, q, into);
+          const faces = {
+            aoFrom: 0,
+            topFace: false,
+            skipSide: (p: Vec2, q: Vec2) => !onFace(p, q) || paneSide(p, q),
+            sideColor: paintHere ? (p: Vec2, q: Vec2) => paintAt(target(p, q), paintHere, floor.rooms) : undefined,
+            sideTile: matHere ? (p: Vec2, q: Vec2) => materialAt(target(p, q), matHere, floor.rooms) : undefined,
+          };
+          for (const [from, to] of gapsOf(neighbour.ranges, low, y1)) {
+            for (const [b0, b1, fold] of [[from, Math.min(to, cut), LOWER_OFFSET + bucket], [Math.max(from, cut), to, bucket]] as const) {
+              if (b1 - b0 < 1e-4) continue;
+              const foot = hangAt ? (x: number, z: number) => Math.max(b0, hangAt(x, z)) : b0;
+              pushPrism(buf, halves, foot, underRoof ? (x: number, z: number) => Math.min(b1, topOf(x, z)) : b1, NEON.wall, top, { ...faces, fold: offset + fold });
+            }
+          }
         }
       }
     }

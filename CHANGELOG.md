@@ -4,6 +4,22 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.9] - 2026-12-27
+
+### Fixed
+
+- **Window and door reveals** (#413): straight wall openings show only their visible jambs, without dark internal end faces. The two sides of each jamb use their matching room or exterior paint.
+
+- **Opaque glass walls** (#413): at full opacity, walls occlude geometry and lights behind them.
+
+- **Realistic wall materials** (#413): solid walls retain their material under the paint tint, and sloping wall tops no longer show roof tiles.
+
+- **Room-only views** (#417): shared doors and windows remain visible from either room. Connected native stairs and their floor openings stay visible from the adjoining floor, including when the stair’s floor is hidden.
+
+- **Mobile camera bookmarks** (#345): camera controls align with the lower 3D controls on small screens and stay behind the open Switches menu.
+
+- **Repeated thermostat temperatures** (#427): a full marker shows the current reading once, while a compact marker keeps its temperature badge. A distinct sensor reading or setpoint stays visible.
+
 ## [0.39.8] - 2026-12-26
 
 ### Changed
@@ -1279,7 +1295,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...main
+[0.39.9]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...v0.39.9
 [0.39.8]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...v0.39.8
 [0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
 [0.39.6]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...v0.39.6

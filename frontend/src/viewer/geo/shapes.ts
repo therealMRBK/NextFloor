@@ -160,6 +160,8 @@ export interface PrismOptions {
   sideColor?: (a: Vec2, b: Vec2) => number;
   /** The material tile of each side face (wall materials: [index, 0]). */
   sideTile?: (a: Vec2, b: Vec2) => [number, number];
+  /** The material tile of the top face. */
+  topTile?: [number, number];
 }
 
 /**
@@ -184,7 +186,7 @@ export function pushPrism(buf: GeoBuffer, poly: Vec2[], y0: number | ((x: number
     for (const [i, j, k] of triangles) {
       // the polygon is counter-clockwise in (x, z), which is clockwise seen from above (+y): swap two corners
       const [a, b, c] = [corners[i], corners[j], corners[k]];
-      buf.tri([a[0], topAt(a), a[1]], [c[0], topAt(c), c[1]], [b[0], topAt(b), b[1]], color, color, color, undefined, opts.topFold ?? fold);
+      buf.tri([a[0], topAt(a), a[1]], [c[0], topAt(c), c[1]], [b[0], topAt(b), b[1]], color, color, color, undefined, opts.topFold ?? fold, opts.topTile);
     }
   }
   if (opts.bottom) {

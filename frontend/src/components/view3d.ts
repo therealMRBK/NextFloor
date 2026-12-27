@@ -1540,7 +1540,6 @@ export class NfView3d extends LitElement {
         // further named temperatures (a boiler's flow and return, #118)
         const named = !isCooling(f.type) ? namedTemps(hass, f) : [];
         const tempFmt = (c: number) => `${formatNumber(hass, fromCelsius(hass, c), 1)} ${tempUnit(hass)}`;
-        const deviceTempText = [deviceTemp === null ? "" : `🌡 ${tempFmt(deviceTemp)}`, ...named.map((n) => `${n.label ? `${n.label} ` : "🌡 "}${tempFmt(n.celsius)}`)].filter(Boolean).join(" · ");
         const hottest = Math.max(deviceTemp ?? -Infinity, ...named.map((n) => n.celsius));
         const extraRef = f.type === "home_battery" ? f.soc : f.type === "wallbox" ? f.status : temps ? (f.temp_entity && f.temp_entity !== "none" ? f.temp_entity : f.temp_entity2) : deviceTemp !== null ? f.temp_entity : named.length ? named[0].entity : null;
         const extra = extraRef && extraRef !== "none" ? extraRef : null;
@@ -1553,6 +1552,12 @@ export class NfView3d extends LitElement {
         const readings = [...(deviceTemp !== null && f.temp_entity ? [{ id: f.temp_entity, label: "" }] : []), ...named.map((n) => ({ id: n.entity, label: n.label }))];
         if (readings.length > 1 && readings.some((r) => r.id === id)) tempLists.set(id, readings);
         const st = link.entity ? hass.states[link.entity] : undefined;
+        const entityTemperature = temperatureBadge(hass, st);
+        const deviceTemperature = deviceTemp === null ? "" : tempFmt(deviceTemp);
+        const deviceTempText = [
+          deviceTemperature && deviceTemperature !== entityTemperature ? `🌡 ${deviceTemperature}` : "",
+          ...named.map((n) => `${n.label ? `${n.label} ` : "🌡 "}${tempFmt(n.celsius)}`),
+        ].filter(Boolean).join(" · ");
         // the meter's sensor is the grid (+ = import), the battery's can point the other way as well;
         // a sub-meter (advanced energy mode) measures its branch (+ = drawn) with its own sign
         const sub = subMeters.has(f.id);
@@ -1655,7 +1660,7 @@ export class NfView3d extends LitElement {
           accent: hexColor(f.on_color),
           accentEffect: pinEffect(f.on_effect),
           // a thermostat or thermometer writes its temperature inside the pin, like the watts of an appliance (#289)
-          tempText: temps ? undefined : deviceTemp !== null ? tempFmt(deviceTemp) : temperatureBadge(hass, st) || undefined,
+          tempText: temps ? undefined : (deviceTemperature || entityTemperature || undefined),
           // its pin grabs the item when furnishing
           furnitureId: f.id,
           // inverter, battery, wallbox: their own text (watts, charge, status) is always worth a pin
@@ -3686,7 +3691,8 @@ export class NfView3d extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .nf-dev-watt:empty {
+      .nf-dev-watt:empty,
+      .nf-dev-full.nf-dev-temp-in-text .nf-dev-watt {
         display: none;
       }
       .nf-dev-watt {
