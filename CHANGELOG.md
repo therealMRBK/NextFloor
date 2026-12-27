@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.

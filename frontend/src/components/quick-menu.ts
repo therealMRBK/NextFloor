@@ -7,6 +7,7 @@ import { translate, type I18nKey } from "../i18n.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
+import { kelvinText, showKelvin } from "./kelvin-output.ts";
 
 const COLORS: [number, number, number][] = [
   [255, 181, 71],
@@ -152,8 +153,9 @@ export class NfQuickMenu extends LitElement {
                   step="100"
                   .value=${String(kNow)}
                   aria-label=${this.t("color_temp")}
+                  @input=${showKelvin}
                   @change=${(e: Event) => this.call("light", "turn_on", { color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
-                />`
+                  /><output class="qm-kelvin" .value=${kelvinText(st.attributes.color_temp_kelvin)}></output>`
               : nothing}
           </div>`
         : nothing}`;
@@ -429,8 +431,17 @@ export class NfQuickMenu extends LitElement {
         background: none;
         cursor: pointer;
       }
+      .qm-kelvin {
+        min-width: 6ch;
+        text-align: right;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: var(--nf-muted);
+      }
       .qm-temp-slider {
         flex: 1;
+        min-width: 0;
         height: 8px;
         border-radius: 999px;
         appearance: none;
