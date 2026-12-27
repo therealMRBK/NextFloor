@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Changed
+
+- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
