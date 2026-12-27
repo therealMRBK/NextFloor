@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.9] - 2026-12-27
+
 ### Fixed
 
 - **Window and door reveals** (#413): straight wall openings show only their visible jambs, without dark internal end faces. The two sides of each jamb use their matching room or exterior paint.
@@ -1293,7 +1295,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...main
+[0.39.9]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...v0.39.9
 [0.39.8]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...v0.39.8
 [0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
 [0.39.6]: https://github.com/therealMRBK/NextFloor/compare/v0.39.5...v0.39.6
