@@ -2,7 +2,8 @@
 // behind an input_boolean, the Christmas tree in December, a tent while a calendar says "camping"). Pure functions;
 // the 3D view leaves hidden pieces out of the scene.
 
-import type { Building, Furniture } from "../model.ts";
+import type { Building, Floor, Furniture } from "../model.ts";
+import { roomViewSource, roomViewStairPieces, withRoomViewSource } from "../rooms-only.ts";
 import type { HomeAssistant } from "../types.ts";
 import { isUnavailable } from "./kinds.ts";
 
@@ -31,16 +32,27 @@ export function furnitureShown(hass: HomeAssistant | undefined, f: Pick<Furnitur
 
 /** Ids of the pieces hidden by their condition right now, sorted (a key that only changes when one appears or goes). */
 export function hiddenFurniture(hass: HomeAssistant | undefined, b: Building): string[] {
-  const out: string[] = [];
-  for (const floor of b.floors) for (const f of floor.furniture) if (!furnitureShown(hass, f)) out.push(f.id);
-  return out.sort();
+  const out = new Set<string>();
+  for (const floor of b.floors) for (const f of floor.furniture) if (!furnitureShown(hass, f)) out.add(f.id);
+  // A room-only plan can still draw the stairs and holes from an omitted floor.
+  for (const f of roomViewStairPieces(b)) if (!furnitureShown(hass, f)) out.add(f.id);
+  return [...out].sort();
 }
 
 /** The building without the hidden pieces (the same object when nothing is hidden). */
 export function withoutHidden(b: Building, hidden: readonly string[]): Building {
   if (!hidden.length) return b;
   const set = new Set(hidden);
-  return { ...b, floors: b.floors.map((floor) => (floor.furniture.some((f) => set.has(f.id)) ? { ...floor, furniture: floor.furniture.filter((f) => !set.has(f.id)) } : floor)) };
+  const filter = (floor: Floor): Floor => floor.furniture.some((f) => set.has(f.id))
+    ? { ...floor, furniture: floor.furniture.filter((f) => !set.has(f.id)) }
+    : floor;
+  const source = b.floors[0] && roomViewSource(b.floors[0]);
+  const sourceFloors = source?.floors.map(filter);
+  return { ...b, floors: b.floors.map((floor) => {
+    const filtered = filter(floor);
+    const original = sourceFloors?.find((f) => f.id === floor.id);
+    return sourceFloors && original ? withRoomViewSource(filtered, { floors: sourceFloors, floor: original }) : filtered;
+  }) };
 }
 
 /** Lights that belong to a hidden piece and to no shown one: a pin of the same light must not shine for a lamp that is not there. */
