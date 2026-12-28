@@ -1322,7 +1322,9 @@ A plugin runs with the same rights as NextFloor in your browser. The file has be
     bottom: var(--nf-camera-views-bottom, 22px);
     z-index: 6;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: var(--nf-camera-views-wrap, wrap);
+    overflow-x: var(--nf-camera-views-overflow, visible);
+    scrollbar-width: thin;
     gap: 6px;
     max-width: var(--nf-camera-views-width, min(360px, calc(100% - 260px)));
     pointer-events: auto;
@@ -1347,6 +1349,7 @@ A plugin runs with the same rights as NextFloor in your browser. The file has be
     color: var(--nf-text, #f3f5f8);
     font: 600 12px/1 inherit;
     cursor: pointer;
+    white-space: var(--nf-camera-views-wrap, normal);
   }
   .nf-cam-pill:hover { border-color: var(--nf-accent, #40b8ff); }
   .nf-cam-del {
@@ -6912,7 +6915,8 @@ void main() {
         color: var(--nf-text);
         box-shadow: var(--nf-shadow);
         backdrop-filter: blur(10px);
-        z-index: 4;
+        /* The open favourites menu covers camera bookmarks (z-index 6). */
+        z-index: 7;
       }
       .nf-central > b {
         font-size: 12px;
@@ -8616,6 +8620,16 @@ void main() {
     .nf-compact-footer nf-view3d {
       --nf-camera-views-bottom: calc(14px + var(--nf-bottom-inset, 0px));
       --nf-camera-views-width: min(360px, calc(100% - 432px));
+    }
+  }
+  /* A single scrollable row below the viewer controls leaves search and favourites reachable. */
+  @container nf (width > 900px) {
+    .nf-app:not(.nf-clean) nf-view3d {
+      --nf-camera-views-left: 12px;
+      --nf-camera-views-bottom: 14px;
+      --nf-camera-views-width: calc(100% - 360px);
+      --nf-camera-views-wrap: nowrap;
+      --nf-camera-views-overflow: auto;
     }
   }
   /* Where the stage has room for both sets of controls, share the viewer's bottom row. */

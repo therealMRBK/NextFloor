@@ -485,6 +485,16 @@ export const panelStyles = css`
       --nf-camera-views-width: min(360px, calc(100% - 432px));
     }
   }
+  /* A single scrollable row below the viewer controls leaves search and favourites reachable. */
+  @container nf (width > 900px) {
+    .nf-app:not(.nf-clean) nf-view3d {
+      --nf-camera-views-left: 12px;
+      --nf-camera-views-bottom: 14px;
+      --nf-camera-views-width: calc(100% - 360px);
+      --nf-camera-views-wrap: nowrap;
+      --nf-camera-views-overflow: auto;
+    }
+  }
   /* Where the stage has room for both sets of controls, share the viewer's bottom row. */
   @container nf (min-width: 380px) and (max-width: 900px) {
     .nf-compact-footer nf-view3d {
