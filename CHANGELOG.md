@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Energy flow connections** (#408): cables and flow lines meet inverters, meters and other energy equipment at their drawn height, including wall mounts and raised or lowered rooms.
+
 ## [0.39.9] - 2026-12-27
 
 ### Fixed

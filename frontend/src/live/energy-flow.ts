@@ -13,6 +13,7 @@
  */
 import { deviceMeter, deviceSensors, energySummary, findConsumers, oneBattery, readPower, subMeterIds, type Consumer, type EnergySummary } from "../energy.ts";
 import { DEFAULT_FLOW_MIN_W, type Building, type EnergyRoute, type Floor, type Furniture, type SolarField } from "../model.ts";
+import { mountBase } from "../packs.ts";
 import { fieldFace, fieldModules, roofFaces, topFloor, wallFaces, GROUND, groundFloor } from "../solar.ts";
 import type { HomeAssistant } from "../types.ts";
 import type { EnergyArc, PlanPoint, SparkField } from "../viewer/live-energy.ts";
@@ -29,10 +30,13 @@ export const ENERGY_COLORS: Record<"solar" | "battery" | "import" | "export" | "
 
 type Spot = PlanPoint & { id: string };
 
+function spotOf(floor: Floor, item: Furniture): Spot {
+  const socket = Math.min(item.h, Math.max(0.4, Math.min(1.4, item.h * 0.8)));
+  return { id: item.id, floorId: floor.id, x: item.x, z: item.z, y: mountBase(floor, item) + socket };
+}
+
 function spotsOf(b: Building, type: string): Spot[] {
-  const out: Spot[] = [];
-  for (const f of b.floors) for (const m of f.furniture) if (m.type === type) out.push({ id: m.id, floorId: f.id, x: m.x, z: m.z, y: Math.max(0.4, Math.min(1.4, m.h * 0.8)) });
-  return out;
+  return b.floors.flatMap((floor) => floor.furniture.filter((item) => item.type === type).map((item) => spotOf(floor, item)));
 }
 
 function centre(floor: Floor | null): PlanPoint | null {
@@ -178,8 +182,8 @@ export function energyPicture(hass: HomeAssistant, b: Building, consumers: Consu
   for (const floor of b.floors) {
     for (const f of floor.furniture) {
       const at = meters.get(behind.get(f.id) ?? "");
-      const spot = spotsOf(b, f.type).find((s) => s.id === f.id);
-      if (!at || !spot) continue;
+      if (!at || (f.type !== "inverter" && f.type !== "home_battery")) continue;
+      const spot = spotOf(floor, f);
       const sensor = sensorOf(f);
       if (f.type === "inverter") {
         const w = Math.max(0, (sensor ? readPower(hass.states[sensor], !!b.energy.solar_invert) : null) ?? 0);
