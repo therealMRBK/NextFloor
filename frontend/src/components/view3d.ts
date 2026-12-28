@@ -3984,7 +3984,8 @@ export class NfView3d extends LitElement {
         color: var(--nf-text);
         box-shadow: var(--nf-shadow);
         backdrop-filter: blur(10px);
-        z-index: 4;
+        /* The open favourites menu covers camera bookmarks (z-index 6). */
+        z-index: 7;
       }
       .nf-central > b {
         font-size: 12px;

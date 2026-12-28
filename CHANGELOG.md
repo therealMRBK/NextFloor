@@ -8,6 +8,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Furniture marker sensor** (#405, #430): a piece of furniture can show one additional sensor value and its unit. A router or repeater can show its speed with or without a linked device.
 
+### Fixed
+
+- **Camera bookmarks** (#345): the open favourites menu stays above camera bookmarks, and wide panels use the free space at the bottom left for the bookmarks.
+
 ## [0.39.10] - 2026-12-28
 
 ### Fixed
