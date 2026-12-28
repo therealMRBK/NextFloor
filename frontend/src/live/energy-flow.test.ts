@@ -73,6 +73,26 @@ test("a balcony plant feeds its flat first and only the surplus flows back to th
   assert.equal(pic.summary.rest, 100);
 });
 
+test("inverter and meter connections follow the rendered mounting height across floors (#408)", () => {
+  const b = withPlants(true);
+  const main = b.floors[0].furniture.find((f) => f.id === "main")!;
+  const sub = b.floors[0].furniture.find((f) => f.id === "og")!;
+  const inverter = b.floors[1].furniture[0];
+  Object.assign(main, { h: 0.5, mount_y: 1.5 });
+  Object.assign(sub, { h: 0.5, mount_y: 1.7 });
+  Object.assign(inverter, { h: 0.5, mount_y: 1.3 });
+
+  const pic = energyPicture(plantHass, b);
+  const solar = pic.arcs.find((a) => a.key === "inverter:balcony")!;
+  const meter = pic.arcs.find((a) => a.key === "meter:og")!;
+  const anchor = (p: typeof solar.from) => [p.floorId, Number(p.y.toFixed(2))];
+  assert.deepEqual(anchor(solar.from), ["og", 1.7]);
+  assert.deepEqual(anchor(solar.to), ["g", 2.1]);
+  assert.deepEqual(anchor(meter.from), ["g", 2.1]);
+  assert.deepEqual(anchor(meter.to), ["g", 1.9]);
+  assert.equal(energyPicture(plantHass, withPlants(true)).arcs.find((a) => a.key === "inverter:balcony")?.from.y, 1.1 + 0.8);
+});
+
 test("with the mode off a balcony plant's meter is ignored", () => {
   const plain = withPlants(false);
   delete plain.floors[1].furniture[0].parent_meter;
