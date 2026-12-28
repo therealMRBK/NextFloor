@@ -4,6 +4,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.10] - 2026-12-28
+
 ### Fixed
 
 - **Faster loading of custom 3D models** (#416): several arriving models share one scene refresh. Models that are ready still appear while slower ones load.
@@ -1300,7 +1302,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...main
+[0.39.10]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...v0.39.10
 [0.39.9]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...v0.39.9
 [0.39.8]: https://github.com/therealMRBK/NextFloor/compare/v0.39.7...v0.39.8
 [0.39.7]: https://github.com/therealMRBK/NextFloor/compare/v0.39.6...v0.39.7
