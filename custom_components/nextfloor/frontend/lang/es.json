@@ -181,6 +181,7 @@
   "room": "Estancia",
   "rooms": "Estancias",
   "room_name": "Nombre",
+  "furn_sensor_readout": "Sensor adicional del marcador",
   "light_kelvin": "Color de la luz (Kelvin)",
   "light_kelvin_auto": "automático",
   "light_kelvin_hint": "Color de luz propio de la lámpara en 3D como temperatura de color, de 2000 K (cálido) a 6500 K (frío); unos 6000 K parecen casi blanco neutro. Vacío: el color que informa la luz. No conmuta nada en Home Assistant.",

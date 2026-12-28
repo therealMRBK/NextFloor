@@ -589,7 +589,8 @@
       "state_entity": "binary_sensor.laeuft",
       "on_color": "#3b82f6",
       "on_effect": "pulse",
-      "light_kelvin": 2700
+      "light_kelvin": 2700,
+      "readout_entity": "sensor.furniture_readout"
      },
      {
       "id": "m2",

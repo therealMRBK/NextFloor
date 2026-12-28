@@ -181,6 +181,7 @@
   "room": "Místnost",
   "rooms": "Místnosti",
   "room_name": "Název",
+  "furn_sensor_readout": "Další senzor u značky",
   "light_kelvin": "Barva světla (Kelvin)",
   "light_kelvin_auto": "automaticky",
   "light_kelvin_hint": "Vlastní barva světla lampy ve 3D jako teplota chromatičnosti, 2000 K (teplá) až 6500 K (studená); asi 6000 K vypadá téměř neutrálně bíle. Prázdné: barva, kterou světlo hlásí. Nic nepřepíná v Home Assistantu.",

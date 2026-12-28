@@ -130,6 +130,8 @@ export interface DeviceMarker {
   variant?: string | null;
   /** Formatted power, e.g. "85 W". */
   powerText?: string;
+  /** The optional sensor reading on a piece of furniture. */
+  readoutText?: string;
   /** A temperature written inside the pin like the power ("21.4 °C"); a power reading wins. */
   tempText?: string;
   /** A plugin's shape on the floor from the device (a camera's field of view): stops at walls; `through` lets taps pass. */

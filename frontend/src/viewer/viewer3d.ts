@@ -278,7 +278,7 @@ export class NextFloorViewer {
   /** Device markers with the last written fields, so unchanged fields are not written again. */
   /** The shape of each tinted item (positions only), kept while the item stays as it is (pushScreen). */
   private readonly tintShapes = new Map<string, { key: string; p: number[] }>();
-  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; fx: string; dark: boolean; look: string }>();
+  private readonly devicePins = new Map<string, { el: HTMLButtonElement; icon: string; text: string; watt: string; extra: string; label: string; active: boolean; unavailable: boolean; glow: string; caption: string; fx: string; dark: boolean; look: string }>();
   private readonly ground: Mesh;
   private floors: FloorView[] = [];
   private building: Building | null = null;
@@ -894,7 +894,7 @@ export class NextFloorViewer {
       seen.add(d.id);
       let pin = this.devicePins.get(d.id);
       if (!pin) {
-        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", label: "", active: false, unavailable: false, glow: "", caption: "", fx: "", dark: false, look: "" };
+        pin = { el: createDevicePin(d.id, this.pinHooks), icon: "", text: "", watt: "", extra: "", label: "", active: false, unavailable: false, glow: "", caption: "", fx: "", dark: false, look: "" };
         this.devicePins.set(d.id, pin);
         this.labels.append(pin.el);
       }
@@ -905,7 +905,9 @@ export class NextFloorViewer {
         el.querySelector(".nf-dev-icon")!.innerHTML = d.icon;
       }
       const watt = pinReadout(d);
-      const text = pinStateText(d, watt);
+      const extra = d.readoutText && d.readoutText !== watt ? d.readoutText : "";
+      const state = pinStateText(d, watt);
+      const text = extra ? state.split(" · ").filter((part) => part !== extra).join(" · ") : state;
       el.classList.toggle("nf-dev-temp-in-text", pinTemperatureInText(d));
       if (pin.text !== text) {
         pin.text = text;
@@ -920,7 +922,11 @@ export class NextFloorViewer {
         pin.watt = watt;
         el.querySelector(".nf-dev-watt")!.textContent = watt;
       }
-      const label = `${d.name}: ${d.text}`;
+      if (pin.extra !== extra) {
+        pin.extra = extra;
+        el.querySelector(".nf-dev-extra")!.textContent = extra;
+      }
+      const label = `${d.name}: ${[d.text, ...(extra && !d.text.split(" · ").includes(extra) ? [extra] : [])].filter(Boolean).join(" · ")}`;
       if (pin.label !== label) {
         pin.label = label;
         el.title = d.name;

@@ -54,7 +54,7 @@ import { searchIndex, searchItems, type SearchItem } from "../search.ts";
 import { coverPositionable, lightAbilities } from "./quick-menu.ts";
 import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
-import { scaleGlow, tintGlow, buildMarkers, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
+import { scaleGlow, tintGlow, buildMarkers, furnitureSensorReadout, lightPinLook, openMoreInfo, stateText, temperatureBadge, toggleEntity, withPluginPatch, type LightMarkers } from "../markers.ts";
 import { fanSpin } from "../entities/fans.ts";
 import { airInPlan, climateGlow } from "../live/air.ts";
 import { runGesture, tapGate } from "../entities/gestures.ts";
@@ -479,6 +479,7 @@ export class NfView3d extends LitElement {
   private furnitureLinks = new Map<string, FurnitureLinks>();
   /** Pins of items with their own tap action (pin id → item id): a tap on them runs the action. */
   private tapPins = new Map<string, string>();
+  private readonly readoutTargets = new Map<string, string>();
   private tapGate = tapGate();
   /** Room values of the current heatmap (for the legend). */
   private heatValues = new Map<string, number>();
@@ -1148,9 +1149,13 @@ export class NfView3d extends LitElement {
         const caption = m.ownName && (m.showName || this.markerNames) ? m.ownName : "";
         const under = carded.has(m.id) || (!!m.furnitureId && carded.has(m.furnitureId));
         // compact or minimal light markers (#261); while furnishing a hidden light keeps a dot to grab it by
-        const look = lightPinLook(lightMarkers, m);
+        // An access point's status LEDs use a lamp model. Keep its sensor reading visible in light-only compact modes.
+        const accessPointReadout = m.readoutText && m.pack && isAccessPoint(m.pack) && kindOf(m.id) !== "light";
+        const look = this.readoutTargets.has(m.id) || accessPointReadout ? "standard" : lightPinLook(lightMarkers, m);
         const shape = look === "pill" || look === "dot" ? look : look === "hidden" && this.furnish ? "dot" : undefined;
-        return { ...marker, pin: this.showPin(marker) && !under && (look !== "hidden" || this.furnish), full: m.show === "always", caption, look: shape };
+        // The power badge already represents the same sensor, even if its rounding or unit differs.
+        const hasSamePower = power !== null && power >= 1 && "readoutUsesPower" in m && m.readoutUsesPower;
+        return { ...marker, readoutText: hasSamePower ? undefined : m.readoutText, pin: this.showPin(marker) && !under && (look !== "hidden" || this.furnish), full: m.show === "always", caption, look: shape };
       }),
     ]);
     v.setPickTargets(furniture.targets, this.openingTargets(), this.secondBlinds());
@@ -1456,8 +1461,8 @@ export class NfView3d extends LitElement {
     b: Building,
     taken: Set<string>,
     consumerSensors: Set<string>,
-  ): { markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; care?: boolean; readout?: boolean })[]; consumers: Consumer[]; screens: Map<string, ScreenState>; targets: Map<string, string> } {
-    const markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; care?: boolean; readout?: boolean })[] = [];
+  ): { markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; care?: boolean; readout?: boolean; readoutUsesPower?: boolean })[]; consumers: Consumer[]; screens: Map<string, ScreenState>; targets: Map<string, string> } {
+    const markers: (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean; care?: boolean; readout?: boolean; readoutUsesPower?: boolean })[] = [];
     const consumers: Consumer[] = [];
     const screens = new Map<string, ScreenState>();
     const targets = new Map<string, string>();
@@ -1706,6 +1711,32 @@ export class NfView3d extends LitElement {
       const glowSt = active && !isCover ? (sceneOn.length ? hass.states[sceneOn[0]] : st) : undefined;
       const glow = glowSt ? lightGlow(glowSt) : null;
       markers.push({ id: `tap:${f.id}`, floorId: floor.id, roomId: room?.id ?? null, x: f.x, z: f.z, y: markerHeight(f) + mountBase(floor, f), icon: mdiIcon(f.icon || defaultIcon), name, ownName: f.name || undefined, showName: !!f.show_name, text, active, unavailable: false, glow, furnitureId: f.id, show: f.marker ?? "always", fromFurniture: true });
+    }
+    this.readoutTargets.clear();
+    const byItem = new Map<string, (typeof markers)[number]>();
+    for (const marker of markers) if (marker.furnitureId && !byItem.has(marker.furnitureId)) byItem.set(marker.furnitureId, marker);
+    for (const floor of b.floors) {
+      if (floor.layer && this.hiddenLayers.has(floor.id)) continue;
+      for (const f of floor.furniture) {
+        const sensor = f.readout_entity;
+        if (!sensor || !furnitureShown(hass, f)) continue;
+        const value = furnitureSensorReadout(hass, hass.states[sensor]);
+        if (!value) continue;
+        const existing = byItem.get(f.id);
+        if (existing) {
+          if (existing.id.startsWith("lamp:")) this.readoutTargets.set(existing.id, sensor);
+          existing.readout = true;
+          if (this.furnitureLinks.get(f.id)?.power === sensor) existing.readoutUsesPower = true;
+          // When this is already the status entity, reuse its display format so it appears only once.
+          existing.readoutText = existing.id === sensor ? stateText(hass, hass.states[sensor]) : value;
+          continue;
+        }
+        const id = `readout:${f.id}`;
+        const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
+        this.readoutTargets.set(id, targets.get(f.id) ?? sensor);
+        if (!targets.has(f.id)) targets.set(f.id, id);
+        markers.push({ id, floorId: floor.id, roomId: room?.id ?? null, x: f.x, z: f.z, y: markerHeight(f) + mountBase(floor, f), icon: f.icon ? mdiIcon(f.icon) : iconSvg("sensor"), name: f.name || furnitureName(hass, f.type), ownName: f.name || undefined, showName: !!f.show_name, text: "", readoutText: value, active: false, unavailable: false, glow: null, furnitureId: f.id, show: f.marker ?? undefined, fromFurniture: true, readout: true });
+      }
     }
     return { markers, consumers, screens, targets };
   }
@@ -1982,8 +2013,8 @@ export class NfView3d extends LitElement {
       if (m.show === "active") return true;
     }
     // outside the opened room (the house, a floor, another room): the kinds chosen in the card
-    if (this.markersOutside && !(this.roomId && m.roomId === this.roomId)) return this.markersOutside.includes(markerKind(m.id, !!m.lamp));
-    if (this.markerMode === "all") return true;
+    if (this.markersOutside && !(this.roomId && m.roomId === this.roomId)) return this.markersOutside.includes(this.readoutTargets.has(m.id) ? "sensor" : markerKind(m.id, !!m.lamp));
+    if (this.markerMode === "all" || m.readoutText) return true;
     if (m.lamp) return false;
     const kind = kindOf(m.id);
     if (kind === "light") return false;
@@ -2101,6 +2132,7 @@ export class NfView3d extends LitElement {
       this.tapGate.cancel();
       return this.runOwn(own.hold, own, entityId, x, y);
     }
+    entityId = this.readoutTargets.get(entityId) ?? entityId;
     // an alarm entity (alarm_control_panel.* or configured alarm_ring.entity) never toggles directly without PIN
     const arEnt = this.building?.settings.alarm_ring?.entity;
     if (entityId.startsWith("alarm_control_panel.") || (arEnt && entityId === arEnt)) {
@@ -2657,7 +2689,7 @@ export class NfView3d extends LitElement {
 
   private onDeviceTap(entityId: string, x = 0, y = 0): void {
     // lamps without a light are drawn, but nothing of Home Assistant stands behind them
-    if (entityId.startsWith("lamp:")) return;
+    if (entityId.startsWith("lamp:") && !this.readoutTargets.has(entityId)) return;
     // in the past nothing is switched
     if (this._travel) return;
     const own = this.gesturesOf(entityId);
@@ -2702,6 +2734,7 @@ export class NfView3d extends LitElement {
   }
 
   private tapDevice(entityId: string, x: number, y: number): void {
+    entityId = this.readoutTargets.get(entityId) ?? entityId;
     if (this.pluginTapped(entityId)) return;
     if (entityId.startsWith("gang:")) return this.tapPlate(entityId.slice(5), x, y);
     const readings = this.tempLists.get(entityId);
@@ -3691,16 +3724,24 @@ export class NfView3d extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .nf-dev-extra:empty,
       .nf-dev-watt:empty,
       .nf-dev-full.nf-dev-temp-in-text .nf-dev-watt {
         display: none;
       }
+      .nf-dev-extra,
       .nf-dev-watt {
         padding: 1px 6px 1px 0;
         color: var(--nf-accent);
         font-variant-numeric: tabular-nums;
         font-weight: 700;
       }
+      .nf-dev-extra {
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .nf-dev-on .nf-dev-extra,
       .nf-dev-on .nf-dev-watt {
         color: #2a1a00;
       }
@@ -5004,6 +5045,7 @@ export class NfView3d extends LitElement {
       /* an own colour that is dark (a deep blue): light text on it */
       .nf-dev-on.nf-dev-ondark,
       .nf-dev-on.nf-dev-ondark .nf-dev-text,
+      .nf-dev-on.nf-dev-ondark .nf-dev-extra,
       .nf-dev-on.nf-dev-ondark .nf-dev-watt {
         color: #f7f9fc;
       }
@@ -5072,6 +5114,7 @@ export class NfView3d extends LitElement {
       .nf-dev-pill .nf-dev-icon,
       .nf-dev-pill .nf-dev-watt,
       .nf-dev-dot .nf-dev-icon,
+      .nf-dev-dot .nf-dev-extra,
       .nf-dev-dot .nf-dev-text,
       .nf-dev-dot .nf-dev-watt {
         display: none;

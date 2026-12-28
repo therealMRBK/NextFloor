@@ -119,6 +119,7 @@ test("a copied piece of furniture keeps no link to Home Assistant", () => {
     state_entity: "binary_sensor.seat",
     color_entity: "light.bulb",
     care_entity: "sensor.bin",
+    readout_entity: "sensor.cost",
     cover_entity: "cover.curtain",
     fan_entity: "fan.ceiling",
     room_sensor: "sensor.vacuum_room",

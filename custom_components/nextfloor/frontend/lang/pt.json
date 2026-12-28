@@ -181,6 +181,7 @@
   "room": "Divisão",
   "rooms": "Divisões",
   "room_name": "Nome",
+  "furn_sensor_readout": "Sensor adicional do marcador",
   "light_kelvin": "Cor da luz (Kelvin)",
   "light_kelvin_auto": "automático",
   "light_kelvin_hint": "Cor de luz própria da lâmpada em 3D como temperatura de cor, de 2000 K (quente) a 6500 K (frio); cerca de 6000 K parece quase branco neutro. Vazio: a cor que a luz informa. Não aciona nada no Home Assistant.",

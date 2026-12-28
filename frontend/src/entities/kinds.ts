@@ -42,7 +42,7 @@ export function markerKind(id: string, lamp = false): MarkerKind {
   if (lamp || id.startsWith("lamp:")) return "light";
   if (id.startsWith("tap:")) return "tap";
   if (id.startsWith("gang:")) return "switch";
-  if (id === "grid") return "sensor";
+  if (id === "grid" || id.startsWith("readout:")) return "sensor";
   const kind = kindOf(id);
   return kind && kind !== "scene" && kind !== "script" ? kind : "other";
 }

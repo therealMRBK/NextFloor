@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Furniture marker sensor** (#405, #430): a piece of furniture can show one additional sensor value and its unit. A router or repeater can show its speed with or without a linked device.
+
 ## [0.39.10] - 2026-12-28
 
 ### Fixed
