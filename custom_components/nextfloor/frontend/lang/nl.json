@@ -181,6 +181,7 @@
   "room": "Ruimte",
   "rooms": "Ruimtes",
   "room_name": "Naam",
+  "furn_sensor_readout": "Extra sensor op de markering",
   "light_kelvin": "Lichtkleur (Kelvin)",
   "light_kelvin_auto": "automatisch",
   "light_kelvin_hint": "Eigen lichtkleur van de lamp in 3D als kleurtemperatuur, 2000 K (warm) tot 6500 K (koel); ongeveer 6000 K lijkt bijna neutraalwit. Leeg: de kleur die de lamp meldt. Schakelt niets in Home Assistant.",

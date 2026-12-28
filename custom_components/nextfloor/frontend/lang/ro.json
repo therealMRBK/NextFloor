@@ -156,5 +156,6 @@
   "wifi_network": "Rețea: {online} online · {offline} offline",
   "live_car_power_source": "Sursă de încărcare",
   "live_car_source_nearest": "Stația cea mai apropiată (automat)",
-  "live_car_power_source_hint": "Gol: folosește stația cea mai apropiată ca înainte. Alege o stație sau un consumator măsurat amplasat în plan; poziția și puterea sa sunt folosite în afișarea încărcării."
+  "live_car_power_source_hint": "Gol: folosește stația cea mai apropiată ca înainte. Alege o stație sau un consumator măsurat amplasat în plan; poziția și puterea sa sunt folosite în afișarea încărcării.",
+  "furn_sensor_readout": "Senzor suplimentar al marcajului"
 }

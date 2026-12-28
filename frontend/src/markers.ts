@@ -86,14 +86,22 @@ export function eventText(hass: Hass, st: HassEntity, now = new Date()): string 
   return new Intl.DateTimeFormat(locale, options).format(when);
 }
 
-function sensorText(hass: Hass, st: HassEntity): string {
+function sensorText(hass: Hass, st: HassEntity, defaultDigits = 1): string {
   if (st.entity_id.startsWith("event.")) return eventText(hass, st);
   const value = Number(st.state);
   if (!Number.isFinite(value)) return st.state;
   // the decimals chosen in Home Assistant win (a gas meter reads 1234.567 m³)
-  const digits = hass?.entities?.[st.entity_id]?.display_precision ?? 1;
+  const digits = hass?.entities?.[st.entity_id]?.display_precision ?? defaultDigits;
   const unit = st.attributes.unit_of_measurement;
   return `${formatNumber(hass, value, digits)}${typeof unit === "string" && unit ? ` ${unit}` : ""}`;
+}
+
+/** Optional furniture reading. Keep up to six decimal places unless Home Assistant specifies its own precision. */
+export function furnitureSensorReadout(hass: Hass, st: HassEntity | undefined): string {
+  if (!st?.entity_id.startsWith("sensor.") || isUnavailable(st) || !st.state.trim()) return "";
+  if (Number.isFinite(Number(st.state))) return sensorText(hass, st, 6);
+  const unit = st.attributes.unit_of_measurement;
+  return typeof unit === "string" && unit ? `${st.state} ${unit}` : st.state;
 }
 
 /** Short state text, in the user's language, for a marker or a row of the room panel. */

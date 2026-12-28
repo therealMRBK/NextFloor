@@ -274,6 +274,8 @@ export interface Furniture extends LightEffectConfig {
   entity?: EntityRef;
   /** Power sensor (null = automatic: the linked entity's device or a matching name). */
   power?: EntityRef;
+  /** Optional sensor whose current value also appears on this furniture marker. */
+  readout_entity?: string | null;
   /** Fridges and freezers: a temperature sensor of the fridge (temp_entity) and one of the freezer compartment; the marker shows them and warns when too warm. Any other device: its own thermometer, shown on its pin (#112). */
   temp_entity?: string | null;
   temp_entity2?: string | null;

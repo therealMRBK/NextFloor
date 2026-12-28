@@ -43,7 +43,7 @@ const part = (klass: string) => Object.assign(document.createElement("span"), { 
 export function createDevicePin(entityId: string, hooks: PinHooks): HTMLButtonElement {
   const pin = Object.assign(document.createElement("button"), { className: "nf-dev" });
   pin.dataset.entity = entityId;
-  pin.append(part("nf-dev-icon"), part("nf-dev-text"), part("nf-dev-watt"), part("nf-dev-name"));
+  pin.append(part("nf-dev-icon"), part("nf-dev-text"), part("nf-dev-watt"), part("nf-dev-extra"), part("nf-dev-name"));
 
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   let wasHeld = false;

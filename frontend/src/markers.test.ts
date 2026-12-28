@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMarkers, eventText, lightPinLook, placedEntities, scaleGlow, tintGlow, stateText, temperatureBadge, toggleEntity } from "./markers.ts";
+import { buildMarkers, eventText, furnitureSensorReadout, lightPinLook, placedEntities, scaleGlow, tintGlow, stateText, temperatureBadge, toggleEntity } from "./markers.ts";
 import { kelvinToRgb } from "./entities/kinds.ts";
 import { emptyBuilding, newFloor } from "./model.ts";
 import type { HassEntity, HomeAssistant } from "./types.ts";
@@ -38,6 +38,17 @@ test("a sensor prints its value with its unit, and a word state stays a word", (
   assert.equal(stateText(hass, state("sensor.s", "sunny")), "sunny");
   const precise = hassOf([], { entities: { "sensor.gas": { entity_id: "sensor.gas", display_precision: 3 } } });
   assert.equal(stateText(precise, state("sensor.gas", "1234.5678", { unit_of_measurement: "m³" })), "1,234.568 m³");
+});
+
+test("optional furniture readings carry units and suppress missing states", () => {
+  const hass = hassOf([]);
+  assert.equal(furnitureSensorReadout(hass, state("sensor.cost", "0.0042", { unit_of_measurement: "€" })), "0.0042 €");
+  assert.equal(furnitureSensorReadout(hass, state("sensor.speed", "0", { unit_of_measurement: "Mbit/s" })), "0 Mbit/s");
+  assert.equal(furnitureSensorReadout(hass, state("sensor.speed", "1e-3", { unit_of_measurement: "Mbit/s" })), "0.001 Mbit/s");
+  assert.equal(furnitureSensorReadout(hass, state("sensor.quality", "good")), "good");
+  assert.equal(furnitureSensorReadout(hass, state("sensor.speed", "unavailable")), "");
+  assert.equal(furnitureSensorReadout(hass, state("sensor.speed", "unknown")), "");
+  assert.equal(furnitureSensorReadout(hass, undefined), "");
 });
 
 test("a media player shows what runs, a heater its temperature", () => {

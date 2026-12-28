@@ -156,5 +156,6 @@
   "wifi_network": "Hálózat: {online} online · {offline} offline",
   "live_car_power_source": "Töltési forrás",
   "live_car_source_nearest": "Legközelebbi töltő (automatikus)",
-  "live_car_power_source_hint": "Üresen a legközelebbi töltőt használja, mint eddig. Válasszon a tervben elhelyezett töltőt vagy mért fogyasztót; annak helye és teljesítménye jelenik meg a töltési nézetben."
+  "live_car_power_source_hint": "Üresen a legközelebbi töltőt használja, mint eddig. Válasszon a tervben elhelyezett töltőt vagy mért fogyasztót; annak helye és teljesítménye jelenik meg a töltési nézetben.",
+  "furn_sensor_readout": "További érzékelő a jelölőn"
 }

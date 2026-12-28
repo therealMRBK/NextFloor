@@ -59,6 +59,7 @@
  "room": "房間",
  "rooms": "房間",
  "room_name": "名稱",
+ "furn_sensor_readout": "標記上的額外感測器",
  "light_kelvin": "燈光顏色（色溫 K）",
  "light_kelvin_auto": "自動",
  "light_kelvin_hint": "燈在 3D 中的自訂光色（色溫），2000 K（暖）到 6500 K（冷）；約 6000 K 看起來接近中性白。留空：使用燈回報的顏色。不會在 Home Assistant 中切換任何東西。",

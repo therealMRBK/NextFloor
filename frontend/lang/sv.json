@@ -181,6 +181,7 @@
   "room": "Rum",
   "rooms": "Rum",
   "room_name": "Namn",
+  "furn_sensor_readout": "Extra sensor på markören",
   "light_kelvin": "Ljusfärg (Kelvin)",
   "light_kelvin_auto": "automatisk",
   "light_kelvin_hint": "Lampans egen ljusfärg i 3D som färgtemperatur, 2000 K (varm) till 6500 K (kall); ungefär 6000 K ser nästan neutralvit ut. Tomt: färgen som lampan rapporterar. Styr inget i Home Assistant.",

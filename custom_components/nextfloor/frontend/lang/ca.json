@@ -155,6 +155,7 @@
  "room": "Habitació",
  "rooms": "Habitacions",
  "room_name": "Nom",
+ "furn_sensor_readout": "Sensor addicional del marcador",
  "light_kelvin": "Color de la llum (Kelvin)",
  "light_kelvin_auto": "automàtic",
  "light_kelvin_hint": "Color de llum propi del llum en 3D, en temperatura de color, de 2000 K (calent) a 6500 K (fred); aproximadament 6000 K sembla gairebé blanc neutre. Buit: el color indicat pel llum. No canvia res al Home Assistant.",
