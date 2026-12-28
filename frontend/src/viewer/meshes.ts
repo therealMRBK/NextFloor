@@ -69,7 +69,8 @@ export function loadMesh(id: string): Promise<boolean> {
   if (!p) {
     const source = getMeshSource();
     if (!source) return Promise.resolve(false);
-    p = source(id)
+    p = Promise.resolve()
+      .then(() => source(id))
       .then(
         (data) =>
           data &&
