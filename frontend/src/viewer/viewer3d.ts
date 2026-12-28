@@ -351,6 +351,8 @@ export class NextFloorViewer {
   private meshes: { group: Group; furnitureId: string }[] = [];
   private meshLight: ReturnType<typeof addMeshLighting> | null = null;
   private meshAsked = new Set<string>();
+  private meshPending = 0;
+  private meshRefreshTimer: ReturnType<typeof setTimeout> | undefined;
   private robotTimer: ReturnType<typeof setTimeout> | undefined;
   private floorStack: FloorStack = "dim";
   /** Floors by id, and per-frame bookkeeping so labels are only placed when something moved. */
@@ -1580,6 +1582,7 @@ export class NextFloorViewer {
   }
 
   dispose(): void {
+    clearTimeout(this.meshRefreshTimer);
     clearTimeout(this.shadowTimer);
     this.sunShadow?.dispose();
     this.sunShadow = null;
@@ -1861,6 +1864,8 @@ export class NextFloorViewer {
   }
 
   private rebuild(): void {
+    clearTimeout(this.meshRefreshTimer);
+    this.meshRefreshTimer = undefined;
     const previous = new Map(this.floors.map((f) => [f.floor.id, { y: f.y, o: f.o }]));
     const previousOpenings = new Map(this.floors.map((f) => [f.floor.id, f.openings]));
     this.clear();
@@ -2161,9 +2166,8 @@ export class NextFloorViewer {
         if (!hasMesh(f.type, f.mesh)) {
           if (!this.meshAsked.has(id)) {
             this.meshAsked.add(id);
-            void loadMesh(id).then((ok) => {
-              if (ok && !this.disposed) this.rebuild();
-            });
+            this.meshPending += 1;
+            void loadMesh(id).then((ok) => this.meshLoadFinished(ok));
           }
           continue;
         }
@@ -2179,6 +2183,14 @@ export class NextFloorViewer {
     }
     this.tintMeshes();
     this.invalidate();
+  }
+
+  private meshLoadFinished(ok: boolean): void {
+    this.meshPending -= 1;
+    if (this.disposed) return;
+    // Flush the batch at the last completion, or show the models already ready while slower ones load.
+    if (ok && this.meshRefreshTimer === undefined) this.meshRefreshTimer = setTimeout(() => this.rebuild(), 1500);
+    if (this.meshPending === 0 && this.meshRefreshTimer !== undefined) this.rebuild();
   }
 
   private buildRoofMesh(): void {
