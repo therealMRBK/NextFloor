@@ -409,6 +409,9 @@ FURNITURE_SCHEMA = vol.Schema(
         # linked entities (e.g. the TV's media player, a power sensor): None = automatic, "none" = no entity
         vol.Optional("entity", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Optional("power", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
+        vol.Optional("readout_entity"): vol.Any(
+            None, vol.All(str, vol.Length(max=255), vol.Match(r"^sensor\.[a-z0-9_]+$"))
+        ),
         # smart fridge: door sensors of the left and the right door
         vol.Optional("door_left", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),
         vol.Optional("door_right", default=None): vol.Any(None, vol.All(str, vol.Length(max=255))),

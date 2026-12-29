@@ -156,5 +156,6 @@
   "wifi_network": "Nettverk: {online} online · {offline} offline",
   "live_car_power_source": "Ladekilde",
   "live_car_source_nearest": "Nærmeste ladeboks (automatisk)",
-  "live_car_power_source_hint": "Tom: bruk nærmeste ladeboks som før. Velg en plassert ladeboks eller målt forbruker; plassering og effekt brukes i ladevisningen."
+  "live_car_power_source_hint": "Tom: bruk nærmeste ladeboks som før. Velg en plassert ladeboks eller målt forbruker; plassering og effekt brukes i ladevisningen.",
+  "furn_sensor_readout": "Ekstra sensor på markøren"
 }

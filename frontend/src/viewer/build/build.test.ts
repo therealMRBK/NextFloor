@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { BufferGeometry } from "three";
 import { generateWalls } from "../../geometry/walls.ts";
 import { newFloor, offsetAt, type Floor, type Furniture, type Opening, type Room, type Vec2 } from "../../model.ts";
-import { ALWAYS, CUT_OFFSET, LOWER_OFFSET } from "../geo.ts";
+import { ALWAYS, CAP_OFFSET, CUT_OFFSET, LOWER_OFFSET } from "../geo.ts";
 import { buildFloorGeometry, stairHoles } from "./build.ts";
 import { bucketWalls, placeOpenings, roofLimits, wallHeight, wallTops } from "./placement.ts";
 import { clipAlong, counterClockwise, outlineOf, subtractSpans } from "./outline.ts";
@@ -244,6 +244,56 @@ test("a sloping wall: its top follows the slope, above the floor height too; ope
   const geo = buildFloorGeometry(f, OUTER, INNER);
   const ys = Array.from(geo.walls.getAttribute("position").array).filter((_, i) => i % 3 === 1);
   assert.ok(Math.max(...ys) > 4.6, "the wall is drawn up to its high end");
+});
+
+test("a wall whose roof crosses the cut plane keeps its sloped top and the part above the cut (#413)", () => {
+  const floor = { ...floorOf([room("attic", 0, 0, 6, 4)]), cut_height: 1.13 };
+  const cut = floor.cut_height;
+  for (const [towardsRoof, crossing] of [
+    [(_x: number, z: number) => z, -0.15],
+    [(x: number, _z: number) => x, 3.03],
+  ] as const) {
+    const roof = (x: number, z: number) => cut + 0.75 * (towardsRoof(x, z) - crossing);
+    const geometry = buildFloorGeometry(floor, OUTER, INNER, [], [], roof).walls;
+    const pos = geometry.getAttribute("position"), folds = geometry.getAttribute("fold");
+    let lowRoofArea = 0, highRoofArea = 0, cutArea = 0, upperSides = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      const [a, b, c] = [i, i + 1, i + 2].map((j) => [pos.getX(j), pos.getY(j), pos.getZ(j)]);
+      const q = [a, b, c];
+      if (!q.every(([x, , z]) => x > 2.4 && x < 3.8 && z > -0.301 && z < 0.001)) continue;
+      const area = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+      const fold = folds.getX(i);
+      if (area < 1e-6) {
+        if (fold < CUT_OFFSET && q.some(([, y]) => y > cut + 1e-3)) upperSides++;
+        continue;
+      }
+      if (fold >= CAP_OFFSET) {
+        cutArea += area;
+        // The horizontal cap only closes the side whose slope extends above the cut.
+        for (const [x, y, z] of q) {
+          near(y, cut);
+          assert.ok(towardsRoof(x, z) >= crossing - 1e-6);
+        }
+      } else {
+        for (const [x, y, z] of q) near(y, roof(x, z));
+        if (fold >= LOWER_OFFSET) lowRoofArea += area;
+        else highRoofArea += area;
+      }
+    }
+    assert.ok(lowRoofArea > 0 && highRoofArea > 0 && upperSides > 0);
+    near(cutArea, highRoofArea);
+  }
+});
+
+test("the roof clips the eave on the outside even when the wall axis reaches full height (#413)", () => {
+  const floor = { ...floorOf([room("attic", 0, 0, 6, 4)]), cut_height: 2.5 };
+  const walls = buildFloorGeometry(floor, OUTER, INNER, [], [], (_x, z) => 2.65 + 0.75 * z).walls;
+  const pos = walls.getAttribute("position");
+  const height = (z: number) => Math.max(...Array.from({ length: pos.count }, (_, i) =>
+    pos.getX(i) > 1 && pos.getX(i) < 5 && Math.abs(pos.getZ(i) - z) < 1e-6 ? pos.getY(i) : -Infinity,
+  ));
+  near(height(-OUTER), 2.425);
+  near(height(0), floor.height);
 });
 
 test("a room on its own level: its floor, its walls' bottom and its doors move with it (#57)", () => {

@@ -181,6 +181,7 @@
   "room": "Stanza",
   "rooms": "Stanze",
   "room_name": "Nome",
+  "furn_sensor_readout": "Sensore aggiuntivo dell’indicatore",
   "light_kelvin": "Colore della luce (Kelvin)",
   "light_kelvin_auto": "automatico",
   "light_kelvin_hint": "Colore della luce proprio della lampada in 3D come temperatura di colore, da 2000 K (caldo) a 6500 K (freddo); circa 6000 K appare quasi bianco neutro. Vuoto: il colore indicato dalla luce. Non commuta nulla in Home Assistant.",

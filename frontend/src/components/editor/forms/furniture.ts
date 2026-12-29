@@ -344,6 +344,9 @@ export function renderFurnitureForm(host: EditorHost, item: Furniture, actions: 
     <div class="nf-form">${nameFields(host, item, actions)} ${kindField(host, item, actions.packs, actions)} ${geometryFields(host, item, actions)}</div>
     ${typeNotes(host, item, actions)} ${item.type === "stairs" && item.stair ? stairForm(host, item, actions) : nothing} ${variantField(host, item, actions)} ${paintField(host, item, actions)} ${appearanceFields(host, item, actions)}
     ${links} ${item.type === "desk" ? deskHeightField(host, item, actions) : nothing} ${item.type.endsWith(":sprinkler") ? html`<div class="nf-form">${numberField(host, host.t("spray_reach"), item.spray ?? 3, (v) => actions.update({ spray: Math.min(15, Math.max(0.5, v)) }), 0.5, 0.5)}${hint(host.t("spray_hint"), "nf-wide")}</div>` : nothing}
+    <div class="nf-form nf-links">
+      ${entityField(host, host.t("furn_sensor_readout"), item.readout_entity ?? null, undefined, entityOptions(host.hass, (id) => id.startsWith("sensor.")), (v) => actions.update({ readout_entity: v === "none" ? null : v }))}
+    </div>
     ${hasPicture(item.type) ? pictureFields(host, item, actions) : nothing}
     ${packItem(item.type)?.pet
       ? html`<div class="nf-form nf-links">${entityField(host, host.t("pet_room_sensor"), item.room_sensor ?? null, undefined, entityOptions(host.hass, (id) => /^(sensor|device_tracker|input_select|select)\./.test(id)), (v) => actions.update({ room_sensor: v && v !== "none" ? v : null }))}${hint(host.t("pet_room_hint"), "nf-wide")}</div>`

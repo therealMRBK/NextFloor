@@ -8,10 +8,12 @@ docs/models.md); everyone logged in can read them.
 from __future__ import annotations
 
 from http import HTTPStatus
+import os
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
-from aiohttp import web
+from aiohttp import hdrs, web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
@@ -19,6 +21,7 @@ from .const import DOMAIN
 
 MESH_DIR = "nextfloor_meshes"
 MAX_BYTES = 12 * 1024 * 1024
+_CONTENT_TYPE = "model/gltf-binary"
 _ID = re.compile(r"^[a-z0-9_]{1,48}$")
 _REGISTERED = f"{DOMAIN}_mesh_view"
 
@@ -41,21 +44,41 @@ class MeshView(HomeAssistantView):
         path = _path(hass, mesh_id)
         if path is None:
             return web.Response(status=HTTPStatus.BAD_REQUEST)
-        data = await hass.async_add_executor_job(lambda: path.read_bytes() if path.is_file() else None)
-        if data is None:
-            return web.Response(status=HTTPStatus.NOT_FOUND)
-        return web.Response(
-            body=data, content_type="model/gltf-binary", headers={"Cache-Control": "private, max-age=3600"}
-        )
+        validators = {tag.value for tag in request.if_none_match or ()}
+        wildcard = request.headers.get(hdrs.IF_NONE_MATCH, "").strip() == "*"
+        send_body = request.method == hdrs.METH_GET
+
+        def snapshot() -> tuple[str, int, bool, bytes | None] | None:
+            if not path.is_file():
+                return None
+            try:
+                # The validator and body describe the same open file during an upload or delete.
+                with path.open("rb") as model:
+                    stat = os.fstat(model.fileno())
+                    etag = f"{stat.st_ino:x}-{stat.st_mtime_ns:x}-{stat.st_size:x}"
+                    unchanged = wildcard or etag in validators
+                    body = model.read() if send_body and not unchanged else None
+                    return etag, stat.st_size, unchanged, body
+            except (FileNotFoundError, IsADirectoryError):
+                return None
+
+        result = await hass.async_add_executor_job(snapshot)
+        if result is None:
+            return web.Response(status=HTTPStatus.NOT_FOUND, content_type=None if send_body else _CONTENT_TYPE)
+        etag, size, unchanged, body = result
+        headers = {"Cache-Control": "private, max-age=3600"}
+        if unchanged:
+            response = web.Response(status=HTTPStatus.NOT_MODIFIED, headers=headers)
+        else:
+            if not send_body:
+                headers["Content-Length"] = str(size)
+            response = web.Response(body=body, content_type=_CONTENT_TYPE, headers=headers)
+        response.etag = etag
+        return response
 
     async def head(self, request: web.Request, mesh_id: str) -> web.Response:
-        """Is the model there? (the upload page asks once per model; a refused HEAD showed as a 405 in the console)"""
-        hass: HomeAssistant = request.app["hass"]
-        path = _path(hass, mesh_id)
-        if path is None:
-            return web.Response(status=HTTPStatus.BAD_REQUEST)
-        found = await hass.async_add_executor_job(path.is_file)
-        return web.Response(status=HTTPStatus.OK if found else HTTPStatus.NOT_FOUND, content_type="model/gltf-binary")
+        """Check model availability and cache metadata without reading the body."""
+        return await self.get(request, mesh_id)
 
     async def post(self, request: web.Request, mesh_id: str) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
@@ -72,7 +95,11 @@ class MeshView(HomeAssistantView):
 
         def write() -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+            # Publish the complete model at once so concurrent reads keep a consistent snapshot.
+            with TemporaryDirectory(dir=path.parent) as folder:
+                temp = Path(folder) / path.name
+                temp.write_bytes(data)
+                temp.replace(path)
 
         await hass.async_add_executor_job(write)
         return web.Response(status=HTTPStatus.CREATED)

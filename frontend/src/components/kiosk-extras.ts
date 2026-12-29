@@ -120,7 +120,9 @@ export const kioskExtrasStyles = css`
     bottom: var(--nf-camera-views-bottom, 22px);
     z-index: 6;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: var(--nf-camera-views-wrap, wrap);
+    overflow-x: var(--nf-camera-views-overflow, visible);
+    scrollbar-width: thin;
     gap: 6px;
     max-width: var(--nf-camera-views-width, min(360px, calc(100% - 260px)));
     pointer-events: auto;
@@ -145,6 +147,7 @@ export const kioskExtrasStyles = css`
     color: var(--nf-text, #f3f5f8);
     font: 600 12px/1 inherit;
     cursor: pointer;
+    white-space: var(--nf-camera-views-wrap, normal);
   }
   .nf-cam-pill:hover { border-color: var(--nf-accent, #40b8ff); }
   .nf-cam-del {

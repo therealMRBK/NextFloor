@@ -155,6 +155,7 @@
  "room": "Pièce",
  "rooms": "Pièces",
  "room_name": "Nom",
+ "furn_sensor_readout": "Capteur supplémentaire du marqueur",
  "light_kelvin": "Couleur de la lumière (Kelvin)",
  "light_kelvin_auto": "automatique",
  "light_kelvin_hint": "Couleur de lumière propre à la lampe en 3D, en température de couleur, de 2000 K (chaud) à 6500 K (froid) ; environ 6000 K paraît presque blanc neutre. Vide : la couleur indiquée par la lampe. Ne commande rien dans Home Assistant.",

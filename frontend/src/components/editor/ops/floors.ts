@@ -111,6 +111,7 @@ const PLAIN_LINKS = [
   "screen_device",
   "color_entity",
   "care_entity",
+  "readout_entity",
   "cover_entity",
   "type_entity",
   "parent_meter",
