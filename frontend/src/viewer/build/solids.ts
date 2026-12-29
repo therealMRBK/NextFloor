@@ -2,9 +2,9 @@
 
 import type { Wall } from "../../geometry/walls.ts";
 import { DEFAULT_PAINT_INSIDE, DEFAULT_PAINT_OUTSIDE, pointInPolygon, roomOffset, type BuildingSettings, type Floor, type Vec2 } from "../../model.ts";
-import { CAP_OFFSET, LOWER_OFFSET, PAINT_OFFSET, pushPrism, type GeoBuffer } from "../geo.ts";
+import { CAP_OFFSET, cutAbove, LOWER_OFFSET, PAINT_OFFSET, pushPrism, triangulate, type GeoBuffer } from "../geo.ts";
 import { NEON, SLAB, WALL_MATERIAL_INDEX, WALL_TOP_TILE } from "./look.ts";
-import { clipAlong, unit } from "./outline.ts";
+import { clipAlong, clipHalfPlane, unit } from "./outline.ts";
 import { glassJoins } from "./glass-joins.ts";
 import { wallBottomAt, wallTops, type roofLimits } from "./placement.ts";
 import type { Span } from "./types.ts";
@@ -224,7 +224,11 @@ export function buildWallSolids(
     // under a roof the pieces are cut into short steps, so each step's top lies in one roof plane
     const length = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);
     // (a sloping wall is cut into steps the same way: its top then lies in one plane per step)
-    const underRoof = (hasRoof || tops.varies) && tops.lowestTop(0, length) < H - 1e-3;
+    const lowTop = H - 1e-3;
+    // At an eave the edge of the footprint can be lower than the wall axis.
+    const underRoof = (hasRoof || tops.varies) && (
+      tops.lowestTop(0, length) < lowTop || wall.footprint.some(([x, z]) => topAt(x, z) < lowTop)
+    );
     const steps = underRoof
       ? pieces.flatMap((piece) => {
           const from = Math.max(piece.t0, -0.5);
@@ -294,6 +298,22 @@ export function buildWallSolids(
         const topOf = (x: number, z: number) => Math.min(y1raw, topAt(x, z));
         const foot = hangAt ? (x: number, z: number) => Math.max(y0, hangAt(x, z)) : y0;
         const footAbove = (h: number) => (hangAt ? (x: number, z: number) => Math.max(h, y0, hangAt(x, z)) : Math.max(y0, h));
+        if (sloped && !hangAt && roofTop <= cut + 1e-6 && y1 > cut + 1e-6) {
+          // The roof crosses the cut plane inside this piece. Split the real faces at that plane,
+          // then close only the cross-section left by the part folded away.
+          const start = buf.count;
+          pushPrism(buf, poly, y0, topOf, NEON.wall, top, { aoFrom: 0, bottom: lintel, fold: offset + LOWER_OFFSET + bucket, skipSide, sideColor: sideColor?.(poly), sideTile: sideTile?.(poly), topTile: WALL_TOP_TILE });
+          cutAbove(buf, start, cut, offset + bucket);
+          // Match the top's triangulation, including a step that crosses two roof planes.
+          const aboveCut = ([x, z]: Vec2) => topOf(x, z) - cut;
+          for (const indices of triangulate(poly)) {
+            const triangle = indices.map((i) => poly[i]);
+            if (!triangle.some((p) => aboveCut(p) > 1e-6)) continue;
+            const cap = clipHalfPlane(triangle, aboveCut);
+            pushPrism(buf, cap, y0, cut, NEON.wall, top, { fold: offset + CAP_OFFSET + bucket, skipSide: () => true, topTile: WALL_TOP_TILE });
+          }
+          continue;
+        }
         if (low < cut - 1e-6) {
           // the top face at the cut height is only seen while the wall is cut
           const topFold = y1 > cut + 1e-6 ? CAP_OFFSET + bucket : LOWER_OFFSET + bucket;
