@@ -1801,8 +1801,10 @@ export class NfEditor extends LitElement {
     const world = this.toWorld(...local);
     const drag = this.drag;
     if (!drag) {
-      if (this._tool === "ruler") this._rulerCursor = this._ruler && this._ruler.end === null ? this.snap(world, undefined, e.altKey, true) : null;
-      else if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
+      if (this._tool === "ruler") {
+        const point = this.snap(world, undefined, e.altKey, true);
+        this._rulerCursor = this._ruler?.end === null ? point : null;
+      } else if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
       else if (this._tool !== "select" && this._tool !== "furniture" && this.floor) this._cursor = this.snap(world, undefined, e.altKey);
       return;
     }
@@ -3684,7 +3686,13 @@ export class NfEditor extends LitElement {
               @pointercancel=${this.onPointerUp}
               @pointerleave=${() => {
                 this._hoverWall = null;
-                if (!this.drag) this._cursor = null;
+                if (!this.drag) {
+                  this._cursor = null;
+                  if (this._tool === "ruler") {
+                    this._rulerCursor = null;
+                    this._guides = {};
+                  }
+                }
               }}
               @wheel=${this.onWheel}
               @contextmenu=${this.onContextMenu}

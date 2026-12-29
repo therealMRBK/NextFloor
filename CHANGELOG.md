@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
+
 ## [0.39.11] - 2026-12-29
 
 ### Added
