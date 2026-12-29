@@ -16,7 +16,7 @@ export function counterClockwise(points: Vec2[]): Vec2[] {
 }
 
 /** Keeps the part of a polygon on the positive side of a line (Sutherland-Hodgman against one half-plane). */
-function clipHalfPlane(poly: Vec2[], distance: (p: Vec2) => number): Vec2[] {
+export function clipHalfPlane(poly: Vec2[], distance: (p: Vec2) => number): Vec2[] {
   const kept: Vec2[] = [];
   poly.forEach((a, i) => {
     const b = poly[(i + 1) % poly.length];
