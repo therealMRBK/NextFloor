@@ -10,6 +10,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Custom 3D model cache** (#416): browsers can revalidate an unchanged model without downloading it again.
 - **Camera bookmarks** (#345): the open favourites menu stays above camera bookmarks, and wide panels use the free space at the bottom left for the bookmarks.
 - **View controls** (#345): groups of 3D options wrap within the panel width when they need another row.
 
