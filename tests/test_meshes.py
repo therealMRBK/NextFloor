@@ -50,6 +50,62 @@ async def test_upload_then_listed_and_read(hass: HomeAssistant, hass_client, mes
     assert await resp.read() == GLB
 
 
+async def test_mesh_cache_revalidates_current_authenticated_file(
+    hass_client, hass_client_no_auth, mesh_dir: Path
+) -> None:
+    client = await hass_client()
+    url = "/api/nextfloor/mesh/own_phone_abc123"
+    assert (await client.post(url, data=GLB)).status == HTTPStatus.CREATED
+
+    baseline = await client.get(url)
+    assert baseline.status == HTTPStatus.OK
+    assert await baseline.read() == GLB
+    assert baseline.content_type == "model/gltf-binary"
+    etag = baseline.headers["ETag"]
+    cache_control = baseline.headers["Cache-Control"]
+    assert cache_control == "private, max-age=3600"
+
+    head = await client.head(url)
+    assert head.status == HTTPStatus.OK
+    assert head.headers["ETag"] == etag
+    assert head.headers["Cache-Control"] == cache_control
+    assert head.content_type == baseline.content_type
+    assert head.content_length == len(GLB)
+    assert await head.read() == b""
+
+    for method, validator in (("GET", etag), ("GET", f'"stale", W/{etag}'), ("HEAD", etag), ("HEAD", "*")):
+        cached = await client.request(method, url, headers={"If-None-Match": validator})
+        assert cached.status == HTTPStatus.NOT_MODIFIED
+        assert cached.headers["ETag"] == etag
+        assert cached.headers["Cache-Control"] == cache_control
+        assert await cached.read() == b""
+
+    literal = await client.get(url, headers={"If-None-Match": '"*"'})
+    assert literal.status == HTTPStatus.OK
+    assert await literal.read() == GLB
+
+    updated_glb = GLB[:-1] + b"\x01"
+    with (mesh_dir / "own_phone_abc123.glb").open("rb") as in_progress:
+        assert (await client.post(url, data=updated_glb)).status == HTTPStatus.CREATED
+        assert in_progress.read() == GLB
+    updated = await client.get(url, headers={"If-None-Match": etag})
+    assert updated.status == HTTPStatus.OK
+    assert updated.headers["ETag"] != etag
+    assert await updated.read() == updated_glb
+
+    anonymous = await hass_client_no_auth()
+    for method in ("GET", "HEAD"):
+        response = await anonymous.request(method, url, headers={"If-None-Match": updated.headers["ETag"]})
+        assert response.status == HTTPStatus.UNAUTHORIZED
+
+    assert (await client.delete(url)).status == HTTPStatus.NO_CONTENT
+    for method in ("GET", "HEAD"):
+        response = await client.request(method, url, headers={"If-None-Match": "*"})
+        assert response.status == HTTPStatus.NOT_FOUND
+        if method == "HEAD":
+            assert response.content_type == baseline.content_type
+
+
 @pytest.mark.parametrize("bad", ["..%2Fsecrets", "Own_Phone", "a.b", "x" * 49, "own-phone"])
 async def test_odd_ids_never_reach_the_disk(hass: HomeAssistant, hass_client, mesh_dir: Path, bad: str) -> None:
     client = await hass_client()
