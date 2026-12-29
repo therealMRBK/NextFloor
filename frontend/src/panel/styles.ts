@@ -564,6 +564,11 @@ export const panelStyles = css`
     font-size: 0.75em;
     opacity: 0.7;
   }
+  .nf-view-opts .nf-quality {
+    box-sizing: border-box;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
   .nf-quality button {
     padding: 5px 11px;
     min-height: 30px;
