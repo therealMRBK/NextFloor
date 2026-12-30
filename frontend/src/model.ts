@@ -889,6 +889,8 @@ export interface BuildingSettings {
   rain_warning?: boolean;
   /** Sunlight falls through the windows as patches on the floor (default on, #266). */
   sun_patches?: boolean;
+  /** Painted walls in one even colour: no plaster texture in the realistic look, no lamp light on the walls inside, no dark strip along the floor (default off). */
+  plain_walls?: boolean;
   /** The sun's path of today as an arc over the plot, with a compass ring (default off). */
   sun_arc?: boolean;
   /** Dashboard card options set up once in the editor, by name; a card with `template: name` uses them. */

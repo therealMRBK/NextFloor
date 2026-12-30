@@ -87,7 +87,7 @@ import { GROUND, groundFace, groundFloor, roofFaces, wallFaces, windowCorners } 
 import { MapLayer } from "./live-map.ts";
 import type { MapSettings } from "../model.ts";
 import { applyFurnitureColors, type FurnitureColors } from "./furniture/palette.ts";
-import { loadRealTextures, lookUniforms, parseAccent, lineBlending, ownGlass, setOwnLook, themed, themeIndex, type Theme, type ThemeUniform } from "./theme.ts";
+import { loadRealTextures, lookUniforms, parseAccent, lineBlending, ownGlass, plainWallsUniform, setOwnLook, themed, themeIndex, type Theme, type ThemeUniform } from "./theme.ts";
 import { lightStage, OWN_LOOK_DEFAULT, type OwnLook } from "../themes.ts";
 
 export type { Theme } from "./theme.ts";
@@ -690,6 +690,7 @@ export class NextFloorViewer {
   setBuilding(building: Building): void {
     const first = this.building === null;
     this.building = building;
+    plainWallsUniform.value = building.settings.plain_walls ? 1 : 0;
     this.rebuild();
     if (first) this.fit(0);
     this.invalidate();
@@ -1778,7 +1779,7 @@ export class NextFloorViewer {
   /** Light surface of a floor (rebuilt with the floor plan and when the detail level changes). */
   private buildLightSurface(fv: FloorView): void {
     const cell = this.lowQuality ? 0.5 : 0.25;
-    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder);
+    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, !this.building?.settings.plain_walls);
     // rooms joined by "no wall" form one zone: a lamp lights the open neighbour as if it stood in the same room
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
     fv.lightZones = zones.some((z, i) => z !== i) ? zones : null;
@@ -3642,7 +3643,7 @@ export class NextFloorViewer {
     realPass.on = this.realCompiled;
     // with real shadows the baked strips along the walls (straight-edged, 42 cm) are left out: the sky light darkens the floor
     // along the walls softly by itself, and the strips' square ends read as dark boxes beside every wall end
-    for (const fv of this.floors) fv.materials.shadow.visible = !sunShadows;
+    for (const fv of this.floors) fv.materials.shadow.visible = !sunShadows && !plainWallsUniform.value;
     if (sunShadows) {
       this.sunShadow ??= new SunShadow(this.highQuality ? 2048 : 1536);
       if (floorsMoving || openingsMoving || roofMoving) this.sunShadow.markDirty();

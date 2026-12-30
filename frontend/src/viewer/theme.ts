@@ -100,6 +100,8 @@ export const realTextureUniforms = {
   /** roof, grass, concrete */
   uTexB: { value: new Vector3() },
 };
+/** 1: painted plaster shows its bare paint in the realistic look (the house setting "plain wall colours"). */
+export const plainWallsUniform = { value: 0 };
 const textureSlots = { wood: ["uTexWood", "x", "A"], tile: ["uTexTile", "y", "A"], plaster: ["uTexPlaster", "z", "A"], roof: ["uTexRoof", "x", "B"], grass: ["uTexGrass", "y", "B"], concrete: ["uTexConcrete", "z", "B"] } as const;
 let texturesRequested = false;
 
@@ -219,6 +221,7 @@ varying vec2 vNfFloorUv;
 uniform sampler2D uTexWood; uniform sampler2D uTexTile; uniform sampler2D uTexPlaster;
 uniform sampler2D uTexRoof; uniform sampler2D uTexGrass; uniform sampler2D uTexConcrete;
 uniform vec3 uTexA; uniform vec3 uTexB;
+uniform float uNfPlainWalls;
 // a photo texture laid on the world: p in metres, one tile is "size" metres; the height for the bump comes from its brightness
 vec4 nfPhoto(sampler2D t, vec2 p, float size, vec3 tint, float tintAmount, float contrast) {
   vec3 col = texture2D(t, p / size).rgb;
@@ -465,6 +468,7 @@ vec3 nfReal(vec3 c, int kind) {
         // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
         // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
         vec3 paint = nfPaint(vNfTile.y);
+        if (uNfPlainWalls > 0.5) return paint;
         s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, vec3(1.0), 0.0, 0.05) / vec4(0.384, 0.384, 0.384, 1.0) : nfPlaster(q, vec3(1.0)) / vec4(1.04, 1.04, 1.04, 1.0);
         s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
       }
@@ -514,7 +518,7 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
   const kind = surface === "floor" ? 0 : surface === "wall" ? 1 : 2;
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
-    Object.assign(shader.uniforms, { uTheme: uniform, ...(surface ? { ...realTextureUniforms, ...shadowUniforms } : {}), ...(uniform.look ?? { uAccent: accentUniform, uAccentOn: accentOnUniform, ...ownUniforms }) });
+    Object.assign(shader.uniforms, { uTheme: uniform, ...(surface ? { ...realTextureUniforms, ...shadowUniforms, uNfPlainWalls: plainWallsUniform } : {}), ...(uniform.look ?? { uAccent: accentUniform, uAccentOn: accentOnUniform, ...ownUniforms }) });
     // the realistic look needs the world position of every point: only the surfaces that get its materials carry it
     if (surface) {
       shader.vertexShader = shader.vertexShader

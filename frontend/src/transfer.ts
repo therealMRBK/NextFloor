@@ -63,6 +63,7 @@ const SHARED_SETTINGS = [
   "weather_effects",
   "rain_warning",
   "sun_patches",
+  "plain_walls",
   "lock_plan",
   "rooms_as_drawn",
   "start_view",

@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Plain wall colours** (Settings): painted walls show exactly their colour, without the plaster texture of the realistic look, without lamp light on the walls inside and without the dark strip along the floor. Off by default.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
