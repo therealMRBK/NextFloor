@@ -64,7 +64,7 @@ export function plantThirst(st: HassEntity | undefined, below = 20): { moisture:
   return { moisture, thirsty: moisture < below };
 }
 
-const REMAINING = /remain|rest|verbleib|time_left|timeleft|finish|end_time|fertig|programmende|program_end|done_at/i;
+const REMAINING = /remain|rest|verbleib|time_left|timeleft|finish|end_time|fertig|programmende|program_end|done_at|completion_time/i;
 
 /**
  * Minutes a washer, dryer or dishwasher has left, from a sensor on its device: a duration (minutes, hours, seconds, or h:mm:ss) or a
@@ -88,7 +88,7 @@ export function remainingMinutes(hass: HomeAssistant, deviceEntities: readonly s
       continue;
     }
     const value = Number(st.state);
-    if (!Number.isFinite(value) || value <= 0) continue;
+    if (!Number.isFinite(value) || value <= 0 || a.unit_of_measurement === "%") continue;
     const unit = String(a.unit_of_measurement ?? "min").toLowerCase();
     return Math.ceil(unit === "h" ? value * 60 : unit === "s" ? value / 60 : value);
   }

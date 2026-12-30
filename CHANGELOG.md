@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.

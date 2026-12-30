@@ -71,6 +71,20 @@ function automaticLink(host: EditorHost, item: Furniture, key: "entity" | "power
 
 const powerLabel = (type: string): I18nKey => (type === "meter" ? "energy_grid" : type === "inverter" ? "energy_solar_sensor" : type === "home_battery" ? "energy_battery_sensor" : "furn_power");
 
+const LAUNDRY = new Set(["washer", "dryer", "own_model"]);
+
+/** Where a washing machine or a dryer shows its stage; an own model can hold two of them. */
+function laundryFields(host: EditorHost, item: Furniture, actions: FurnitureLinkActions): TemplateResult {
+  const t = host.t;
+  const shown = item.laundry_sign ?? "";
+  const places: ["" | "door" | "sign" | "both", string][] = [["", t("laundry_sign_none")], ["door", t("laundry_sign_door")], ["sign", t("laundry_sign_above")], ["both", t("laundry_sign_both")]];
+  return html`${selectField(host, t("laundry_sign"), shown, places, (v) => actions.update({ laundry_sign: v || null }))}
+    ${hint(t("laundry_sign_hint"), "nf-wide")}
+    ${item.type === "own_model" && shown
+      ? html`${entityField(host, t("laundry_second"), item.laundry_second ?? null, undefined, entityOptions(host.hass!, (id) => /^(sensor|binary_sensor|switch)\./.test(id)), (v) => actions.update({ laundry_second: noneAsNull(v) }))}${hint(t("laundry_second_hint"), "nf-wide")}`
+      : nothing}`;
+}
+
 const linkBlock = (...rows: (TemplateResult | typeof nothing)[]): TemplateResult => html`<div class="nf-form nf-links">${rows}</div>`;
 
 /**
@@ -368,6 +382,7 @@ export function furnitureLinks(host: EditorHost, item: Furniture, actions: Furni
       hasScreen(item.type) ? glowField(host, item.ambilight, (v) => actions.update({ ambilight: v }), { label: "ambilight", hint: "ambilight_hint", lowest: 0 }) : nothing,
       (isMediaFurniture(item.type) || isSpeakerFurniture(item.type)) ? glowField(host, item.sound_rings, (v) => actions.update({ sound_rings: v }), { label: "sound_rings", hint: "sound_rings_hint", lowest: 0 }) : nothing,
       hasScreen(item.type) ? screenSourceFields(host, item, actions) : nothing,
+      LAUNDRY.has(item.type) && linkedDevice ? laundryFields(host, item, actions) : nothing,
       item.type === "grid_point" ? nothing : entityField(host, t(meterParent(host.doc, item) ? "meter_sub_power" : powerLabel(item.type)), item.power ?? null, autoPower, power, (v) => actions.update({ power: v })),
     )}
     ${isCooling(item.type) ? coolingLinks(host, item, actions) : lamp || item.type === "grid_point" ? nothing : deviceTempLink(host, item, actions)}

@@ -102,6 +102,7 @@ import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
+import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -460,6 +461,8 @@ export class NextFloorViewer {
   private readonly screenLayer: ScreenLayer;
   /** Own photos in picture frames (live-pictures.ts). */
   private readonly pictureLayer: PictureLayer;
+  /** Washing machines and dryers that show their stage (live-laundry.ts). */
+  private readonly laundryLayer: LaundryLayer;
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -501,6 +504,7 @@ export class NextFloorViewer {
     this.screenLayer.onChange = () => this.invalidate();
     this.pictureLayer = new PictureLayer(this.scene, this.liftOf);
     this.pictureLayer.onChange = () => this.invalidate();
+    this.laundryLayer = new LaundryLayer(this.scene, this.liftOf);
     this.weatherLayer.onFlash = (on) => this.host.classList.toggle("live-flash", on);
     this.controls = this.makeControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1335,6 +1339,24 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
+  /** Washing machines and dryers with a display on the door or a sign above them. */
+  setLaundry(list: LaundryInput[]): void {
+    const out: LaundryMachine[] = [];
+    for (const { furnitureId, floorId, half, ...m } of list) {
+      const floor = this.building?.floors.find((f) => f.id === floorId);
+      const f = floor?.furniture.find((x) => x.id === furnitureId);
+      if (!f || !floor) continue;
+      const a = (f.rotation * Math.PI) / 180;
+      const base = mountBase(floor, f);
+      const front = f.d / 2 + 0.012;
+      // a tower of one piece: a door in each half; the built-in machine has its door below the control panel (furniture/kitchen.ts)
+      const [y, h] = half === null ? [(f.h - 0.14) / 2 + 0.04, f.h] : [f.h * (half + 0.5) / 2, f.h / 2];
+      out.push({ ...m, floorId, x: f.x - front * Math.sin(a), z: f.z + front * Math.cos(a), y: base + y, rotation: f.rotation, radius: Math.min(f.w * 0.34, (h - 0.2) * 0.4), top: base + f.h, mx: f.x, mz: f.z });
+    }
+    this.laundryLayer.set(out);
+    this.invalidate();
+  }
+
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
   setPictures(list: LivePictureInput[]): void {
     const out: LivePicture[] = [];
@@ -1608,6 +1630,7 @@ export class NextFloorViewer {
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
+    this.laundryLayer.dispose();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -3601,6 +3624,7 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
+    this.laundryLayer.step();
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean);
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
