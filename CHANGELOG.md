@@ -4,6 +4,11 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
+- **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades show the whole range of brightness instead of only its upper half.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.

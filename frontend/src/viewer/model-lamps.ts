@@ -1,0 +1,162 @@
+// Glass and shades of owned 3D models that shine in the true colour and brightness of their bulbs. A part whose material name starts with
+// "Lamp" belongs to the lamps of the plan that stand or hang in it; without one, to the light the model itself is linked to. A part with
+// two lamps shows both colours, running into each other.
+
+import { Box3, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh, SRGBColorSpace, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from "three";
+
+export type Rgb = [number, number, number];
+export interface Shine {
+  color: Rgb;
+  /** The bulb's brightness, 0.2 (barely on) to 1. */
+  level: number;
+}
+export interface ModelLamp {
+  /** The entity a tap on the part switches (null: none). */
+  entity: string | null;
+  at: Rgb;
+  shine: Shine | null;
+}
+interface LampPart {
+  mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
+  own: Color;
+  key: string;
+  texture: DataTexture | null;
+  /** The geometry copy with coordinates along the two lamps. */
+  span: string;
+}
+
+const LAMP = /^lamp/i;
+/** A lamp this far (m) outside the part or the model still belongs to it. */
+const NEAR_PART = 0.05;
+const NEAR_MODEL = 0.15;
+
+/** How bright a shade is drawn: a dimmed bulb is clearly darker than a full one. */
+export const shadeLevel = (level: number): number => 0.1 + 0.9 * Math.min(1, level);
+
+/** The lamps of one part: those inside it (at most the two farthest apart), else the nearest in the model. */
+export function lampsOf<T extends { at: Rgb }>(part: Box3, model: Box3, lamps: readonly T[]): T[] {
+  const inside = (box: Box3, by: number) => lamps.filter((l) => l.at[0] > box.min.x - by && l.at[0] < box.max.x + by && l.at[2] > box.min.z - by && l.at[2] < box.max.z + by && l.at[1] > model.min.y - 0.5 && l.at[1] < model.max.y + 0.5);
+  const flat = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  const own = inside(part, NEAR_PART);
+  if (own.length > 1) {
+    let pair: [T, T] = [own[0], own[1]];
+    for (const a of own) for (const b of own) if (flat(a.at, b.at) > flat(pair[0].at, pair[1].at)) pair = [a, b];
+    return flat(pair[0].at, pair[1].at) > 0.02 ? pair : [pair[0]];
+  }
+  if (own.length) return own;
+  const middle = part.getCenter(new Vector3());
+  const near = inside(model, NEAR_MODEL).sort((a, b) => Math.hypot(a.at[0] - middle.x, a.at[1] - middle.y, a.at[2] - middle.z) - Math.hypot(b.at[0] - middle.x, b.at[1] - middle.y, b.at[2] - middle.z));
+  return near.slice(0, 1);
+}
+
+/** The colours along a part with two lamps, sRGB bytes with alpha. */
+export function blendStrip(a: Shine | null, b: Shine | null, n = 64): Uint8Array {
+  const out = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n;
+    for (let k = 0; k < 3; k++) {
+      const sum = [a, b].reduce((s, l, side) => s + (l ? l.color[k] * shadeLevel(l.level) * Math.exp(-((x - side) ** 2) / 0.28) : 0), 0);
+      out[i * 4 + k] = 255 * Math.min(1, sum);
+    }
+    out[i * 4 + 3] = 255;
+  }
+  return out;
+}
+
+function partsOf(group: Object3D): LampPart[] {
+  let parts = group.userData.lampParts as LampPart[] | undefined;
+  if (!parts) {
+    parts = [];
+    group.traverse((o) => {
+      const mesh = o as LampPart["mesh"];
+      if (mesh.isMesh && LAMP.test(mesh.material.name ?? "")) parts!.push({ mesh, own: mesh.material.color.clone(), key: "", texture: null, span: "" });
+    });
+    group.userData.lampParts = parts;
+  }
+  return parts;
+}
+
+/** Lights the lamp parts of a placed model; `own` stands for the light the model itself is linked to. True when it has such parts. */
+export function lightModel(group: Object3D, lamps: readonly ModelLamp[], own: ModelLamp | null): boolean {
+  const parts = partsOf(group);
+  if (!parts.length) return false;
+  group.updateWorldMatrix(true, true);
+  const model = new Box3().setFromObject(group);
+  for (const part of parts) {
+    const { mesh } = part;
+    const found = lampsOf(new Box3().setFromObject(mesh), model, lamps);
+    const list = found.length ? found : own ? [own] : [];
+    mesh.userData.lamps = list;
+    const key = JSON.stringify(list.map((l) => l.shine && [l.shine.level, ...l.shine.color].map((v) => Math.round(v * 200))));
+    if (key !== part.key) {
+      part.key = key;
+      paint(part, list);
+    }
+  }
+  return true;
+}
+
+function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
+  const mat = part.mesh.material;
+  const lit = lamps.some((l) => l.shine);
+  // lit from inside, the glass shows the bulb's colour and hardly any of the room's light
+  mat.color.copy(part.own).multiplyScalar(lit ? 0.06 : 1);
+  mat.envMapIntensity = lit ? 0.1 : 0.9;
+  if (lamps.length === 2) {
+    stretch(part, lamps[0].at, lamps[1].at);
+    const strip = blendStrip(lamps[0].shine, lamps[1].shine);
+    if (!part.texture) {
+      part.texture = new DataTexture(strip, strip.length / 4, 1);
+      part.texture.colorSpace = SRGBColorSpace;
+      part.texture.minFilter = part.texture.magFilter = LinearFilter;
+      part.texture.channel = 1;
+    } else part.texture.image.data!.set(strip);
+    part.texture.needsUpdate = true;
+    if (mat.emissiveMap !== part.texture) mat.needsUpdate = true;
+    mat.emissiveMap = part.texture;
+    mat.emissive.setScalar(lit ? 1 : 0);
+  } else {
+    const shine = lamps[0]?.shine;
+    if (part.texture && mat.emissiveMap === part.texture) {
+      mat.emissiveMap = null;
+      mat.needsUpdate = true;
+    }
+    const k = shine ? shadeLevel(shine.level) : 0;
+    mat.emissive.setRGB(...((shine?.color ?? [0, 0, 0]).map((c) => c * k) as Rgb), SRGBColorSpace);
+  }
+  // the viewer puts every model back to this glow before it tints (tintMeshes)
+  mat.userData.nfEmissive = mat.emissive.clone();
+}
+
+/** Texture coordinates along the line between two lamps; the geometry belongs to the shared model, so the part gets a copy. */
+function stretch(part: LampPart, a: Rgb, b: Rgb): void {
+  const key = `${a},${b}`;
+  if (key === part.span) return;
+  const { mesh } = part;
+  if (!part.span) mesh.geometry = mesh.geometry.clone();
+  part.span = key;
+  const position = mesh.geometry.getAttribute("position");
+  const uv = new Float32Array(position.count * 2);
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+  const p = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+    uv[i * 2] = ((p.x - a[0]) * dx + (p.z - a[2]) * dz) / (dx * dx + dz * dz || 1);
+    uv[i * 2 + 1] = 0.5;
+  }
+  mesh.geometry.setAttribute("uv1", new Float32BufferAttribute(uv, 2));
+}
+
+/** The light under a tap on a lamp part: of two, the nearer one. */
+export function tappedLamp(o: Object3D, point: Vector3): string | null {
+  const lamps = (o.userData.lamps ?? []) as ModelLamp[];
+  const far = (l: ModelLamp) => Math.hypot(l.at[0] - point.x, l.at[2] - point.z);
+  return [...lamps].sort((a, b) => far(a) - far(b))[0]?.entity ?? null;
+}
+
+export function disposeLampParts(group: Object3D): void {
+  for (const part of (group.userData.lampParts ?? []) as LampPart[]) {
+    part.texture?.dispose();
+    if (part.span) part.mesh.geometry.dispose();
+  }
+}

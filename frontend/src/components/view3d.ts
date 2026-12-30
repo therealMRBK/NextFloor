@@ -1160,6 +1160,7 @@ export class NfView3d extends LitElement {
     ]);
     v.setPickTargets(furniture.targets, this.openingTargets(), this.secondBlinds());
     v.setScreens(furniture.screens);
+    v.setModelLights(this.modelLights(hass, b));
     v.setFridgeDoors(fridgeDoors(hass, b.floors));
     v.setCovers(coverReaches(hass, b));
     v.setRobots(this.robotInfos(hass, b));
@@ -1388,6 +1389,18 @@ export class NfView3d extends LitElement {
     void this.hass.callService(id.split(".")[0], "turn_on", { entity_id: id });
     this._sceneFired = id;
     setTimeout(() => (this._sceneFired = null), 600);
+  }
+
+  /** Own 3D models linked to a light: the glass and shades in them shine like it. */
+  private modelLights(hass: HomeAssistant, b: Building): Map<string, { entity: string; shine: ReturnType<typeof lightGlow> }> {
+    const lights = new Map<string, { entity: string; shine: ReturnType<typeof lightGlow> }>();
+    for (const floor of b.floors)
+      for (const f of floor.furniture) {
+        const entity = f.mesh ? (this.furnitureLinks?.get(f.id)?.entity ?? null) : null;
+        const st = entity ? hass.states[entity] : undefined;
+        if (entity && st && shinesAsLamp(st)) lights.set(f.id, { entity, shine: lightGlow(st) });
+      }
+    return lights;
   }
 
   /**
@@ -1984,6 +1997,7 @@ export class NfView3d extends LitElement {
       rise: f.rise ?? 0,
       size: [f.w, f.d, f.h],
       base,
+      bright: fixtureGlow(st && shinesAsLamp(st) ? st : undefined, others)?.level,
       pickable: !!entity,
       furnitureId: f.id,
       pack: item ? f.type : null,

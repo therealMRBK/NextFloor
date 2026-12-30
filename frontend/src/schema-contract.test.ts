@@ -62,6 +62,7 @@ function plans() {
   const glassDoor = ground.openings.filter((o) => o.type === "door")[1];
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";
+  base.settings.true_lamps = true;
   base.settings.roof_color = "#8a3b2a";
   const door = ground.openings.find((o) => o.type === "door");
   if (door) door.color = "#7a5c3e";

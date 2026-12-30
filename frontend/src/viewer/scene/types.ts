@@ -82,6 +82,8 @@ export interface DeviceMarker {
   unavailable: boolean;
   /** Light cone on the floor for lights that are on. */
   glow: { color: [number, number, number]; level: number } | null;
+  /** The light's own brightness (as glow.level), before the factor of its glow. */
+  bright?: number;
   /** Power drawn (W) when the device reports it. */
   power?: number | null;
   /** Lights: lamp model drawn at the device position. */

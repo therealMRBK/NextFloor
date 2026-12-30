@@ -10,6 +10,15 @@ Du kannst ein eigenes `.glb`-Modell an zwei Stellen hochladen:
 
 Der Browser dreht das Modell richtig herum, macht es leichter, entfernt Texturen und markiert den Lack. Die Datei liegt danach auf deinem Home Assistant (nur Administratoren, bis 12 MB). NextFloor liefert keine solchen Dateien mit.
 
+### Ein Modell mit Lampen darin
+
+Ein Kronleuchter oder eine Wandlampe kann in Farbe und Helligkeit seiner echten Leuchtmittel leuchten. Lass in deinem 3D-Programm den Namen des Materials jedes Glases oder Schirms mit `Lamp` beginnen (zum Beispiel `Lamp links`) und lade das Modell dann hoch. Welchem Licht es folgt:
+
+- **einer Lampe des Plans im Glas**: Stelle dort eine kleine Lampe auf und verknüpfe sie mit ihrem Licht. So kann jedes Glas eines Kronleuchters seinem eigenen Leuchtmittel folgen. Zwei Lampen in einem Glas zeigen beide Farben, die ineinander übergehen;
+- **sonst dem Licht, mit dem das Modell selbst verknüpft ist.**
+
+Ein Tipp auf das Glas ist ein Tipp auf dieses Licht.
+
 > [!NOTE]
 > Dieser technische Teil ist noch auf Englisch, damit Beispiele und Feldnamen eindeutig bleiben. Eine deutsche Fassung ist willkommen: [Mitmachen](contributing.md).
 

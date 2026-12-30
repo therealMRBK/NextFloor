@@ -16,6 +16,15 @@ NextFloor draws furniture and vehicles from simple shapes. It can show a real 3D
 
 NextFloor ships none of these files.
 
+### A model with lamps in it
+
+A chandelier or a sconce can shine in the colour and brightness of its real bulbs. In your 3D program, let the name of the material of each glass or shade start with `Lamp` (for example `Lamp left`), then upload the model. Which light it follows:
+
+- **a lamp of the plan inside the glass**: place a small lamp there and link it to its light. This way every glass of a chandelier can follow a bulb of its own. Two lamps in one glass show both colours, running into each other;
+- **otherwise the light the model itself is linked to.**
+
+A tap on the glass is a tap on that light.
+
 ## How it works
 
 - A pack item can name a model (`"mesh": "tesla_model_y"`). When the file `tesla_model_y.glb` exists in the folder
