@@ -1597,7 +1597,9 @@ export const editorStyles = css`
     stroke: transparent;
     stroke-width: 1;
   }
-  .nf-free-wall-sel .nf-free-wall-line,
+  .nf-tool-wall .nf-free-wall-sel .nf-free-wall-line,
+  .nf-wall-dragging .nf-free-wall-sel .nf-free-wall-line,
+  :is(.nf-tool-select, .nf-tool-furniture) .nf-free-wall-sel:not(.nf-wall-grab) .nf-free-wall-line,
   .nf-free-wall-hover .nf-free-wall-line {
     stroke: var(--nf-accent);
     stroke-width: 2;
