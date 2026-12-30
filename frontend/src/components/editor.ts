@@ -2196,6 +2196,11 @@ export class NfEditor extends LitElement {
         break;
       }
       case "wallmove":
+        if (e.pointerType !== "touch") {
+          // Pointer capture sends the release to the canvas. Recover hover from the wall under the pointer.
+          const underPointer = this.shadowRoot?.elementFromPoint(e.clientX, e.clientY);
+          this._hoverWall = underPointer?.closest(".nf-free-wall.nf-wall-grab")?.getAttribute("data-free-wall") ?? null;
+        }
         // a dragged end that now meets another wall is closed onto it (not with the fine key held: that places it freely)
         if (drag.moved && drag.end && !e.altKey) {
           const joins = wallJoins(this.floor?.walls ?? [], this._doc.settings.wall_interior, drag.id);
@@ -2447,8 +2452,10 @@ export class NfEditor extends LitElement {
       if (this._tool === "roof") this.roof.removeSelected();
       else if (this.sel.device) this.deleteItem("device", this.sel.device);
       else if (this.sel.outdoor) this.deleteOutdoor();
-      else if (this.sel.wall) this.deleteFreeWall();
-      else if (this.sel.opening) this.deleteOpening();
+      else if (this.sel.wall) {
+        // These tools replace the wall form and hide the guide, so the previous wall is not a visible delete target.
+        if (this._tool !== "ruler" && this._tool !== "measure" && this._tool !== "energy") this.deleteFreeWall();
+      } else if (this.sel.opening) this.deleteOpening();
       else if (this.sel.furniture) this.deleteFurniture();
       else if (this.sel.corner !== null) this.deleteVertex(this.sel.corner);
       else this.deleteRoom();

@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
+- **Wall editing** (#347): the dashed wall guide clears when the pointer leaves after a drag or you switch to another drawing or measuring tool. Newly drawn walls can still be edited from the Wall tool.
 
 ## [0.39.11] - 2026-12-29
 
