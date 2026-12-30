@@ -4,21 +4,11 @@
 import { css, html, LitElement, nothing } from "lit";
 import { assumedCover, type CarState, entityName, isUnavailable, kindOf } from "../devices.ts";
 import { translate, type I18nKey } from "../i18n.ts";
+import { lightRing } from "../live/light-ring.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
-const COLORS: [number, number, number][] = [
-  [255, 181, 71],
-  [255, 236, 210],
-  [55, 224, 255],
-  [91, 124, 255],
-  [190, 90, 255],
-  [255, 95, 210],
-  [255, 70, 70],
-  [120, 255, 150],
-];
-const KELVINS = [2200, 2700, 3200, 4000, 5000, 6500];
 const COLOR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 const COVER_SET_POSITION = 4;
 const COVER_OPEN_TILT = 16;
@@ -97,16 +87,9 @@ export class NfQuickMenu extends LitElement {
     const pct = on && typeof st.attributes.brightness === "number" ? Math.round((st.attributes.brightness as number) / 2.55) : on ? 100 : 0;
     const rgb = Array.isArray(st.attributes.rgb_color) ? (st.attributes.rgb_color as number[]).slice(0, 3) : null;
     const hexNow = rgb ? `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}` : "#ffb547";
-    const nearRgb = (c: [number, number, number]) => !!rgb && Math.abs(rgb[0] - c[0]) + Math.abs(rgb[1] - c[1]) + Math.abs(rgb[2] - c[2]) < 45;
-    const swatches = can.color
-      ? COLORS.map(
-          (c) => html`<button class="qm-swatch ${nearRgb(c) ? "qm-swatch-on" : ""}" style="background:rgb(${c.join(",")});color:rgb(${c.join(",")})" aria-label=${`RGB ${c.join(", ")}`} @click=${() => this.call("light", "turn_on", { rgb_color: c })}></button>`,
-        )
-      : can.temp
-        ? KELVINS.map(
-            (k) => html`<button class="qm-swatch" style="background:${kelvinCss(k)}" aria-label=${`${k} K`} @click=${() => this.call("light", "turn_on", { color_temp_kelvin: k })}></button>`,
-          )
-        : [];
+    const swatches = lightRing(st, can).map(
+      (d) => html`<button class="qm-swatch ${d.active ? "qm-swatch-on" : ""} ${d.text ? "qm-tone" : ""}" style="background:${d.swatch};--dot:${d.swatch}" title=${d.label} aria-label=${d.label} aria-pressed=${d.active} @click=${() => this.call("light", "turn_on", d.data)}>${d.text}</button>`,
+    );
     const powerStyle = on && rgb ? `background:rgb(${rgb.join(",")});box-shadow:0 0 26px rgba(${rgb.join(",")},0.55)` : "";
     const kMin = (st.attributes.min_color_temp_kelvin as number | undefined) ?? 2200;
     const kMax = (st.attributes.max_color_temp_kelvin as number | undefined) ?? 6500;
@@ -412,7 +395,13 @@ export class NfQuickMenu extends LitElement {
       .qm-swatch-on {
         border-color: #fff;
         transform: scale(1.14);
-        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 14px currentColor;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 14px var(--dot, currentColor);
+      }
+      .qm-tone {
+        padding: 0;
+        color: #2a1600;
+        font: 700 10.5px var(--nf-title-font);
+        letter-spacing: -0.02em;
       }
       .qm-color-bar {
         display: flex;
@@ -602,12 +591,6 @@ export class NfQuickMenu extends LitElement {
       }
     `,
   ];
-}
-
-function kelvinCss(k: number): string {
-  const t = Math.min(1, Math.max(0, (k - 2200) / 4300));
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
-  return `rgb(${mix(255, 200)},${mix(170, 225)},${mix(80, 255)})`;
 }
 
 if (!customElements.get("nf-quick-menu")) customElements.define("nf-quick-menu", NfQuickMenu);
