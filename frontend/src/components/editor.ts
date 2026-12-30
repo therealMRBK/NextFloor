@@ -241,6 +241,7 @@ export class NfEditor extends LitElement {
     _draft: { state: true },
     _cursor: { state: true },
     _hoverWall: { state: true },
+    _wallGripSelection: { state: true },
     _guides: { state: true },
     _view: { state: true },
     _size: { state: true },
@@ -323,6 +324,7 @@ export class NfEditor extends LitElement {
   private declare _draft: Vec2[];
   private declare _cursor: Vec2 | null;
   private declare _hoverWall: string | null;
+  private declare _wallGripSelection: string | null;
   private declare _guides: Guides;
   private declare _view: { scale: number; ox: number; oy: number };
   private declare _size: { w: number; h: number };
@@ -415,6 +417,7 @@ export class NfEditor extends LitElement {
     this._draft = [];
     this._cursor = null;
     this._hoverWall = null;
+    this._wallGripSelection = null;
     this._guides = {};
     this._view = { scale: 50, ox: 40, oy: 40 };
     this._size = { w: 800, h: 600 };
@@ -1387,6 +1390,7 @@ export class NfEditor extends LitElement {
   private stepPress: { before: string | null; id: string; local: [number, number]; lastStep: Vec2 | null } | null = null;
 
   private onPointerDown(e: PointerEvent): void {
+    this._wallGripSelection = null;
     // a form is waiting for one place on the plan: this tap is it
     if (this._pick) {
       const [sx, sy] = this.localPoint(e);
@@ -1801,8 +1805,10 @@ export class NfEditor extends LitElement {
     const world = this.toWorld(...local);
     const drag = this.drag;
     if (!drag) {
-      if (this._tool === "ruler") this._rulerCursor = this._ruler && this._ruler.end === null ? this.snap(world, undefined, e.altKey, true) : null;
-      else if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
+      if (this._tool === "ruler") {
+        const point = this.snap(world, undefined, e.altKey, true);
+        this._rulerCursor = this._ruler?.end === null ? point : null;
+      } else if (this._tool === "polygon" || this._tool === "measure") this._cursor = this.drawPoint(world, this._tool === "polygon" ? this._draft.at(-1) : undefined, e.altKey, e.shiftKey);
       else if (this._tool !== "select" && this._tool !== "furniture" && this.floor) this._cursor = this.snap(world, undefined, e.altKey);
       return;
     }
@@ -2194,6 +2200,13 @@ export class NfEditor extends LitElement {
         break;
       }
       case "wallmove":
+        // An explicit click keeps the grips reachable, as does a tap or drag on a touchscreen without hover.
+        if (e.pointerType === "touch" || !drag.moved) this._wallGripSelection = drag.id;
+        if (e.pointerType !== "touch") {
+          // Pointer capture sends the release to the canvas. Recover hover from the wall under the pointer.
+          const underPointer = this.shadowRoot?.elementFromPoint(e.clientX, e.clientY);
+          this._hoverWall = underPointer?.closest(".nf-free-wall.nf-wall-grab")?.getAttribute("data-free-wall") ?? null;
+        }
         // a dragged end that now meets another wall is closed onto it (not with the fine key held: that places it freely)
         if (drag.moved && drag.end && !e.altKey) {
           const joins = wallJoins(this.floor?.walls ?? [], this._doc.settings.wall_interior, drag.id);
@@ -2445,8 +2458,10 @@ export class NfEditor extends LitElement {
       if (this._tool === "roof") this.roof.removeSelected();
       else if (this.sel.device) this.deleteItem("device", this.sel.device);
       else if (this.sel.outdoor) this.deleteOutdoor();
-      else if (this.sel.wall) this.deleteFreeWall();
-      else if (this.sel.opening) this.deleteOpening();
+      else if (this.sel.wall) {
+        // These tools replace the wall form and hide the guide, so the previous wall is not a visible delete target.
+        if (this._tool !== "ruler" && this._tool !== "measure" && this._tool !== "energy") this.deleteFreeWall();
+      } else if (this.sel.opening) this.deleteOpening();
       else if (this.sel.furniture) this.deleteFurniture();
       else if (this.sel.corner !== null) this.deleteVertex(this.sel.corner);
       else this.deleteRoom();
@@ -3677,14 +3692,20 @@ export class NfEditor extends LitElement {
           <div class="nf-canvas-wrap">
             ${this.houseTool ? html`<div class="nf-tool-note">${this.t(this._tool === "energy" ? "energy_only_note" : "roof_only_note")}</div>` : nothing}
             <svg
-              class="nf-plan nf-tool-${this._tool}${this.drag?.kind === "wallmove" ? " nf-wall-dragging" : ""}"
+              class="nf-plan nf-tool-${this._tool}${this.drag?.kind === "wallmove" ? " nf-wall-dragging" : ""}${this._wallGripSelection !== null && this._wallGripSelection === this.sel.wall ? " nf-wall-grips-selected" : ""}"
               @pointerdown=${this.onPointerDown}
               @pointermove=${this.onPointerMove}
               @pointerup=${this.onPointerUp}
               @pointercancel=${this.onPointerUp}
               @pointerleave=${() => {
                 this._hoverWall = null;
-                if (!this.drag) this._cursor = null;
+                if (!this.drag) {
+                  this._cursor = null;
+                  if (this._tool === "ruler") {
+                    this._rulerCursor = null;
+                    this._guides = {};
+                  }
+                }
               }}
               @wheel=${this.onWheel}
               @contextmenu=${this.onContextMenu}

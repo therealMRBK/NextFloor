@@ -1597,14 +1597,21 @@ export const editorStyles = css`
     stroke: transparent;
     stroke-width: 1;
   }
-  .nf-free-wall-sel .nf-free-wall-line,
+  .nf-tool-wall .nf-free-wall-sel .nf-free-wall-line,
+  .nf-wall-dragging .nf-free-wall-sel .nf-free-wall-line,
+  .nf-wall-grips-selected .nf-free-wall-sel.nf-wall-grab .nf-free-wall-line,
+  :is(.nf-tool-select, .nf-tool-furniture) .nf-free-wall-sel:not(.nf-wall-grab) .nf-free-wall-line,
   .nf-free-wall-hover .nf-free-wall-line {
     stroke: var(--nf-accent);
     stroke-width: 2;
     stroke-dasharray: 6 4;
   }
-  .nf-free-wall:not(.nf-free-wall-sel):not(.nf-free-wall-hover) .nf-wall-ends {
+  .nf-wall-ends {
     visibility: hidden;
+  }
+  :is(.nf-wall-dragging, .nf-wall-grips-selected) .nf-free-wall-sel .nf-wall-ends,
+  .nf-free-wall-hover .nf-wall-ends {
+    visibility: visible;
   }
   svg.nf-plan.nf-wall-dragging,
   svg.nf-plan.nf-wall-dragging * {
