@@ -51,6 +51,7 @@ import { multiroom, soundClip, type MediaNow } from "../live/media.ts";
 import { screenDeviceOn } from "../live/screen-sources.ts";
 import { SHOW_PRESENCE } from "../flags.ts";
 import { searchIndex, searchItems, type SearchItem } from "../search.ts";
+import { swallowPressClick } from "./press-guard.ts";
 import { coverPositionable, lightAbilities } from "./quick-menu.ts";
 import "./quick-menu.ts";
 import { load3d } from "../load3d.ts";
@@ -2127,6 +2128,7 @@ export class NfView3d extends LitElement {
 
   /** Long press: the quick menu at the device, or the details for devices without one. */
   private onDeviceHold(entityId: string, x: number, y: number, keyboard = false): void {
+    if (!keyboard) swallowPressClick(window);
     const own = keyboard ? null : this.gesturesOf(entityId);
     if (own?.hold?.action && !this._travel) {
       this.tapGate.cancel();

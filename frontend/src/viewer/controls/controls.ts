@@ -248,6 +248,11 @@ export class OrbitControls {
     const pointer = this.pointers.get(e.pointerId);
     if (!pointer) return;
     if (this.grabbing) return void this.events.drag?.(...this.local(e));
+    if (this.held) {
+      // a long press has opened a menu: the finger still on the screen neither dims the lamp nor turns the view
+      [pointer.x, pointer.y] = [e.clientX, e.clientY];
+      return;
+    }
     if (this.swiping) return void this.events.swipeMove?.(e.clientY - this.swiping.startY);
 
     const [dx, dy] = [e.clientX - pointer.x, e.clientY - pointer.y];
