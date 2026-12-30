@@ -71,6 +71,10 @@ Die Station ist der Anker: Der Plan weiß, wo sie steht, die Kamera weiß, wo si
 - Die Attributnamen stammen von der Vacuum-Map-Card, nicht von einer Marke: Die Xiaomi-Kartenextraktoren (Roborock, Viomi, Roidmi, Dreame, Ijai), die Roborock-Integration und NarwalIntegration liefern sie alle. Ein Gerät, das in Millimetern statt in Kartenzellen meldet, funktioniert genauso, den Maßstab geben die zwei Orte.
 - Die Integration muss sie als Attribute bereitstellen. Manche tun das nur auf Ansage: Die Kartenextraktoren wollen `vacuum_position` und `path` in ihrer `attributes:`-Liste.
 
+## Lichter im Raum
+
+Im Raumpanel klappt der Pfeil neben einem Licht dessen Regler und Farben weg. Am Griff davor lässt sich die Reihenfolge durch Ziehen ändern, mit der Tastatur mit ↑ und ↓. Das Einklappen merkt sich dieser Browser, die Reihenfolge gehört zu deinem Home-Assistant-Benutzer.
+
 ## Alles aus
 
 *⏻ Alles aus* im Raum-Panel, oder *⏻* in der Leiste oben für die offene Etage, schaltet Lichter, Schalter, Ventilatoren und Medien aus. *↶ Rückgängig* holt zehn Sekunden lang alles zurück.

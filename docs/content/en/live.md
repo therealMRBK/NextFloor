@@ -71,6 +71,10 @@ The dock is the anchor: the plan knows where it stands, and the camera knows whe
 - The attribute names are the vacuum map card's, not one brand's: the Xiaomi map extractors (Roborock, Viomi, Roidmi, Dreame, Ijai), the Roborock integration and NarwalIntegration all publish them. A unit that reports in millimetres rather than map cells works just as well, because the two places set the scale.
 - The integration has to expose them as attributes. Some do so only when asked: the map extractors want `vacuum_position` and `path` in their `attributes:` list.
 
+## Lights in a room
+
+In the room panel the arrow beside a light folds its sliders and colours away. Drag the grip in front of a light to change the order, or focus it and press ↑ or ↓. The folding stays in this browser, the order belongs to your Home Assistant user.
+
 ## Everything off
 
 *⏻ Everything off* in the room panel, or *⏻* in the bar on top for the open floor, switches off lights, switches, fans and media. *↶ Undo* brings it all back for ten seconds.
