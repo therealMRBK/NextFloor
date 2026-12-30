@@ -91,9 +91,9 @@ function sensorText(hass: Hass, st: HassEntity, defaultDigits = 1): string {
   const value = Number(st.state);
   if (!Number.isFinite(value)) return st.state;
   // the decimals chosen in Home Assistant win (a gas meter reads 1234.567 m³)
-  const digits = hass?.entities?.[st.entity_id]?.display_precision ?? defaultDigits;
+  const precision = hass?.entities?.[st.entity_id]?.display_precision;
   const unit = st.attributes.unit_of_measurement;
-  return `${formatNumber(hass, value, digits)}${typeof unit === "string" && unit ? ` ${unit}` : ""}`;
+  return `${formatNumber(hass, value, precision ?? defaultDigits, precision ?? 0)}${typeof unit === "string" && unit ? ` ${unit}` : ""}`;
 }
 
 /** Optional furniture reading. Keep up to six decimal places unless Home Assistant specifies its own precision. */
