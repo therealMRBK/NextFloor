@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newFloor, type Floor, type Opening, type Room } from "../../model.ts";
 import { buildFloorGeometry } from "../build.ts";
+import { LOWER_OFFSET } from "../geo.ts";
 import { lightColors, roomIndexAt, zoneOf, type LightSource } from "./light.ts";
 import { buildLightSurface, type LightSurface } from "./surface.ts";
 
@@ -46,6 +47,38 @@ test("a floor opening leaves no light under it", () => {
   const whole = floorQuads(surfaceOf(floor));
   const holed = floorQuads(surfaceOf(floor, 0.5, [[[1, 1], [2, 1], [2, 2], [1, 2]]]));
   assert.equal(whole - holed, 4);
+});
+
+test("the lit wall starts at each room's floor level", () => {
+  const floor = {
+    ...newFloor("f", "F", 0),
+    rooms: [
+      { ...room("raised", 0, 0, 4, 3), floor_offset: 0.17 },
+      { ...room("lowered", 4, 0, 8, 3), floor_offset: -0.3 },
+      room("level", 8, 0, 12, 3),
+    ],
+  };
+  const surface = surfaceOf(floor);
+  const lowest = (ri: number): number => {
+    let min = Infinity;
+    for (let v = 0; v < surface.room.length; v++) {
+      if (surface.room[v] === ri && surface.normal[v * 3 + 1] === 0) min = Math.min(min, surface.pos[v * 3 + 1]);
+    }
+    return min;
+  };
+  for (const [ri, level] of [0.17, -0.3, 0, 0].entries()) {
+    assert.ok(Math.abs(lowest(ri) - level - 0.02) < 1e-6);
+  }
+});
+
+test("light above a cut just over the raised floor follows the upper wall", () => {
+  const floor = { ...newFloor("f", "F", 0), cut_height: 0.203, rooms: [{ ...room("raised", 0, 0, 4, 3), floor_offset: 0.18 }] };
+  const surface = surfaceOf(floor);
+  const upperRoomWall = Array.from(surface.room.keys()).filter((v) =>
+    surface.room[v] === 0 && surface.normal[v * 3 + 1] === 0 && surface.pos[v * 3 + 1] > floor.cut_height + 0.01,
+  );
+  assert.ok(upperRoomWall.length);
+  assert.ok(upperRoomWall.every((v) => surface.fold[v] < LOWER_OFFSET));
 });
 
 /** The total area of the wall quads (those not facing up). */

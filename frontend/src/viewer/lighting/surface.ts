@@ -3,7 +3,7 @@
 // changes (see light.ts).
 
 import type { Wall } from "../../geometry/walls.ts";
-import { outdoorStanding, pointInPolygon, type Floor, type Vec2 } from "../../model.ts";
+import { outdoorStanding, pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
 import type { OpeningInfo } from "../build.ts";
 import { LOWER_OFFSET } from "../geo.ts";
 import { outdoorHoles, outdoorSurface } from "../outdoor.ts";
@@ -141,7 +141,7 @@ export function buildLightSurface(
     const spans = openingSpans(wall, along, length, openings);
     // cells break at the cut and at every sill, top and side of an opening, so the hole a window leaves in the lit face
     // matches the window (a cell is lit or dark as a whole)
-    const heights = breaks([cutAt, (cutAt + top) / 2, ...spans.flatMap((g) => [g.y0 + 0.01, g.y1 - 0.01])], 0.02, top - 0.02);
+    const heightBreaks = [cutAt, (cutAt + top) / 2, ...spans.flatMap((g) => [g.y0 + 0.01, g.y1 - 0.01])];
     const stations = breaks(spans.flatMap((g) => [g.s0, g.s1]), 0, length);
 
     for (const side of [1, -1] as const) {
@@ -149,6 +149,12 @@ export function buildLightSurface(
       // the outer face of an exterior wall belongs to the outside zone (facade lighting)
       const ri = roomId ? floor.rooms.findIndex((r) => r.id === roomId) : wall.exterior ? outside : -1;
       if (ri < 0) continue;
+      // Each side begins at its own room level, so a lamp does not light the wall below a raised floor.
+      let bottom = roomOffset(floor.rooms[ri]) + 0.02;
+      // When the cut is almost at the room floor, skip the sliver below it rather than merging it into the upper quads.
+      if (bottom < cutAt && cutAt <= bottom + 0.005) bottom = cutAt;
+      if (bottom >= top - 0.02) continue;
+      const heights = breaks(heightBreaks, bottom, top - 0.02);
       const faceDistance = (side > 0 ? wall.left : wall.right) + FACE_GAP;
       const normal: Vec2 = [leftNormal[0] * side, leftNormal[1] * side];
       const point = (s: number, y: number) => [wall.a[0] + along[0] * s + normal[0] * faceDistance, y, wall.a[1] + along[1] * s + normal[1] * faceDistance];
