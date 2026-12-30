@@ -71,6 +71,43 @@ test("the lit wall starts at each room's floor level", () => {
   }
 });
 
+test("wall light follows both faces of a hanging free wall with a sloping bottom", () => {
+  const floor = {
+    ...newFloor("f", "F", 0),
+    cut_height: 1.1,
+    rooms: [room("a", 0, 0, 6, 4)],
+    walls: [{ id: "hanging", a: [1, 2] as [number, number], b: [5, 2] as [number, number], bottom: 0.4, bottom_end: 1.55, height: 2.5 }],
+  };
+  const surface = surfaceOf(floor);
+  const lowestGaps = new Map<number, number>();
+  for (let v = 0; v < surface.room.length; v++) {
+    const [x, y, z] = surface.pos.subarray(v * 3, v * 3 + 3);
+    const [, ny, nz] = surface.normal.subarray(v * 3, v * 3 + 3);
+    if (ny !== 0 || Math.abs(z - 2) > 0.2 || !nz) continue;
+    const bottom = 0.4 + (1.55 - 0.4) * (x - 1) / 4;
+    assert.ok(y >= bottom - 1e-6, `vertex at ${x},${y} falls below wall bottom ${bottom}`);
+    if (surface.fold[v] >= LOWER_OFFSET) assert.ok(y <= floor.cut_height + 1e-6);
+    lowestGaps.set(nz, Math.min(lowestGaps.get(nz) ?? Infinity, y - bottom));
+  }
+  assert.equal(lowestGaps.size, 2);
+  assert.ok([...lowestGaps.values()].every((gap) => gap <= 0.021));
+});
+
+test("a steep hanging edge crosses the cut even very close to the wall end", () => {
+  const floor: Floor = {
+    ...newFloor("f", "F", 0),
+    cut_height: 2.35,
+    rooms: [room("a", 0, 0, 6, 4)],
+    walls: [{ id: "hanging", a: [1, 2], b: [1.1, 2], bottom: 0.4, bottom_end: 2.4, height: 2.5 }],
+  };
+  const surface = surfaceOf(floor);
+  const lower = Array.from(surface.room.keys()).filter((v) =>
+    surface.fold[v] >= LOWER_OFFSET && Math.abs(surface.pos[v * 3 + 2] - 2) < 0.2,
+  );
+  assert.ok(lower.length);
+  assert.ok(lower.every((v) => surface.pos[v * 3 + 1] <= floor.cut_height + 1e-6));
+});
+
 test("light above a cut just over the raised floor follows the upper wall", () => {
   const floor = { ...newFloor("f", "F", 0), cut_height: 0.203, rooms: [{ ...room("raised", 0, 0, 4, 3), floor_offset: 0.18 }] };
   const surface = surfaceOf(floor);
