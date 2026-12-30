@@ -1599,6 +1599,7 @@ export const editorStyles = css`
   }
   .nf-tool-wall .nf-free-wall-sel .nf-free-wall-line,
   .nf-wall-dragging .nf-free-wall-sel .nf-free-wall-line,
+  .nf-wall-grips-selected .nf-free-wall-sel.nf-wall-grab .nf-free-wall-line,
   :is(.nf-tool-select, .nf-tool-furniture) .nf-free-wall-sel:not(.nf-wall-grab) .nf-free-wall-line,
   .nf-free-wall-hover .nf-free-wall-line {
     stroke: var(--nf-accent);

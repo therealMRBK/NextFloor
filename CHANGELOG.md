@@ -7,7 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
-- **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its grips accessible. Newly drawn walls can still be edited from the Wall tool.
+- **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its guide and grips visible while editing its properties. Newly drawn walls can still be edited from the Wall tool.
 - **Room lighting** (#392): wall lighting begins at the room's floor level, clearing the lit strip below the wall of a raised room.
 
 ## [0.39.11] - 2026-12-29
