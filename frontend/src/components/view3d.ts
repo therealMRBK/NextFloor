@@ -71,6 +71,7 @@ import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
 import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
+import type { RoomClimate } from "../viewer/live-climate.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
 /** Which HTML markers are shown: none, only what has no 3D object or shows a value, or all. */
@@ -1071,7 +1072,7 @@ export class NfView3d extends LitElement {
         building: b,
         openingLinks: this.openingLinks,
         furnitureLinks: this.furnitureLinks,
-        needsRoomSensors: this.heatMode !== "none" || this.roomLabels,
+        needsRoomSensors: this.heatMode !== "none" || this.roomLabels || !!b.settings.wall_climate,
         alertSources: this.alertSrc,
         weatherEntityId: this.weatherEntityId,
       });
@@ -1390,6 +1391,21 @@ export class NfView3d extends LitElement {
     setTimeout(() => (this._sceneFired = null), 600);
   }
 
+  /** What the cards on the walls show: every room with a sensor, unless the setting is off or the room leaves its card out. */
+  private wallClimate(hass: HomeAssistant, b: Building): Map<string, RoomClimate> {
+    const cards = new Map<string, RoomClimate>();
+    if (!b.settings.wall_climate) return cards;
+    for (const floor of b.floors)
+      for (const room of floor.rooms) {
+        if (room.climate_card === false) continue;
+        const t = roomClimateValue(hass, floor, room, "temperature");
+        const h = roomClimateValue(hass, floor, room, "humidity");
+        if (t === null && h === null) continue;
+        cards.set(room.id, { temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
+      }
+    return cards;
+  }
+
   /**
    * Floor colours of the rooms: the heatmap, the pulsing rooms of warnings and the flash of a double
    * tap; sent to the viewer only when they changed.
@@ -1428,6 +1444,7 @@ export class NfView3d extends LitElement {
         }
     }
     v.setRoomInfo(info);
+    v.setRoomClimate(this.dimmed ? new Map() : this.wallClimate(hass, b));
     // underfloor heating: the floor of a room glows warm while any of its heating circuits runs (under the heat map, which shows values)
     if (!tint) {
       for (const floor of b.floors) for (const room of floor.rooms) if (floorHeats(hass.states, room)) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);

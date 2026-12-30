@@ -86,6 +86,7 @@
     }
    ],
    "door_color": "#ffffff",
+   "wall_climate": true,
    "roof_color": "#8a3b2a",
    "own_look": {
     "dark": "#3b2a1e",
@@ -135,7 +136,8 @@
       ],
       "floor_color": "#3b2a1e",
       "floor_gloss": "matte",
-      "floor_direction": 45
+      "floor_direction": 45,
+      "climate_card": false
      },
      {
       "id": "kueche",

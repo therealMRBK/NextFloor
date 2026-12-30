@@ -102,6 +102,8 @@ import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
+import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
+import { obstaclesOf, wallSpots } from "./wall-spots.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -460,6 +462,10 @@ export class NextFloorViewer {
   private readonly screenLayer: ScreenLayer;
   /** Own photos in picture frames (live-pictures.ts). */
   private readonly pictureLayer: PictureLayer;
+  /** Temperature and humidity on the walls of the rooms (live-climate.ts), and the free places for them. */
+  private readonly climateLayer: ClimateLayer;
+  private climateOn = false;
+  private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -501,6 +507,7 @@ export class NextFloorViewer {
     this.screenLayer.onChange = () => this.invalidate();
     this.pictureLayer = new PictureLayer(this.scene, this.liftOf);
     this.pictureLayer.onChange = () => this.invalidate();
+    this.climateLayer = new ClimateLayer(this.scene, this.liftOf);
     this.weatherLayer.onFlash = (on) => this.host.classList.toggle("live-flash", on);
     this.controls = this.makeControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1335,6 +1342,36 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
+  /** Temperature and humidity of the rooms, shown on their walls (none: no cards). */
+  setRoomClimate(values: ReadonlyMap<string, RoomClimate>): void {
+    this.climateLayer.set(values);
+    if (this.climateOn !== values.size > 0) {
+      this.climateOn = values.size > 0;
+      this.findClimateSpots();
+    }
+    this.invalidate();
+  }
+
+  private findClimateSpots(): void {
+    this.climateSpots = new Map(
+      this.climateOn
+        ? this.floors.map((fv) => {
+            const { walls2d, wallBuckets, openings } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD), things: obstaclesOf(fv.floor, walls2d, wallBuckets) }];
+          })
+        : [],
+    );
+  }
+
+  private stepClimate(now: number): boolean {
+    if (!this.climateOn) return false;
+    const floors = this.floors.flatMap((fv) => {
+      const found = this.climateSpots.get(fv.floor.id);
+      return found && !this.houseView && floorShowsMarkers(fv, this.otherFloor(fv)) ? [{ ...found, id: fv.floor.id, standing: this.wallMode === "auto" ? fv.mask.standing.value : 0, glass: fv.mask.glass.value }] : [];
+    });
+    return this.climateLayer.step(now, this.camera.position, floors, this.controls.walk ? null : this.roomId);
+  }
+
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
   setPictures(list: LivePictureInput[]): void {
     const out: LivePicture[] = [];
@@ -1608,6 +1645,7 @@ export class NextFloorViewer {
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
+    this.climateLayer.dispose();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -2148,6 +2186,7 @@ export class NextFloorViewer {
       this.buildLightSurface(fv);
       this.buildSun(fv);
     }
+    this.findClimateSpots();
     this.applyTargets(previous.size === 0);
     this.applyHighlight();
     this.applyTierFlags();
@@ -3601,8 +3640,9 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
+    const cardsMoving = this.stepClimate(now);
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
-    const weatherMoving = liveMoving.some(Boolean);
+    const weatherMoving = liveMoving.some(Boolean) || cardsMoving;
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
     const busy: string[] = [];
     if (cameraMoving) busy.push("camera");

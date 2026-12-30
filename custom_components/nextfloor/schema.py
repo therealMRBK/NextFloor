@@ -81,6 +81,8 @@ ROOM_SCHEMA = vol.Schema(
         vol.Required("floor_material"): vol.All(str, vol.Length(max=32)),
         # tone of the floor material in the realistic look (None = the material's own, #263)
         vol.Optional("floor_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
+        # false: no card with temperature and humidity on this room's walls
+        vol.Optional("climate_card"): bool,
         # gloss of the floor in the realistic look (None = the material's own, #298)
         vol.Optional("floor_gloss"): vol.Any(None, "matte", "glossy"),
         vol.Optional("floor_direction"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=360))),
@@ -1188,6 +1190,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("announce_volume"): vol.Any(None, vol.All(int, vol.Range(min=0, max=100))),
         # sunlight through the windows as patches on the floor
         vol.Optional("sun_patches", default=True): bool,
+        # temperature and humidity on a card at a wall of every room; no default, so plans stay as stored
+        vol.Optional("wall_climate"): bool,
         # the sun's arc and a compass ring around the plot
         vol.Optional("sun_arc", default=False): bool,
         # dashboard card options set up once, by name (a card says `template: name`)
