@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
+
 ## [0.39.12] - 2026-12-30
 
 ### Fixed
