@@ -1605,8 +1605,12 @@ export const editorStyles = css`
     stroke-width: 2;
     stroke-dasharray: 6 4;
   }
-  .nf-free-wall:not(.nf-free-wall-sel):not(.nf-free-wall-hover) .nf-wall-ends {
+  .nf-wall-ends {
     visibility: hidden;
+  }
+  :is(.nf-wall-dragging, .nf-wall-grips-selected) .nf-free-wall-sel .nf-wall-ends,
+  .nf-free-wall-hover .nf-wall-ends {
+    visibility: visible;
   }
   svg.nf-plan.nf-wall-dragging,
   svg.nf-plan.nf-wall-dragging * {

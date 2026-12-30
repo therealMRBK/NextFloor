@@ -241,6 +241,7 @@ export class NfEditor extends LitElement {
     _draft: { state: true },
     _cursor: { state: true },
     _hoverWall: { state: true },
+    _wallGripSelection: { state: true },
     _guides: { state: true },
     _view: { state: true },
     _size: { state: true },
@@ -323,6 +324,7 @@ export class NfEditor extends LitElement {
   private declare _draft: Vec2[];
   private declare _cursor: Vec2 | null;
   private declare _hoverWall: string | null;
+  private declare _wallGripSelection: string | null;
   private declare _guides: Guides;
   private declare _view: { scale: number; ox: number; oy: number };
   private declare _size: { w: number; h: number };
@@ -415,6 +417,7 @@ export class NfEditor extends LitElement {
     this._draft = [];
     this._cursor = null;
     this._hoverWall = null;
+    this._wallGripSelection = null;
     this._guides = {};
     this._view = { scale: 50, ox: 40, oy: 40 };
     this._size = { w: 800, h: 600 };
@@ -1387,6 +1390,7 @@ export class NfEditor extends LitElement {
   private stepPress: { before: string | null; id: string; local: [number, number]; lastStep: Vec2 | null } | null = null;
 
   private onPointerDown(e: PointerEvent): void {
+    this._wallGripSelection = null;
     // a form is waiting for one place on the plan: this tap is it
     if (this._pick) {
       const [sx, sy] = this.localPoint(e);
@@ -2196,6 +2200,8 @@ export class NfEditor extends LitElement {
         break;
       }
       case "wallmove":
+        // An explicit click keeps the grips reachable, as does a tap or drag on a touchscreen without hover.
+        if (e.pointerType === "touch" || !drag.moved) this._wallGripSelection = drag.id;
         if (e.pointerType !== "touch") {
           // Pointer capture sends the release to the canvas. Recover hover from the wall under the pointer.
           const underPointer = this.shadowRoot?.elementFromPoint(e.clientX, e.clientY);
@@ -3686,7 +3692,7 @@ export class NfEditor extends LitElement {
           <div class="nf-canvas-wrap">
             ${this.houseTool ? html`<div class="nf-tool-note">${this.t(this._tool === "energy" ? "energy_only_note" : "roof_only_note")}</div>` : nothing}
             <svg
-              class="nf-plan nf-tool-${this._tool}${this.drag?.kind === "wallmove" ? " nf-wall-dragging" : ""}"
+              class="nf-plan nf-tool-${this._tool}${this.drag?.kind === "wallmove" ? " nf-wall-dragging" : ""}${this._wallGripSelection !== null && this._wallGripSelection === this.sel.wall ? " nf-wall-grips-selected" : ""}"
               @pointerdown=${this.onPointerDown}
               @pointermove=${this.onPointerMove}
               @pointerup=${this.onPointerUp}
