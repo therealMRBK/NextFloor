@@ -3780,6 +3780,19 @@ export class NfView3d extends LitElement {
           0 0 18px #ff5fd2;
         pointer-events: auto;
       }
+      /* a marker drawn small in its room keeps a place to tap as large as a finger */
+      .nf-in-room {
+        overflow: visible;
+      }
+      .nf-in-room::after {
+        content: "";
+        position: absolute;
+        inset: var(--nf-tap, 0);
+        border-radius: 50%;
+      }
+      .nf-in-room img {
+        border-radius: 50%;
+      }
       .nf-person img {
         width: 100%;
         height: 100%;

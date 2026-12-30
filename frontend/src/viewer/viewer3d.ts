@@ -66,6 +66,7 @@ import { stripRiseLift } from "./scene/strip.ts";
 import { HouseShadow } from "./scene/house-shadow.ts";
 import { mergeHoles } from "../geometry/holes.ts";
 import type { Vec2 } from "../model.ts";
+import { roomOffset } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
 import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
@@ -103,7 +104,8 @@ import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
-import { obstaclesOf, wallSpots } from "./wall-spots.ts";
+import { obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
+import { CAMERA_SIZE, FINGER, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -465,6 +467,9 @@ export class NextFloorViewer {
   /** Temperature and humidity on the walls of the rooms (live-climate.ts), and the free places for them. */
   private readonly climateLayer: ClimateLayer;
   private climateOn = false;
+  /** What hides things on a floor, found once per plan (wall-spots.ts), and where each person's marker stands now. */
+  private obstacles = new Map<string, Obstacles>();
+  private personAt = new Map<string, { key: string; at: [number, number, number] }>();
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
@@ -1357,10 +1362,18 @@ export class NextFloorViewer {
       this.climateOn
         ? this.floors.map((fv) => {
             const { walls2d, wallBuckets, openings } = fv.geo;
-            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD), things: obstaclesOf(fv.floor, walls2d, wallBuckets) }];
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD), things: this.obstaclesIn(fv) }];
           })
         : [],
     );
+  }
+
+  private obstaclesIn(fv: FloorView): Obstacles {
+    const known = this.obstacles.get(fv.floor.id);
+    if (known) return known;
+    const things = obstaclesOf(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets);
+    this.obstacles.set(fv.floor.id, things);
+    return things;
   }
 
   private stepClimate(now: number): boolean {
@@ -2186,6 +2199,8 @@ export class NextFloorViewer {
       this.buildLightSurface(fv);
       this.buildSun(fv);
     }
+    this.obstacles.clear();
+    this.personAt.clear();
     this.findClimateSpots();
     this.applyTargets(previous.size === 0);
     this.applyHighlight();
@@ -3858,7 +3873,12 @@ export class NextFloorViewer {
       const pin = this.personPins.get(person.id);
       const fv = this.floorMap.get(person.floorId);
       if (!pin) continue;
-      const spot = fv && floorShowsPersons(fv, house, this.otherFloor(fv), !!this.building?.settings.presence_overview) ? this.screenPoint([person.x, fv.floor.elevation + fv.y + 0.9, person.z]) : null;
+      const shows = fv && floorShowsPersons(fv, house, this.otherFloor(fv), !!this.building?.settings.presence_overview);
+      if (shows && !house && this.building?.settings.room_markers) {
+        this.placePerson(pin, person, fv);
+        continue;
+      }
+      const spot = shows ? this.screenPoint([person.x, fv.floor.elevation + fv.y + 0.9, person.z]) : null;
       this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) : null);
     }
     for (const marker of this.devices) {
@@ -3883,8 +3903,39 @@ export class NextFloorViewer {
         pin.classList.toggle("nf-dev-full", mode === "full");
         pin.classList.toggle("nf-dev-dim", mode === "dim");
       }
-      this.labelPlacer.place(pin, centredAt(spot));
+      const camera = this.building?.settings.room_markers && (alert || marker.id.startsWith("camera."));
+      this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : ""));
     }
+  }
+
+  /** The scale of a marker that is as wide as `metres` in the room, as a transform; a small one keeps a finger-sized place to tap. */
+  private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number]): string {
+    const native = pin.offsetHeight || 34;
+    const k = markerScale(metres, Math.hypot(this.camera.position.x - at[0], this.camera.position.y - at[1], this.camera.position.z - at[2]), this.camera.projectionMatrix.elements[5], this.size.h, native);
+    const pad = `${-Math.max(0, (FINGER / k - native) / 2).toFixed(1)}px`;
+    if (pin.style.getPropertyValue("--nf-tap") !== pad) pin.style.setProperty("--nf-tap", pad);
+    pin.classList.add("nf-in-room");
+    return ` scale(${k.toFixed(3)})`;
+  }
+
+  /** A person as part of the room (setting `room_markers`): where the marker is free, and hidden behind walls. */
+  private placePerson(pin: HTMLElement, person: PersonPin, fv: FloorView): void {
+    const room = fv.floor.rooms.find((r) => r.id === person.roomId);
+    const base = fv.floor.elevation + fv.y;
+    const cam = this.camera.position;
+    const m = this.camera.matrixWorld.elements;
+    const { standing, glass } = fv.mask;
+    const open = glass.value | (0xffff & ~standing.value);
+    const key = `${person.roomId},${person.x},${person.z}`;
+    const last = this.personAt.get(person.id);
+    const top = room && standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
+    const found = room
+      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size: PERSON_SIZE }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
+      : { at: [person.x, 0.9, person.z] as [number, number, number], free: 1 };
+    this.personAt.set(person.id, { key, at: found.at });
+    const at: [number, number, number] = [found.at[0], base + found.at[1], found.at[2]];
+    const spot = this.screenPoint(at);
+    this.labelPlacer.place(pin, spot.off || found.free < 0.5 ? null : centredAt(spot) + this.shrunk(pin, PERSON_SIZE, at));
   }
 
   private reportStats(now: number, busy: string[]): void {

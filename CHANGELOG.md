@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. A room can leave its card out.
+- **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it, and walls hide what is behind them. A small marker keeps a finger-sized place to tap.
 
 ### Fixed
 

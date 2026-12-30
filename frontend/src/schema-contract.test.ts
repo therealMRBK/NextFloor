@@ -63,6 +63,7 @@ function plans() {
   if (glassDoor) Object.assign(glassDoor, { leaves: 2, style: "glass", rows: 3, split: 0.6 });
   base.settings.door_color = "#ffffff";
   base.settings.wall_climate = true;
+  base.settings.room_markers = true;
   ground.rooms[0].climate_card = false;
   base.settings.roof_color = "#8a3b2a";
   const door = ground.openings.find((o) => o.type === "door");

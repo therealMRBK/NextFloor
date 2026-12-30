@@ -891,6 +891,8 @@ export interface BuildingSettings {
   rain_warning?: boolean;
   /** Sunlight falls through the windows as patches on the floor (default on, #266). */
   sun_patches?: boolean;
+  /** The markers of people and cameras belong to their room: they shrink with it, keep clear of furniture and hide behind walls (default off). */
+  room_markers?: boolean;
   /** Every room shows its temperature and humidity on a card at one of its walls (default off). */
   wall_climate?: boolean;
   /** The sun's path of today as an arc over the plot, with a compass ring (default off). */

@@ -39,7 +39,7 @@ Pets (the pets pack: cat, dog, rabbit) walk around their room, round the furnitu
 
 ## People
 
-People are shown in their rooms through [Presence](devices.md#presence-people-in-their-rooms).
+People are shown in their rooms through [Presence](devices.md#presence-people-in-their-rooms). With *People and cameras as part of the room* in the [settings](outside.md), their markers shrink with the room, keep clear of the furniture and hide behind walls.
 
 ## Next
 

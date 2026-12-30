@@ -1,0 +1,92 @@
+// Markers of people and cameras as things of their room: they shrink with it when the view moves away, and a person stands where the
+// marker is free, beside or above the furniture and seen against no other room. Pure geometry; viewer3d.ts places the pins.
+
+import type { Vec2 } from "../../model.ts";
+import { pointInPolygon } from "../../model.ts";
+import { covered, type Obstacles } from "../wall-spots.ts";
+
+type Point = [number, number, number];
+
+/** How wide a marker is at most in the room (m), and the smallest place to tap (CSS px). */
+export const PERSON_SIZE = 0.7;
+export const CAMERA_SIZE = 0.35;
+export const FINGER = 26;
+
+/** The scale that keeps a marker of `native` px no wider than `metres` at this distance; never above 1. */
+export function markerScale(metres: number, distance: number, focal: number, viewHeight: number, native: number): number {
+  return Math.min(1, (metres * viewHeight * focal) / 2 / Math.max(distance, 0.01) / native);
+}
+
+/** Whether what lies behind p, seen from the camera, is another room: the line of sight leaves the room over its walls. */
+export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: number): boolean {
+  const [dx, dy, dz] = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
+  let exit = Infinity;
+  room.forEach((a, i) => {
+    const b = room[(i + 1) % room.length];
+    const [ex, ez] = [b[0] - a[0], b[1] - a[1]];
+    const det = dx * ez - dz * ex;
+    if (Math.abs(det) < 1e-9) return;
+    const t = ((a[0] - eye[0]) * ez - (a[1] - eye[2]) * ex) / det;
+    const u = ((a[0] - eye[0]) * dz - (a[1] - eye[2]) * dx) / det;
+    if (t > 1 && u >= 0 && u <= 1) exit = Math.min(exit, t);
+  });
+  return eye[1] + dy * exit > top;
+}
+
+/** Heights and steps (away from the viewer, sideways) that are tried when the person's own place is covered. */
+const HEIGHTS = [0.9, 1.15, 1.5];
+const STEPS = [[0, 0], [0.5, 0], [1, 0], [0, 0.7], [0, -0.7], [1.5, 0], [-0.5, 0], [0, 1.2], [0, -1.2], [-1, 0]];
+const RING = [[0, 0], ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [0.42 * Math.cos((i * Math.PI) / 4), 0.42 * Math.sin((i * Math.PI) / 4)])];
+const FROM_WALL = 0.35;
+
+export interface Spot {
+  at: Point;
+  /** The share of the marker that is free (0 to 1). */
+  free: number;
+}
+
+/** Where a person's marker goes; `last` is kept as long as it is free, so the marker does not jump about. */
+export function personSpot(
+  person: { x: number; z: number },
+  eye: Point,
+  axes: { right: Point; up: Point; size: number },
+  room: { points: readonly Vec2[]; ground: number; top: number },
+  things: Obstacles,
+  open: number,
+  last: Point | null,
+): Spot {
+  const { right, up, size } = axes;
+  const test = (at: Point): Spot => {
+    let free = 0;
+    for (const [u, v] of RING) {
+      const p: Point = [0, 1, 2].map((i) => at[i] + (u * right[i] + v * up[i]) * size) as Point;
+      if (!covered(eye, p, things, open) && !overOtherRoom(eye, p, room.points, room.top)) free++;
+    }
+    return { at, free: free / RING.length };
+  };
+  let best: Spot = last ? test(last) : { at: [person.x, room.ground + HEIGHTS[0], person.z], free: -1 };
+  if (best.free === 1) return best;
+  const [vx, vz] = [person.x - eye[0], person.z - eye[2]];
+  const l = Math.hypot(vx, vz) || 1;
+  for (const y of HEIGHTS)
+    for (const [push, side] of STEPS) {
+      const [x, z] = [person.x + (vx * push - vz * side) / l, person.z + (vz * push + vx * side) / l];
+      if ((push || side) && !roomyAt(room.points, x, z)) continue;
+      const spot = test([x, room.ground + y, z]);
+      // a clearly better place, or the first one
+      if (spot.free > best.free + (best.free < 0 ? 0 : 0.15)) best = spot;
+      if (spot.free === 1) return spot;
+    }
+  return best;
+}
+
+/** Inside the room and not against one of its walls. */
+function roomyAt(points: readonly Vec2[], x: number, z: number): boolean {
+  if (!pointInPolygon([x, z], points as Vec2[])) return false;
+  return points.every((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const [ex, ez] = [b[0] - a[0], b[1] - a[1]];
+    const k = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)));
+    return Math.hypot(x - a[0] - k * ex, z - a[1] - k * ez) >= FROM_WALL;
+  });
+}

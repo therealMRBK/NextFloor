@@ -87,6 +87,7 @@
    ],
    "door_color": "#ffffff",
    "wall_climate": true,
+   "room_markers": true,
    "roof_color": "#8a3b2a",
    "own_look": {
     "dark": "#3b2a1e",
