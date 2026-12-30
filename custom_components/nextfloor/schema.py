@@ -1188,6 +1188,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("announce_volume"): vol.Any(None, vol.All(int, vol.Range(min=0, max=100))),
         # sunlight through the windows as patches on the floor
         vol.Optional("sun_patches", default=True): bool,
+        # readings on the display of a wall thermostat; no default, so plans stay as stored
+        vol.Optional("thermostat_display"): bool,
         # the sun's arc and a compass ring around the plot
         vol.Optional("sun_arc", default=False): bool,
         # dashboard card options set up once, by name (a card says `template: name`)

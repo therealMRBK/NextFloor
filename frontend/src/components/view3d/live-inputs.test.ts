@@ -22,6 +22,7 @@ test("a player placed beside the screen counts, a far one does not, and idle pla
   assert.deepEqual(liveScreens(hass, near, null).map((s) => [s.title, s.playing]), [["x", false]]);
   assert.deepEqual(liveScreens(hass, house([tv()], [{ entity_id: "media_player.off", x: 2, z: 2, y: null }]), null), []);
   assert.deepEqual(liveScreens(hass, house([{ ...tv(), type: "sofa" }]), null), [], "only furniture with a screen");
+  assert.deepEqual(liveScreens(hass, near, new Map([["tv", { entity: "climate.hall", power: null }]]) as never), [], "a thermostat beside a player");
 });
 
 test("a TV that only reports 'on' shows its channel or input, a bare 'on' shows nothing", () => {

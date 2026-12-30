@@ -22,6 +22,10 @@ Die Temperatur-Skala ist von Mai bis September eine Sommer-Skala, sonst eine Win
 > [!NOTE]
 > Die **Sonnenstunden** werden aus dem Plan selbst berechnet: seinen Fenstern, dem Kompass und dem Weg der Sonne. Stelle den [Kompass](outside.md#kompass-und-karte) ein, bevor du ihnen traust.
 
+## Auf dem Display eines Thermostats
+
+Mit *Werte auf dem Display der Thermostate* in den [Einstellungen](outside.md) zeigt ein Wandthermostat, das mit seiner Klima-Entity verknüpft ist, Temperatur, Feuchte, Ziel und was es gerade tut. Der Ring ist beim Heizen orange und beim Kühlen blau. Ein [eigenes 3D-Modell](models.md) kann das auch: Nenne das Teil seines Displays (oder dessen Material) `Screen`. Mach das Stück größer als in Wirklichkeit, um es von weitem zu lesen.
+
 ## Im Raum-Fenster
 
 - Die **Temperatur des Raums der letzten 24 Stunden** und wann gelüftet werden sollte.

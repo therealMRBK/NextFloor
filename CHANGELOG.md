@@ -4,10 +4,15 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
+
 ### Fixed
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
 
 ## [0.39.12] - 2026-12-30
 

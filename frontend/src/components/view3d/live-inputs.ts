@@ -80,6 +80,8 @@ export function liveScreens(hass: HomeAssistant, building: Building, links: Read
         continue;
       }
       const linked = links?.get(furniture.id)?.entity ?? null;
+      // a thermostat has a display too, but never plays what a player beside it does
+      if (linked?.startsWith("climate.")) continue;
       const player = linked?.startsWith("media_player.") ? linked : playerBeside(floor, furniture);
       const state = player ? hass.states[player] : undefined;
       if (!state || !showsSomething(state)) continue;

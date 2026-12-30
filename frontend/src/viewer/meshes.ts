@@ -9,6 +9,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PMREMGenerator,
@@ -142,6 +143,24 @@ export function instantiateMesh(id: string, at: MeshPlacement): Group | null {
   g.rotation.y = (-at.rotation * Math.PI) / 180;
   g.userData.own = own;
   return g;
+}
+
+/** The front of a placed model's display (a part or material whose name starts with "Screen"), in the furniture's frame; null without one. */
+export function modelScreen(g: Object3D): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
+  let screen: Mesh | null = null;
+  g.traverse((o) => {
+    const mesh = o as Mesh;
+    if (mesh.isMesh && (/^screen/i.test(mesh.name) || /^screen/i.test((mesh.material as Material).name))) screen ??= mesh;
+  });
+  if (!screen) return null;
+  // the furniture's frame: its place and turn, but in metres and at the floor
+  g.updateMatrixWorld(true);
+  const frame = new Matrix4().makeRotationY(g.rotation.y).setPosition(g.position.x, 0, g.position.z);
+  if (g.parent) frame.premultiply(g.parent.matrixWorld);
+  const part = screen as Mesh;
+  part.geometry.computeBoundingBox();
+  const box = part.geometry.boundingBox!.clone().applyMatrix4(part.matrixWorld.clone().premultiply(frame.invert()));
+  return { x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z: box.max.z };
 }
 
 /** Free the materials of a copy made by instantiateMesh (geometry and textures belong to the shared model). */

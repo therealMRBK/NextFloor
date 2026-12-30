@@ -102,8 +102,9 @@ import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
+import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
-import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
+import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { TRAIL_HOLD_MS, trailGeometry, trailOpacity } from "./robot-trail.ts";
 import { inReach } from "./tap-reach.ts";
@@ -460,6 +461,8 @@ export class NextFloorViewer {
   private readonly screenLayer: ScreenLayer;
   /** Own photos in picture frames (live-pictures.ts). */
   private readonly pictureLayer: PictureLayer;
+  private readonly thermostatLayer: ThermostatLayer;
+  private thermostats: { furnitureId: string; floorId: string; text: ThermostatText }[] = [];
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -501,6 +504,7 @@ export class NextFloorViewer {
     this.screenLayer.onChange = () => this.invalidate();
     this.pictureLayer = new PictureLayer(this.scene, this.liftOf);
     this.pictureLayer.onChange = () => this.invalidate();
+    this.thermostatLayer = new ThermostatLayer(this.scene, this.liftOf);
     this.weatherLayer.onFlash = (on) => this.host.classList.toggle("live-flash", on);
     this.controls = this.makeControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1335,6 +1339,21 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
+  /** The displays of thermostats: on the screen part of a pack item, or on the part of an own 3D model called "Screen". */
+  setThermostats(list: { furnitureId: string; floorId: string; text: ThermostatText }[]): void {
+    this.thermostats = list;
+    const out: LiveThermostat[] = [];
+    for (const t of list) {
+      const floor = this.building?.floors.find((f) => f.id === t.floorId);
+      const f = floor?.furniture.find((m) => m.id === t.furnitureId);
+      const model = this.meshes?.find((m) => m.furnitureId === t.furnitureId);
+      const rect = f && floor ? (model ? modelScreen(model.group) : f.mesh ? null : screenRect(f, floor)) : null;
+      if (f && rect) out.push({ id: f.id, floorId: t.floorId, x: f.x, z: f.z, rotation: f.rotation, rect, text: t.text });
+    }
+    this.thermostatLayer.set(out);
+    this.invalidate();
+  }
+
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
   setPictures(list: LivePictureInput[]): void {
     const out: LivePicture[] = [];
@@ -1608,6 +1627,7 @@ export class NextFloorViewer {
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
+    this.thermostatLayer.dispose();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -2188,6 +2208,8 @@ export class NextFloorViewer {
       }
     }
     this.tintMeshes();
+    // a thermostat's display sits on its model, which may have loaded only now
+    if (this.thermostats?.length) this.setThermostats(this.thermostats);
     this.invalidate();
   }
 
@@ -3601,6 +3623,7 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
+    this.thermostatLayer.step();
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean);
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
