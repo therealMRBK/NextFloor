@@ -466,6 +466,7 @@ export class NextFloorViewer {
   private readonly climateLayer: ClimateLayer;
   private climateOn = false;
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
+  private readonly climatePoint = new Vector3();
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -1369,7 +1370,11 @@ export class NextFloorViewer {
       const found = this.climateSpots.get(fv.floor.id);
       return found && !this.houseView && floorShowsMarkers(fv, this.otherFloor(fv)) ? [{ ...found, id: fv.floor.id, standing: this.wallMode === "auto" ? fv.mask.standing.value : 0, glass: fv.mask.glass.value }] : [];
     });
-    return this.climateLayer.step(now, this.camera.position, floors, this.controls.walk ? null : this.roomId);
+    const inView = (x: number, y: number, z: number): boolean => {
+      const p = this.climatePoint.set(x, y, z).project(this.camera);
+      return p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
+    };
+    return this.climateLayer.step(now, this.camera.position, inView, floors, this.controls.walk ? null : this.roomId);
   }
 
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
@@ -3839,7 +3844,7 @@ export class NextFloorViewer {
       const hide = fv.to < 0.99 || fv.o < 0.9 || house || this.roomId !== null || this.otherFloor(fv);
       const y = fv.floor.elevation + fv.y + 0.05;
       for (const roomPin of fv.roomPins) {
-        const spot = hide ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
+        const spot = hide || this.climateLayer.shows(roomPin.room.id) ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
         this.labelPlacer.place(roomPin.pin, spot && !spot.off ? centredAt(spot) : null);
       }
       // notes stand on their floor's views (and in a room), not in the house view

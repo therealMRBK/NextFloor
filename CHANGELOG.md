@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
+- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its name and values on a large card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see, first of all one inside the picture. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
 
 ### Fixed
 
