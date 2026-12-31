@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Plain wall colours** (Settings): in the realistic look painted walls show exactly their colour, without the plaster texture. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. Off by default.
+
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).

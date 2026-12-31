@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AdditiveBlending, MeshBasicMaterial, NormalBlending } from "three";
 import { lightStage } from "../themes.ts";
-import { deepenedShadow, lineBlending, lookUniforms, realTextureUniforms, ownUniforms, parseAccent, setOwnLook, themed, themeIndex } from "./theme.ts";
+import { deepenedShadow, lineBlending, lookUniforms, plainWallsUniform, realTextureUniforms, ownUniforms, parseAccent, setOwnLook, themed, themeIndex } from "./theme.ts";
 
 test("an accent colour is read from #rrggbb, with or without the hash, and nothing else", () => {
   assert.deepEqual(parseAccent("#ff0000"), [1, 0, 0]);
@@ -138,6 +138,14 @@ test("a green floor colour (a heat map's low end, #310) keeps the room's floor m
   const floorBranch = shader.slice(shader.indexOf("} else if (kind == 0) {"), shader.indexOf("// the floor's gloss (#298)"));
   assert.ok(floorBranch.includes("fm == 6"), "found the floor branch");
   assert.ok(!floorBranch.includes("uTexGrass") && !floorBranch.includes("nfGrass"), "floors never pick the grass");
+});
+
+test("plain wall colours: painted plaster returns its bare paint before texture and light, other wall materials do not", () => {
+  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+  themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
+  assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
+  assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
+  assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\);/);
 });
 
 test("the shades of lit lamps keep their colour, blue and white tones included", () => {

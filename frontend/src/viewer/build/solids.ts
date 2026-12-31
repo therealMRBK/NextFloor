@@ -49,12 +49,14 @@ export interface WallMaterial {
   rooms: { points: Vec2[]; index: number }[];
   /** Only the paint somebody set, -1 for a side without (#151). */
   paint?: WallPaint;
+  /** Plain wall colours: the paint travels in full, not in 5 bits per channel. */
+  full?: boolean;
 }
 
 const matIndex = (name: string | null | undefined, fallback = 0): number => (name && name in WALL_MATERIAL_INDEX ? WALL_MATERIAL_INDEX[name] : fallback);
 
 export function wallMaterialOf(
-  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside">,
+  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside" | "plain_walls">,
   floor: { rooms: readonly { points: Vec2[]; wall_material?: string | null; wall_paint?: string | null }[]; wall_material_outside?: string | null; wall_paint_outside?: string | null },
 ): WallMaterial {
   // only paint somebody set counts (the defaults are not paint): a building nobody painted keeps the look's own plaster
@@ -69,6 +71,7 @@ export function wallMaterialOf(
     inside: matIndex(settings.wall_material_inside, 0),
     rooms: floor.rooms.filter((r) => r.wall_material && r.points.length >= 3).map((r) => ({ points: r.points, index: matIndex(r.wall_material, 0) })),
     paint: paint.outside >= 0 || paint.inside >= 0 || paint.rooms.length ? paint : undefined,
+    full: settings.plain_walls || undefined,
   };
 }
 
@@ -97,10 +100,13 @@ const paintAt = (p: Vec2, paint: WallPaint, rooms: { points: Vec2[] }[]): number
   paint.rooms.find((r) => pointInPolygon(p, r.points))?.color ?? (rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points)) ? paint.inside : paint.outside);
 
 const materialAt = (p: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] => {
-  const paint = mat.paint ? paintTile(paintAt(p, mat.paint, rooms)) : 0;
+  const color = mat.paint ? paintAt(p, mat.paint, rooms) : -1;
+  const paint = paintTile(color);
+  // the bits paintTile drops, as a fraction below 1/2: the material index still rounds to itself
+  const rest = mat.full && color >= 0 ? (((color >> 16) & 7) * 64 + ((color >> 8) & 7) * 8 + (color & 7)) / 1024 : 0;
   const own = mat.rooms.find((r) => pointInPolygon(p, r.points));
-  if (own) return [own.index, paint];
-  return [rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points)) ? mat.inside : mat.outside, paint];
+  if (own) return [own.index + rest, paint];
+  return [(rooms.some((r) => r.points.length >= 3 && pointInPolygon(p, r.points)) ? mat.inside : mat.outside) + rest, paint];
 };
 
 export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial, rooms: { points: Vec2[] }[]): [number, number] {
@@ -113,6 +119,14 @@ export function materialOfSide(poly: Vec2[], a: Vec2, b: Vec2, mat: WallMaterial
  */
 export function paintOfSide(poly: Vec2[], a: Vec2, b: Vec2, paint: WallPaint, rooms: { points: Vec2[] }[]): number {
   return paintAt(sideTarget(poly, a, b), paint, rooms);
+}
+
+/** The rooms whose walls are painted plaster: the ones that show their bare paint with plain wall colours. */
+export function plainRooms(
+  settings: Pick<BuildingSettings, "wall_material_inside" | "wall_paint_inside">,
+  rooms: readonly { id: string; wall_material?: string | null; wall_paint?: string | null }[],
+): Set<string> {
+  return new Set(rooms.filter((r) => isPaint(isPaint(r.wall_paint) ? r.wall_paint : settings.wall_paint_inside) && matIndex(r.wall_material || settings.wall_material_inside) === 0).map((r) => r.id));
 }
 
 /**
