@@ -50,6 +50,7 @@ Open a room to get its panel:
 - **Solid** shows opaque walls in their colours instead of glass. In an open room the walls in front of the camera are lowered.
 - *Solid* and *Sloped* can be combined.
 - Set the colours in the editor: *Settings → Wall colour outside / inside*, per floor *Wall colour outside (this floor)* (a plinth, a garage) and per room *Wall colour inside (this room)*.
+- *From a photo*, beside every wall colour, takes the colour from a picture of your wall: choose or take a photo and tap an evenly lit spot. The photo stays on your device.
 - Realistic look: per room *Floor tone* gives the floor material a colour (it keeps its grain), *Floor gloss* makes it matte (no sun highlight) or glossy, *Settings → Room door colour* colours the doors and frames inside the house, and a door's own form can override it. *Settings → Roof colour* colours the roof covering and the top of parapets, exactly as picked, without the look's light and shade (empty: the look's own grey).
 - In the *Realistic* look a wall with a colour set shows it as painted plaster also without *Solid*; the front walls stay see-through. Walls with a material other than plaster keep their material.
 

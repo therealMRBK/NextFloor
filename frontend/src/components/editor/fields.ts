@@ -8,6 +8,7 @@ import type { I18nKey } from "../../i18n.ts";
 import { MARKER_SHOWS, type MarkerShow, type PinOffset } from "../../model.ts";
 import { entityOptions, serviceOptions, type EntityOption } from "./entities.ts";
 import type { EditorHost } from "./host.ts";
+import { pickPhotoColor } from "../../photo-color.ts";
 import { pluginMdiIcon } from "../../plugins/registry.ts";
 import "../entity-picker.ts";
 
@@ -72,12 +73,17 @@ export function checkField(host: EditorHost, label: string, checked: boolean, on
   >`;
 }
 
-/** A colour ("#rrggbb"), or null for the default `fallback`; a button goes back to the default. */
-export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void): TemplateResult {
+/** A colour ("#rrggbb"), or null for the default `fallback`; a button goes back to the default. With `photo`, another one takes it from a photo. */
+export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void, photo = false): TemplateResult {
+  const fromPhoto = async () => {
+    const color = await pickPhotoColor({ title: label, hint: host.t("photo_color_hint"), use: host.t("photo_color_use"), cancel: host.t("cancel"), failed: host.t("photo_color_failed") });
+    if (color) onChange(color);
+  };
   return html`<label class="nf-field"
     >${label}
     <span class="nf-color-row"
       ><input type="color" .value=${value ?? fallback} ?disabled=${!host.admin} @change=${(e: Event) => onChange((e.target as HTMLInputElement).value)} />
+      ${photo ? html`<button type="button" class="nf-link" ?disabled=${!host.admin} @click=${fromPhoto}>${host.t("photo_color")}</button>` : nothing}
       ${value ? html`<button type="button" class="nf-link" ?disabled=${!host.admin} @click=${() => onChange(null)}>${host.t("wall_paint_default")}</button>` : nothing}</span
     ></label
   >`;

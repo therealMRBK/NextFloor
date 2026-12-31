@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Wall colour from a photo**: *From a photo* beside a wall colour opens a picture, and a tap on the wall in it takes exactly that colour. The photo stays in the browser.
+
 ### Changed
 
 - **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
@@ -453,7 +457,6 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **View only** (thanks @tfischer84, #156): a new switch in the panel's view options and on the card (`view_only: true`) shows everything but sends nothing to Home Assistant, so a touch on a wall tablet can no longer switch things by accident. Home Assistant's own details dialog stays usable.
 - **Thermostats show their wish** (thanks @Jkazama6, #205): the marker of a radiator or thermostat reads "19,4 °C → 19 °C" with a flame while it heats and a snowflake while it cools.
 - **Roomba+ position tracking** (thanks @cwar36, #210): a `device_tracker` with `map_x_mm` and `map_y_mm` attributes is found as the position source of a robot vacuum and moves it whenever either coordinate changes. The usual two-place calibration ties it to the plan.
-
 
 ## [0.31.5]
 

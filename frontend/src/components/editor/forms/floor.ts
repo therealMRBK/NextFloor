@@ -128,7 +128,7 @@ function floorForm(host: EditorHost, state: SideState, floorActions: FloorAction
     ${checkField(host, t("floor_layer"), !!floor.layer, (on) => update({ layer: on || undefined }), { title: t("floor_layer_hint") })}
     ${entityField(host, t("floor_power"), floor.power_entity ?? null, undefined, entityOptions(host.hass, (id) => id.startsWith("sensor.") && host.hass?.states[id]?.attributes.device_class === "power"), (v) => update({ power_entity: v && v !== "none" ? v : null }))}
     ${floor.power_entity ? hint(t("floor_power_hint"), "nf-wide") : nothing}
-    ${floor.layer ? nothing : colorField(host, t("wall_paint_floor"), floor.wall_paint_outside, host.doc.settings.wall_paint_outside ?? DEFAULT_PAINT_OUTSIDE, (v) => update({ wall_paint_outside: v }))}
+    ${floor.layer ? nothing : colorField(host, t("wall_paint_floor"), floor.wall_paint_outside, host.doc.settings.wall_paint_outside ?? DEFAULT_PAINT_OUTSIDE, (v) => update({ wall_paint_outside: v }), true)}
     ${floor.layer ? nothing : selectField(host, t("wall_material_floor"), floor.wall_material_outside ?? "", [["", t("wall_material_default")], ...WALL_MATERIALS.map((m): [string, string] => [m, t(`wmat_${m}` as I18nKey)])], (v) => update({ wall_material_outside: v || null }), { wide: true })}
     ${areaRow(host, floor, floorActions, state)}
     ${host.admin && lacking.length > 0

@@ -72,8 +72,8 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
       ${numberField(host, t("wall_interior"), s.wall_interior, (v) => set({ wall_interior: clamp(v, 0.02, 1) }), 0.01, 0.02)}
       ${checkField(host, t("rooms_as_drawn"), !!s.rooms_as_drawn, (on) => set({ rooms_as_drawn: on || undefined }), { title: t("rooms_as_drawn_hint") })}
       ${hint(t("rooms_as_drawn_hint"), "nf-wide")}
-      ${colorField(host, t("wall_paint_outside"), s.wall_paint_outside, DEFAULT_PAINT_OUTSIDE, (v) => set({ wall_paint_outside: v }))}
-      ${colorField(host, t("wall_paint_inside"), s.wall_paint_inside, DEFAULT_PAINT_INSIDE, (v) => set({ wall_paint_inside: v }))}
+      ${colorField(host, t("wall_paint_outside"), s.wall_paint_outside, DEFAULT_PAINT_OUTSIDE, (v) => set({ wall_paint_outside: v }), true)}
+      ${colorField(host, t("wall_paint_inside"), s.wall_paint_inside, DEFAULT_PAINT_INSIDE, (v) => set({ wall_paint_inside: v }), true)}
       ${colorField(host, t("door_color"), s.door_color, "#ffffff", (v) => set({ door_color: v }))}
       ${selectField(host, t("shutter_box_all"), s.shutter_box ?? "outside", [["outside", t("shutter_box_outside")], ["inside", t("shutter_box_inside")], ["built_in", t("shutter_box_built_in")]], (v) => set({ shutter_box: v === "outside" ? null : (v as Building["settings"]["shutter_box"]) }))}
       ${selectField(host, t("wall_material_outside"), s.wall_material_outside ?? "plaster", WALL_MATERIALS.map((m): [string, string] => [m, t(`wmat_${m}` as I18nKey)]), (v) => set({ wall_material_outside: v === "plaster" ? null : v }))}

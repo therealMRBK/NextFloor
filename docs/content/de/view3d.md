@@ -50,6 +50,7 @@ description: Bewegen, Geräte schalten, das Raum-Fenster und das Zentralmenü be
 - **Massiv** zeigt blickdichte Wände in ihren Farben statt Glas. Im geöffneten Raum werden die Wände vor der Kamera abgesenkt.
 - *Massiv* und *Schräg* lassen sich kombinieren.
 - Die Farben stellst du im Editor ein: *Einstellungen → Wandfarbe außen / innen*, pro Etage *Wandfarbe außen (diese Etage)* (ein Sockel, eine Garage) und pro Raum *Wandfarbe innen (dieser Raum)*.
+- *Aus Foto*, neben jeder Wandfarbe, übernimmt die Farbe aus einem Bild deiner Wand: Foto wählen oder aufnehmen und auf eine gleichmäßig beleuchtete Stelle tippen. Das Foto bleibt auf deinem Gerät.
 - Realistischer Look: pro Raum gibt *Farbton des Bodens* dem Bodenmaterial eine Farbe (die Maserung bleibt), *Glanz des Bodens* macht ihn matt (kein Sonnenglanz) oder glänzend, *Einstellungen → Farbe der Zimmertüren* färbt Türblätter und Zargen im Haus, und das Formular einer Tür kann das für sie überschreiben. *Einstellungen → Farbe des Daches* färbt die Dachhaut und die Oberseite von Attiken genau in der gewählten Farbe, ohne Licht und Schatten des Looks (leer: das Grau des Looks).
 - Im Look *Realistisch* zeigt eine Wand mit eingestellter Farbe diese auch ohne *Massiv* als gestrichenen Putz; die vorderen Wände bleiben durchsichtig. Wände mit einem anderen Material als Putz behalten ihr Material.
 
