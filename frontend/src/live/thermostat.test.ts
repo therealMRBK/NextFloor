@@ -40,3 +40,26 @@ test("an own model counts before it has loaded, so that its display appears with
   const links = new Map([["own", { entity: "climate.hall" }], ["none", { entity: "climate.hall" }]]);
   assert.deepEqual(thermostatsInPlan(hass, building, links).map((t) => t.furnitureId), ["own"]);
 });
+
+test("the mode decides: what is left over from another mode does not show", () => {
+  const off = thermostatFace(climate("off", { hvac_action: "heating", temperature: 21, target_temp_low: 20, target_temp_high: 24 }));
+  assert.deepEqual([off.word, off.running, off.tone, off.targets], ["off", false, "idle", []]);
+  const all = { temperature: 21, target_temp_low: 19, target_temp_high: 25 };
+  const values = (state: string, attributes: object = all) => thermostatFace(climate(state, attributes)).targets.map((t) => t.value);
+  assert.deepEqual(values("heat"), [21]);
+  assert.deepEqual(values("cool"), [21]);
+  assert.deepEqual(values("heat_cool"), [19, 25]);
+  assert.deepEqual(values("heat_cool", { temperature: 21, target_temp_low: null, target_temp_high: null }), [21]);
+  assert.deepEqual(values("heat", { temperature: null, target_temp_low: 19, target_temp_high: 25 }), [19]);
+  assert.deepEqual(values("cool", { temperature: null, target_temp_low: 19, target_temp_high: 25 }), [25]);
+  assert.deepEqual(values("fan_only"), []);
+  assert.equal(thermostatFace(climate("heat", { hvac_action: "cooling" })).word, "heat");
+  assert.equal(thermostatFace(climate("cool", { hvac_action: "heating" })).running, false);
+  assert.equal(thermostatFace(climate("heat", { hvac_action: "defrosting" })).word, "defrosting");
+});
+
+test("a mode without a word of its own shows its name", () => {
+  const face = thermostatFace(climate("emergency_heat", { hvac_action: "idle", temperature: 21 }));
+  assert.deepEqual([face.word, face.mode, face.targets], ["other", "EMERGENCY HEAT", [{ value: 21, tone: "plain" }]]);
+  assert.equal(thermostatFace(climate("emergency_heat", { hvac_action: "heating" })).word, "heating");
+});

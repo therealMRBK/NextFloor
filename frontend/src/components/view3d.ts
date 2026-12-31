@@ -1400,7 +1400,7 @@ export class NfView3d extends LitElement {
       now: face.now === null ? "--" : deg(face.now),
       humidity: face.humidity === null ? "" : `${formatNumber(hass, face.humidity, 0)} %`,
       targets: face.targets.map((x) => ({ text: deg(x.value), tone: x.tone })),
-      word: translate(hass, `thermostat_${face.word}`),
+      word: face.word === "other" ? (face.mode ?? "") : translate(hass, `thermostat_${face.word}`),
       tone: face.tone,
       running: face.running,
     };
