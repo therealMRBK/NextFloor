@@ -27,7 +27,7 @@ test("each glass shines like the lamp in it, the frame does not", () => {
   assert.equal(glow(frame).getHex(), 0);
   lightModel(group, [lamp("light.a", -0.4, null), lamp("light.b", 0.4, blue)], null);
   assert.equal(glow(left).getHex(), 0);
-  assert.ok((right.material as MeshStandardMaterial).userData.nfEmissive.equals(glow(right)), "tinting other parts does not put it out");
+  assert.equal((right.material as MeshStandardMaterial).userData.nfLamp, true, "tinting the model leaves it alone");
 });
 
 test("without a lamp in it, a glass follows the light its model is linked to", () => {
@@ -48,13 +48,31 @@ test("one glass with two lamps shows both colours, and a tap means the nearer la
   assert.equal(shared.getAttribute("uv1"), undefined);
   assert.equal(tappedLamp(glass, new Vector3(-0.4, 2, 0)), "light.a");
   assert.equal(tappedLamp(glass, new Vector3(0.4, 2, 0)), "light.b");
-  const strip = blendStrip(red, blue);
+  const strip = blendStrip(red, { ...blue, level: 0.8 });
   assert.ok(strip[0] > 200 && strip[2] < 60 && strip[strip.length - 2] > 100 && strip[strip.length - 4] < 60);
 });
 
 test("a model without lamp parts is left alone; brightness covers the whole range", () => {
   assert.equal(lightModel(new Group(), [], null), false);
-  assert.ok(shadeLevel(0.2) < 0.3);
+  const at = (percent: number) => shadeLevel(0.2 + 0.8 * Math.sqrt(percent / 100));
+  for (const [percent, drawn] of [[1, 0.13], [10, 0.21], [50, 0.56], [100, 1]]) assert.ok(Math.abs(at(percent) - drawn) < 0.01, `${percent} %`);
+  assert.ok(shadeLevel(0.12) > 0, "never as dark as a lamp that is off");
   assert.equal(shadeLevel(1), 1);
   assert.equal(shadeLevel(1.5), 1);
+});
+
+test("a part that is only called a lamp keeps the look of its model until a light belongs to it", () => {
+  const { group, left } = model();
+  const mat = left.material as MeshStandardMaterial;
+  mat.emissive.setRGB(0.2, 0.3, 0.4);
+  const before = [mat.color.getHex(), mat.emissive.getHex(), mat.envMapIntensity];
+  const look = () => [mat.color.getHex(), mat.emissive.getHex(), mat.envMapIntensity];
+  assert.equal(lightModel(group, [lamp("light.far", 9, red)], null), false);
+  assert.deepEqual(look(), before);
+  assert.equal(lightModel(group, [lamp("light.a", -0.4, red)], null), true);
+  assert.notDeepEqual(look(), before);
+  assert.equal(tappedLamp(left, new Vector3(-0.4, 2, 0)), "light.a");
+  assert.equal(lightModel(group, [], null), false);
+  assert.deepEqual(look(), before);
+  assert.equal(tappedLamp(left, new Vector3(-0.4, 2, 0)), null);
 });

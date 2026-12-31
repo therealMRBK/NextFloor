@@ -1417,7 +1417,8 @@ export class NextFloorViewer {
       const lit = face && st?.effect && !pulsing ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
       const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH * (pulsing ? tintPulse(this.effectTime) : 1) : 0;
       for (const mat of (m.group.userData.own ?? []) as MeshStandardMaterial[]) {
-        if (!mat.emissive) continue;
+        // the glass of a lamp shows its bulb alone (model-lamps.ts)
+        if (!mat.emissive || mat.userData.nfLamp) continue;
         const own = ((mat.userData.nfEmissive as Color | undefined) ??= mat.emissive.clone());
         mat.emissive.copy(own);
         if (lit) mat.emissive.add(new Color(lit.color[0] * k, lit.color[1] * k, lit.color[2] * k));
@@ -2500,13 +2501,14 @@ export class NextFloorViewer {
       const glow = glows[i];
       // a lit shade glows in the light's colour, brighter with more brightness; a tap flashes it white
       const k = glow ? (trueLamps ? shadeLevel(this.trueLevel(d, glow.level)) : 0.55 + 0.45 * glow.level) : 0;
-      const shadeC = glow ? new Color(...(glow.color.map((c) => Math.min(1, c * k)) as [number, number, number])) : new Color(LAMP_SHADE);
+      const shown = glow?.color.map((c) => Math.min(1, c * k)) as [number, number, number] | undefined;
+      const shadeC = !shown ? new Color(LAMP_SHADE) : trueLamps ? new Color().setRGB(...shown, SRGBColorSpace) : new Color(...shown);
       const f = flash(d.id);
       if (f > 0) shadeC.lerp(new Color(1, 1, 1), 0.7 * f);
       // the model's colours come from hex values: convert the same way (colour management)
       const c = new Color(shadeC.getHex());
       recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
-      markLit(lit.array as Float32Array, fv.lampShade, range, !!glow);
+      markLit(lit.array as Float32Array, fv.lampShade, range, glow ? (trueLamps ? 2 : 1) : 0);
     });
     attr.needsUpdate = true;
     lit.needsUpdate = true;

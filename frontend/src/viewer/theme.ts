@@ -149,6 +149,14 @@ bool nfLitShade() {
   return false;
 #endif
 }
+// A shade that is as bright as its bulb (setting true_lamps): the looks do not lift it.
+bool nfTrueShade() {
+#ifdef NF_LIT
+  return vNfLit > 1.5;
+#else
+  return false;
+#endif
+}
 // The stock neon blue of unpainted surfaces, which the realistic and architectural looks replace by a neutral tone.
 bool nfNeonBlue(vec3 c) {
   return !nfLitShade() && c.b > c.r * 1.15 && c.b > c.g * 1.08;
@@ -158,6 +166,7 @@ bool nfOwnColour(vec3 c, float saturation) {
   return nfLitShade() || (saturation > 0.2 && !nfNeonBlue(c));
 }
 vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
+  if (uTheme >= 4 && nfTrueShade()) return c;
   float strongest = max(c.r, max(c.g, c.b));
   float weakest = min(c.r, min(c.g, c.b));
   float saturation = strongest > 0.0 ? (strongest - weakest) / strongest : 0.0;

@@ -7,7 +7,7 @@ import { Box3, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh, S
 export type Rgb = [number, number, number];
 export interface Shine {
   color: Rgb;
-  /** The bulb's brightness, 0.2 (barely on) to 1. */
+  /** The bulb's brightness as `lightGlow` gives it: 0.2 (barely on) to 1, along a root. */
   level: number;
 }
 export interface ModelLamp {
@@ -19,6 +19,8 @@ export interface ModelLamp {
 interface LampPart {
   mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
   own: Color;
+  /** How the part glows by itself, for as long as no light belongs to it. */
+  glow: Pick<MeshStandardMaterial, "emissiveMap" | "envMapIntensity"> & { emissive: Color; kept: unknown };
   key: string;
   texture: DataTexture | null;
   /** The geometry copy with coordinates along the two lamps. */
@@ -30,8 +32,11 @@ const LAMP = /^lamp/i;
 const NEAR_PART = 0.05;
 const NEAR_MODEL = 0.15;
 
-/** How bright a shade is drawn: a dimmed bulb is clearly darker than a full one. */
-export const shadeLevel = (level: number): number => 0.1 + 0.9 * Math.min(1, level);
+/**
+ * How bright a shade is drawn: even with the brightness that was set, 1 % is almost dark and 50 % is about half. The rest at the lower end
+ * keeps a lamp at 1 % apart from one that is off. `level` runs along a root (see `lightGlow`), which is taken back here.
+ */
+export const shadeLevel = (level: number): number => 0.12 + 0.88 * Math.min(1, Math.max(0, (level - 0.2) / 0.8)) ** 2;
 
 /** The lamps of one part: those inside it (at most the two farthest apart), else the nearest in the model. */
 export function lampsOf<T extends { at: Rgb }>(part: Box3, model: Box3, lamps: readonly T[]): T[] {
@@ -69,31 +74,48 @@ function partsOf(group: Object3D): LampPart[] {
     parts = [];
     group.traverse((o) => {
       const mesh = o as LampPart["mesh"];
-      if (mesh.isMesh && LAMP.test(mesh.material.name ?? "")) parts!.push({ mesh, own: mesh.material.color.clone(), key: "", texture: null, span: "" });
+      if (!mesh.isMesh || !LAMP.test(mesh.material.name ?? "")) return;
+      const { color, emissive, emissiveMap, envMapIntensity, userData } = mesh.material;
+      parts!.push({ mesh, own: color.clone(), glow: { emissive: emissive.clone(), emissiveMap, envMapIntensity, kept: userData.nfEmissive }, key: "", texture: null, span: "" });
     });
     group.userData.lampParts = parts;
   }
   return parts;
 }
 
-/** Lights the lamp parts of a placed model; `own` stands for the light the model itself is linked to. True when it has such parts. */
+/** Lights the lamp parts of a placed model; `own` stands for the light the model itself is linked to. True when a light belongs to one of its parts. */
 export function lightModel(group: Object3D, lamps: readonly ModelLamp[], own: ModelLamp | null): boolean {
   const parts = partsOf(group);
   if (!parts.length) return false;
   group.updateWorldMatrix(true, true);
   const model = new Box3().setFromObject(group);
+  let any = false;
   for (const part of parts) {
     const { mesh } = part;
     const found = lampsOf(new Box3().setFromObject(mesh), model, lamps);
     const list = found.length ? found : own ? [own] : [];
     mesh.userData.lamps = list;
-    const key = JSON.stringify(list.map((l) => l.shine && [l.shine.level, ...l.shine.color].map((v) => Math.round(v * 200))));
-    if (key !== part.key) {
-      part.key = key;
-      paint(part, list);
+    any ||= list.length > 0;
+    const key = list.length && JSON.stringify(list.map((l) => l.shine && [l.shine.level, ...l.shine.color].map((v) => Math.round(v * 200))));
+    if ((key || "") !== part.key) {
+      part.key = key || "";
+      if (key) paint(part, list);
+      else release(part);
     }
   }
-  return true;
+  return any;
+}
+
+/** A part that only happens to be called "Lamp", or whose light is gone, looks the way the model was made. */
+function release({ mesh, own, glow }: LampPart): void {
+  const mat = mesh.material;
+  mat.color.copy(own);
+  mat.emissive.copy(glow.emissive);
+  if (mat.emissiveMap !== glow.emissiveMap) mat.needsUpdate = true;
+  mat.emissiveMap = glow.emissiveMap;
+  mat.envMapIntensity = glow.envMapIntensity;
+  mat.userData.nfEmissive = glow.kept;
+  mat.userData.nfLamp = false;
 }
 
 function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
@@ -101,7 +123,7 @@ function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
   const lit = lamps.some((l) => l.shine);
   // lit from inside, the glass shows the bulb's colour and hardly any of the room's light
   mat.color.copy(part.own).multiplyScalar(lit ? 0.06 : 1);
-  mat.envMapIntensity = lit ? 0.1 : 0.9;
+  mat.envMapIntensity = lit ? 0.1 : part.glow.envMapIntensity;
   if (lamps.length === 2) {
     stretch(part, lamps[0].at, lamps[1].at);
     const strip = blendStrip(lamps[0].shine, lamps[1].shine);
@@ -116,16 +138,16 @@ function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
     mat.emissiveMap = part.texture;
     mat.emissive.setScalar(lit ? 1 : 0);
   } else {
-    const shine = lamps[0]?.shine;
-    if (part.texture && mat.emissiveMap === part.texture) {
+    const shine = lamps[0].shine;
+    if (mat.emissiveMap) {
       mat.emissiveMap = null;
       mat.needsUpdate = true;
     }
     const k = shine ? shadeLevel(shine.level) : 0;
     mat.emissive.setRGB(...((shine?.color ?? [0, 0, 0]).map((c) => c * k) as Rgb), SRGBColorSpace);
   }
-  // the viewer puts every model back to this glow before it tints (tintMeshes)
-  mat.userData.nfEmissive = mat.emissive.clone();
+  // the viewer leaves this glow alone when it tints the model (tintMeshes)
+  mat.userData.nfLamp = true;
 }
 
 /** Texture coordinates along the line between two lamps; the geometry belongs to the shared model, so the part gets a copy. */

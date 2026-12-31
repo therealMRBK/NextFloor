@@ -15,7 +15,7 @@ Der Browser dreht das Modell richtig herum, macht es leichter, entfernt Texturen
 Ein Kronleuchter oder eine Wandlampe kann in Farbe und Helligkeit seiner echten Leuchtmittel leuchten. Lass in deinem 3D-Programm den Namen des Materials jedes Glases oder Schirms mit `Lamp` beginnen (zum Beispiel `Lamp links`) und lade das Modell dann hoch. Welchem Licht es folgt:
 
 - **einer Lampe des Plans im Glas**: Stelle dort eine kleine Lampe auf und verknüpfe sie mit ihrem Licht. So kann jedes Glas eines Kronleuchters seinem eigenen Leuchtmittel folgen. Zwei Lampen in einem Glas zeigen beide Farben, die ineinander übergehen;
-- **sonst dem Licht, mit dem das Modell selbst verknüpft ist.**
+- **sonst dem Licht, mit dem das Modell selbst verknüpft ist.** Ohne beides behält das Teil sein Aussehen.
 
 Ein Tipp auf das Glas ist ein Tipp auf dieses Licht.
 
