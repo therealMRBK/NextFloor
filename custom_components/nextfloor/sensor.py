@@ -208,8 +208,7 @@ class NextFloorBleSensor(SensorEntity):
         """Read the scanners, compare with the fingerprints and update the room (smoothed)."""
         from homeassistant.util import dt as dt_util
 
-        address = ble.tag_address(self.hass, self._tag)
-        readings = ble.scanner_readings(self.hass, address) if address else {}
+        address, readings = ble.scan(self.hass, self._tag)
         now = dt_util.utcnow()
         if readings:
             self._last_heard = now

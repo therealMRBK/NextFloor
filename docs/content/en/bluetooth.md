@@ -23,6 +23,12 @@ The tag can be:
 - a **Bluetooth tag with a fixed address** (key fobs, many fitness bands, an ESP32 beacon),
 - a **phone or watch** through Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration. Phones and watches change their Bluetooth address all the time; Private BLE Device follows them with their *identity resolving key*. NextFloor then asks that integration for the current address. Getting the key from an iPhone takes some effort, and the integration's page explains how.
 
+## Android phone as an iBeacon
+
+Enable the BLE transmitter in the Home Assistant Companion App. Use a unique combination of UUID, major and minor for each phone. In the editor, open **Bluetooth locating**, refresh the list and use **Select iBeacon**. Leave the fixed address field empty. Optionally enter a name and add the tag.
+
+Known transmitters can appear without reception. Wait for live scanner bars before learning rooms. Changing the Bluetooth address keeps the same tag. Changing UUID, major or minor creates a different identity. Broadcast identifiers are observable and do not authenticate a person. Consider transmitting only at home.
+
 ## Set it up
 
 1. In the editor, open **Settings → Bluetooth locating**.

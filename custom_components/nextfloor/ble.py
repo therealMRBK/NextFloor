@@ -15,6 +15,8 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from . import ibeacon
+
 # a scanner that does not hear the tag counts as this (dBm); differences are capped, so one odd scanner cannot decide
 MISSING = -100.0
 MAX_DIFF = 40.0
@@ -149,6 +151,14 @@ def scanner_readings(hass: HomeAssistant, address: str) -> dict[str, tuple[str, 
     return out
 
 
+def scan(hass: HomeAssistant, tag: Mapping[str, Any]) -> tuple[str | None, dict[str, tuple[str, float]]]:
+    """The editor and the room sensor must use exactly the same identity and measurements."""
+    if key := tag.get("ibeacon"):
+        return None, ibeacon.readings(hass, key) if available(hass) else {}
+    address = tag_address(hass, tag)
+    return address, scanner_readings(hass, address) if address else {}
+
+
 def discovered(hass: HomeAssistant, limit: int = 80) -> dict[str, Any]:
     """The scanners and the devices they hear, strongest first, for choosing a tag in the editor."""
     if not available(hass):
@@ -157,11 +167,12 @@ def discovered(hass: HomeAssistant, limit: int = 80) -> dict[str, Any]:
 
     scanners = [{"source": s.source, "name": s.name} for s in bluetooth.async_current_scanners(hass)]
     seen: dict[str, dict[str, Any]] = {}
-    for info in bluetooth.async_discovered_service_info(hass, False):
+    infos = list(bluetooth.async_discovered_service_info(hass, False))
+    for info in infos:
         row = seen.setdefault(info.address, {"address": info.address, "name": info.name, "rssi": -200, "named": False})
         row["rssi"] = max(row["rssi"], info.rssi)
         # a device without a name shows up with its address as the name
         row["named"] = info.name != info.address
         row["name"] = info.name
     devices = sorted(seen.values(), key=lambda r: (not r["named"], -r["rssi"]))[:limit]
-    return {"available": True, "scanners": scanners, "devices": devices}
+    return {"available": True, "scanners": scanners, "devices": devices, "ibeacons": ibeacon.choices(hass, infos)}

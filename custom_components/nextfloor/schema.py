@@ -249,7 +249,22 @@ _SCREEN_PICTURE_SCHEMA = vol.Schema(
 )
 
 
+_IBEACON_ID = re.compile(r"([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})_([0-9]{1,5})_([0-9]{1,5})", re.I)
+
+
+def validate_ibeacon(value: Any) -> str:
+    """Canonical uuid_major_minor as published by Android's BLE transmitter sensor."""
+    match = _IBEACON_ID.fullmatch(value) if isinstance(value, str) else None
+    if not match or max(int(match[2]), int(match[3])) > 65535:
+        raise vol.Invalid("expected an iBeacon UUID and two unsigned 16-bit integers")
+    return f"{match[1].lower()}_{int(match[2])}_{int(match[3])}"
+
+
 def _tag_has_source(tag: dict) -> dict:
+    if tag.get("ibeacon"):
+        if tag.get("address") or tag.get("entity"):
+            raise vol.Invalid("an iBeacon cannot have another source")
+        return tag
     if not tag.get("address") and not tag.get("entity"):
         raise vol.Invalid("a Bluetooth tag needs an address or a Private BLE Device tracker")
     return tag
@@ -266,6 +281,7 @@ _BLE_TAG_FIELDS = vol.Schema(
             None, vol.All(str, vol.Match(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$"), lambda v: v.upper())
         ),
         vol.Optional("entity", default=None): vol.Any(None, vol.All(str, vol.Match(r"^device_tracker\.[a-z0-9_]+$"))),
+        vol.Optional("ibeacon"): vol.Any(None, validate_ibeacon),
         vol.Optional("prints", default=list): vol.All(
             [
                 vol.Schema(

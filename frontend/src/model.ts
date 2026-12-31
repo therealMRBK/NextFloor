@@ -775,6 +775,8 @@ export interface BleFingerprint {
 
 /** A Bluetooth tag located by room: a fixed address, or a Private BLE Device tracker for phones and watches (their address changes). */
 export interface BleTag {
+  /** Stable Companion App iBeacon identity, uuid_major_minor. */
+  ibeacon?: string | null;
   id: string;
   name: string;
   address?: string | null;

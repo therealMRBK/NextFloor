@@ -15,6 +15,7 @@ interface Scan {
 }
 
 interface Discovered {
+  ibeacons?: { id: string; name: string; rssi: number | null }[];
   available: boolean;
   scanners: { source: string; name: string }[];
   devices: { address: string; name: string; rssi: number; named: boolean }[];
@@ -95,6 +96,8 @@ export class NfBleLocate extends LitElement {
   private async loadDevices(): Promise<void> {
     try {
       this._found = await this.host.hass!.callWS<Discovered>({ type: "nextfloor/ble/devices" });
+      this._error = "";
+      if (this._pick.startsWith("ibeacon:") && !this._found.ibeacons?.some((b) => "ibeacon:" + b.id === this._pick)) this._pick = "";
     } catch (e) {
       this._error = String((e as { message?: string })?.message ?? e);
     }
@@ -115,7 +118,8 @@ export class NfBleLocate extends LitElement {
     const tag = this.tags.find((t) => t.id === this._tag);
     if (!tag || !this.host.hass) return;
     try {
-      const scan = await this.host.hass.callWS<Scan>({ type: "nextfloor/ble/scan", ...(tag.entity ? { entity: tag.entity } : { address: tag.address }) });
+      const source = tag.ibeacon ? { ibeacon: tag.ibeacon } : tag.entity ? { entity: tag.entity } : { address: tag.address };
+      const scan = await this.host.hass.callWS<Scan>({ type: "nextfloor/ble/scan", ...source });
       // an answer for a tag that is no longer chosen is dropped
       if (this._tag !== tag.id) return;
       this._scan = scan;
@@ -161,10 +165,12 @@ export class NfBleLocate extends LitElement {
   private addTag(): void {
     const pick = this._pick;
     if (!pick) return;
+    const beacon = this._found?.ibeacons?.find((b) => "ibeacon:" + b.id === pick);
+    if (this.tags.some((tag) => "ibeacon:" + tag.ibeacon === pick) || (pick.startsWith("ibeacon:") && !beacon)) return;
     const entity = pick.startsWith("device_tracker.");
     const known = this._found?.devices.find((d) => d.address === pick);
-    const name = this._name.trim() || known?.name || this.host.hass?.states[pick]?.attributes.friendly_name || pick;
-    const tag: BleTag = { id: uid("ble"), name: String(name).slice(0, 60), prints: [], ...(entity ? { entity: pick } : { address: pick }) };
+    const name = this._name.trim() || beacon?.name || known?.name || this.host.hass?.states[pick]?.attributes.friendly_name || pick;
+    const tag: BleTag = { id: uid("ble"), name: String(name).slice(0, 60), prints: [], ...(beacon ? { ibeacon: beacon.id } : entity ? { entity: pick } : { address: pick }) };
     this.host.change((d) => {
       d.settings.ble = { tags: [...(d.settings.ble?.tags ?? []), tag] };
     });
@@ -227,7 +233,9 @@ export class NfBleLocate extends LitElement {
   protected render() {
     const t = this.host.t;
     const tags = this.tags;
-    const used = new Set(tags.flatMap((x) => [x.address ?? "", x.entity ?? ""]));
+    const used = new Set(tags.flatMap((x) => [x.address ?? "", x.entity ?? "", x.ibeacon ?? ""]));
+    const beacons = (this._found?.ibeacons ?? []).filter((b) => !used.has(b.id));
+    const selected = beacons.some((b) => "ibeacon:" + b.id === this._pick);
     const trackers = Object.entries(this.host.hass?.states ?? {})
       .filter(([id, s]) => id.startsWith("device_tracker.") && typeof s.attributes.current_address === "string" && !used.has(id))
       .map(([id, s]) => [id, String(s.attributes.friendly_name ?? id)] as const);
@@ -239,7 +247,7 @@ export class NfBleLocate extends LitElement {
       ${this._error ? html`<p class="nf-sub">${this._error}</p>` : nothing}
       ${tags.map(
         (x) => html`<div class="nf-row nf-dev-row">
-          <span class="nf-dev-name"><span>${x.name}</span><small>${x.entity ?? x.address} · ${t("ble_spots", { n: x.prints.length })}</small></span>
+          <span class="nf-dev-name"><span>${x.name}</span><small>${x.ibeacon ?? x.entity ?? x.address} · ${t("ble_spots", { n: x.prints.length })}</small></span>
           <button class="nf-btn" @click=${() => (this._tag = this._tag === x.id ? null : x.id)}>${this._tag === x.id ? t("ble_close") : t("ble_learn")}</button>
           <button class="nf-btn" title=${t("delete")} @click=${() => this.removeTag(x.id)}>✕</button>
         </div>`,
@@ -247,12 +255,21 @@ export class NfBleLocate extends LitElement {
       ${tag ? html`<div class="nf-ble-learn">${this.learn(tag)}<p class="nf-sub">${t("ble_sensor_hint", { name: tag.name })}</p></div>` : nothing}
       <div class="nf-form">
         <label class="nf-field nf-wide">${t("ble_add")}
-          <select .value=${this._pick} @change=${(e: Event) => (this._pick = (e.target as HTMLSelectElement).value)}>
+          <select .value=${selected ? "" : this._pick} @change=${(e: Event) => (this._pick = (e.target as HTMLSelectElement).value)}>
             <option value="">–</option>
             ${trackers.length ? html`<optgroup label=${t("ble_trackers")}>${trackers.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</optgroup>` : nothing}
             <optgroup label=${t("ble_devices")}>${devices.map((d) => html`<option value=${d.address}>${d.named ? d.name : d.address} · ${d.address} · ${d.rssi} dBm</option>`)}</optgroup>
           </select>
         </label>
+        ${this._found?.ibeacons ? html`<label class="nf-field nf-wide">${t("ble_ibeacon")}
+          <select .value=${selected ? this._pick : ""} @change=${(e: Event) => (this._pick = (e.target as HTMLSelectElement).value)}>
+            <option value="">–</option>
+            ${beacons.map((b) => html`<option value=${"ibeacon:" + b.id} ?selected=${this._pick === "ibeacon:" + b.id}>
+              ${b.name} · ${b.rssi == null ? t("ble_ibeacon_idle") : b.rssi + " dBm"} · ${b.id}
+            </option>`)}
+          </select>
+          <small class="nf-sub">${t("ble_ibeacon_hint")}</small>
+        </label>` : nothing}
         <label class="nf-field nf-wide">${t("ble_name")}
           <input type="text" maxlength="60" .value=${this._name} @input=${(e: Event) => (this._name = (e.target as HTMLInputElement).value)} />
         </label>

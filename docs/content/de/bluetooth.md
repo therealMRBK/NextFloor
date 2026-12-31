@@ -23,6 +23,12 @@ Der Tag kann sein:
 - ein **Bluetooth-Tag mit fester Adresse** (Schlüsselanhänger, viele Fitnessarmbänder, ein ESP32-Beacon),
 - ein **Handy oder eine Uhr** über die Integration [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) von Home Assistant. Handys und Uhren wechseln ihre Bluetooth-Adresse ständig; Private BLE Device folgt ihnen mit ihrem *Identity Resolving Key*. NextFloor fragt dann diese Integration nach der aktuellen Adresse. Den Schlüssel von einem iPhone zu bekommen ist etwas Arbeit, die Seite der Integration erklärt es.
 
+## Android-Handy als iBeacon
+
+Aktiviere in der Home Assistant Companion App den BLE-Transmitter. Verwende pro Handy eine eigene Kombination aus UUID, Major und Minor. Im Editor unter **Bluetooth-Ortung** auf **Liste neu laden** drücken und im Feld **iBeacon auswählen** den Sender wählen. Das Feld für eine feste Adresse bleibt leer. Gib bei Bedarf einen Namen ein und drücke **Hinzufügen**.
+
+Ein bekannter Sender kann auch ohne Empfang erscheinen. Erst wenn die Balken aktuelle Messwerte zeigen, kannst du Räume einlernen. Die Kennung bleibt bei einem Adresswechsel erhalten. Wenn du UUID, Major oder Minor änderst, gilt das Gerät als neuer Sender. Eine Kennung ist öffentlich empfangbar und kein Identitätsnachweis. Aktiviere den Sender möglichst nur zu Hause.
+
 ## Einrichten
 
 1. Im Editor **Einstellungen → Bluetooth-Ortung** öffnen.

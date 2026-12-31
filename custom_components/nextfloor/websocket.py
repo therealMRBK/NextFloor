@@ -17,7 +17,7 @@ from . import ble
 from .const import DOMAIN, SIGNAL_ANNOUNCE, SIGNAL_BUILDING_UPDATED
 from .notes import mark_note_done
 from .packs import MAX_PACK_SIZE, PackError, parse_pack, validate_payload
-from .schema import BUILDING_SCHEMA, IMAGE_DATA
+from .schema import BUILDING_SCHEMA, IMAGE_DATA, validate_ibeacon
 from .storage import NextFloorData, complete
 
 _IMAGE_ID = vol.All(str, vol.Length(min=1, max=64), vol.Match(r"^[A-Za-z0-9_\-.]+$"))
@@ -395,6 +395,7 @@ def ws_ble_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "nextfloor/ble/scan",
+        vol.Exclusive("ibeacon", "tag"): validate_ibeacon,
         vol.Exclusive("address", "tag"): vol.All(str, vol.Match(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")),
         vol.Exclusive("entity", "tag"): vol.All(str, vol.Match(r"^device_tracker\.[a-z0-9_]+$")),
     }
@@ -403,8 +404,7 @@ def ws_ble_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 @callback
 def ws_ble_scan(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """What every scanner hears of a tag right now (the editor polls this while you walk through a room)."""
-    address = ble.tag_address(hass, msg)
-    readings = ble.scanner_readings(hass, address) if address else {}
+    address, readings = ble.scan(hass, msg)
     connection.send_result(
         msg["id"],
         {
