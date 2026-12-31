@@ -147,3 +147,26 @@ test("plain wall colours: painted plaster returns its bare paint before texture 
   assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
   assert.match(shader.fragmentShader, /wm == 8[\s\S]*vec3 paint = nfPaint\(vNfTile\.y\);\s+if \(uNfPlainWalls > 0\.5\) return paint;/);
 });
+
+test("the shades of lit lamps keep their colour, blue and white tones included", () => {
+  const uniform = { value: 4 };
+  const lamp = themed(new MeshBasicMaterial(), uniform, false, false, "", false, true);
+  const plain = themed(new MeshBasicMaterial(), uniform);
+  assert.notEqual(lamp.customProgramCacheKey(), plain.customProgramCacheKey());
+  const compile = (m: MeshBasicMaterial) => {
+    const shader = { uniforms: {}, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+    m.onBeforeCompile(shader as never, undefined as never);
+    return shader;
+  };
+  assert.ok(compile(lamp).fragmentShader.startsWith("#define NF_LIT"));
+  assert.ok(compile(lamp).vertexShader.includes("vNfLit = lit;"));
+  assert.ok(!compile(plain).fragmentShader.includes("#define NF_LIT"));
+  assert.ok(!compile(plain).vertexShader.includes("vNfLit"));
+  // nordic, warm evening and minimal: the neutral ramp comes after the colours that stay, and a lit shade is always one of those
+  const source = compile(lamp).fragmentShader;
+  assert.match(source, /bool nfOwnColour\(vec3 c, float saturation\) \{\s+return nfLitShade\(\) \|\|/);
+  for (const [look, ramp] of [[5, "vec3 warm"], [6, "vec3 dusk"], [7, "return mix(vec3(0.54"]] as const) {
+    const branch = source.slice(source.indexOf(`uTheme == ${look})`));
+    assert.ok(branch.indexOf("nfOwnColour(c, saturation)") > 0 && branch.indexOf("nfOwnColour(c, saturation)") < branch.indexOf(ramp), `look ${look}`);
+  }
+});
