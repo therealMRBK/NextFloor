@@ -10,6 +10,7 @@ type Point = [number, number, number];
 /** How wide a marker is at most in the room (m), and the smallest place to tap (CSS px). */
 export const PERSON_SIZE = 0.7;
 export const CAMERA_SIZE = 0.35;
+export const NAME_SIZE = 0.4;
 export const FINGER = 26;
 
 /** The scale that keeps a marker of `native` px no wider than `metres` at this distance; never above 1. */
@@ -41,6 +42,29 @@ export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: 
   });
   return eye[1] + dy * exit > top;
 }
+
+/** The place just in front of a camera's lens: the camera itself may be drawn inside the wall it hangs on. */
+export function lensPoint(at: { x: number; y: number; z: number }, rotation: number | null | undefined): Point {
+  if (!rotation) return [at.x, at.y, at.z];
+  const a = (rotation * Math.PI) / 180;
+  return [at.x - 0.2 * Math.sin(a), at.y, at.z + 0.2 * Math.cos(a)];
+}
+
+/** Where a room's name stands in its room (above its floor), or null when a wall hides it or it would lie over another room. */
+export function nameSpot(eye: Point, axes: { right: Point; up: Point }, middle: Vec2, half: Vec2, room: { points: readonly Vec2[]; ground: number; top: number }, things: Obstacles, open: number): Point | null {
+  const walls = { walls: things.walls, boxes: [] };
+  for (const y of NAME_HEIGHTS) {
+    const at: Point = [middle[0], room.ground + y, middle[1]];
+    const free = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].every(([u, v]) => {
+      const p = [0, 1, 2].map((i) => at[i] + u * half[0] * axes.right[i] + v * half[1] * axes.up[i]) as Point;
+      return !covered(eye, p, walls, open) && !overOtherRoom(eye, p, room.points, room.top);
+    });
+    if (free) return at;
+  }
+  return null;
+}
+
+const NAME_HEIGHTS = [1.2, 0.6, 1.8];
 
 /** Heights and steps (away from the viewer, sideways) that are tried when the person's own place is covered. */
 const HEIGHTS = [0.9, 1.15, 1.5];

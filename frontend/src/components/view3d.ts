@@ -1401,7 +1401,8 @@ export class NfView3d extends LitElement {
         const t = roomClimateValue(hass, floor, room, "temperature");
         const h = roomClimateValue(hass, floor, room, "humidity");
         if (t === null && h === null) continue;
-        cards.set(room.id, { temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
+        // a card is read from across the house: whole degrees Fahrenheit, tenths only in Celsius, and the unit is known
+        cards.set(room.id, { name: this.roomLabels ? room.name : "", temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), tempUnit(hass) === "°F" ? 0 : 1)}°` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
       }
     return cards;
   }

@@ -18,13 +18,14 @@ test("the widest free piece of a wall is found between what covers it", () => {
   assert.deepEqual(widestGap(4, [[2.5, 3], [0.5, 1]]), [1, 2.5]);
   assert.deepEqual(widestGap(4, [[0, 3], [1, 2]]), [3, 4]);
   assert.equal(widestGap(4, [[-1, 5]]), null);
+  assert.deepEqual(widestGap(4, [[7, 9], [-3, -2]]), [0, 4], "pieces beyond its ends take nothing away");
 });
 
 test("every wall offers its middle, looking into the room; a cabinet pushes the card beside it, a low table does not", () => {
   const free = spotsOf();
   assert.equal(free.length, 4);
   const back = free.find((s) => s.bucket === 0)!;
-  assert.ok(Math.abs(back.x - 2) < 1e-6 && back.z > 0.05 && back.z < 0.15);
+  assert.ok(Math.abs(back.x - 2) < 1e-6 && back.z > 0.1 && back.z < 0.2);
   assert.ok(Math.abs(back.normal[0]) < 1e-9 && back.normal[1] === 1);
   assert.ok(spotsOf([cabinet]).find((s) => s.bucket === 0)!.x > 3.3);
   assert.ok(Math.abs(spotsOf([{ ...cabinet, h: 0.8 }]).find((s) => s.bucket === 0)!.x - 2) < 1e-6);
@@ -60,4 +61,20 @@ test("the card stays while it can be read and moves only for a clearly better wa
   assert.equal(pickSpot([0, 0.3], 0), 1);
   assert.equal(pickSpot([0, 0], 0), -1);
   assert.equal(pickSpot([], -1), -1);
+});
+
+test("where the full card does not fit it goes higher first, then gets smaller", () => {
+  const at = (furniture: object[]) => spotsOf(furniture).find((s) => s.bucket === 0);
+  assert.equal(at([])!.scale, 1);
+  const higher = at([{ ...cabinet, x: 2, w: 3.9, h: 1.55 }])!;
+  assert.ok(higher.scale === 1 && higher.y > 1.7, `${higher.scale} ${higher.y}`);
+  const smaller = at([{ ...cabinet, x: 1.7, w: 3.4 }])!;
+  assert.ok(smaller.scale < 1 && smaller.x > 3.4, `${smaller.scale} ${smaller.x}`);
+});
+
+test("paint on a wall and panelling as large as a small room leave the wall free", () => {
+  assert.equal(spotsOf([{ ...cabinet, x: 2, z: 0.05, w: 4, d: 0.002, h: 2.5 }]).length, 4);
+  const small = { ...floorOf([{ ...cabinet, x: 1, z: 1, w: 2, d: 2, h: 2.5 }]), rooms: [{ id: "r", points: [[0, 0], [2, 0], [2, 2], [0, 2]] }] } as unknown as Floor;
+  const around = [[0, 0], [2, 0], [2, 2], [0, 2]].map((a, i, all) => ({ ...walls[i], a, b: all[(i + 1) % 4] }) as Wall);
+  assert.equal(wallSpots(small, around, buckets, [], 0.6, 0.56).get("r")?.length, 4);
 });

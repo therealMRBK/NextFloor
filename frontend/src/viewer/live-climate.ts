@@ -7,11 +7,14 @@ import type { FloorLift } from "./live-energy.ts";
 import { pickSpot, spotScore, type Obstacles, type WallSpot } from "./wall-spots.ts";
 
 export interface RoomClimate {
+  /** The room's name above the values ("": none). */
+  name: string;
   temperature: string;
   humidity: string;
 }
 
-export const CARD: [number, number] = [0.6, 0.56];
+/** Width and height in metres, large enough to read when the whole floor is in view. */
+export const CARD: [number, number] = [0.8, 0.75];
 const PX = 512 / CARD[0];
 /** A change of the wall fades out and in again, this long each (ms). */
 const FADE = 180;
@@ -42,16 +45,21 @@ function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   g.beginPath();
   g.roundRect(2, 2, W - 4, H - 4, 48);
   g.fill();
+  const font = (px: number) => `700 ${px}px Figtree, Roboto, sans-serif`;
   const rows = [
+    { text: value.name, px: 66, color: "#dfe5ea" },
     { text: value.temperature, px: 200, color: "#ffffff" },
     { text: value.humidity, px: 112, color: "#9fd4ff" },
   ].filter((r) => r.text);
+  // as large as the card allows; a long name gets smaller by itself instead of shrinking the numbers
+  const wide = (r: { text: string; px: number }) => ((g.font = font(r.px)), g.measureText(r.text).width);
+  const k = Math.min((H - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
+  for (const r of rows) r.px = Math.floor(Math.min(r.px * k, (r.px * (W - 60)) / wide(r)));
   let y = (H - rows.reduce((sum, r) => sum + r.px, 0)) / 2;
   g.textAlign = "center";
   g.textBaseline = "middle";
   for (const { text, px, color } of rows) {
-    g.font = `700 ${px}px Figtree, Roboto, sans-serif`;
-    g.font = `700 ${Math.floor(px * Math.min(1, (W - 60) / g.measureText(text).width))}px Figtree, Roboto, sans-serif`;
+    g.font = font(px);
     g.fillStyle = color;
     g.fillText(text, W / 2, y + px / 2);
     y += px;
@@ -96,8 +104,8 @@ export class ClimateLayer {
     }
   }
 
-  /** `floors`: those whose rooms may show cards now; `only`: the opened room. True while a card fades. */
-  step(now: number, eye: { x: number; y: number; z: number }, floors: readonly CardFloor[], only: string | null): boolean {
+  /** `floors`: those whose rooms may show cards now; `only`: the opened room; `inView`: a wall in the picture goes before one outside it. True while a card fades. */
+  step(now: number, eye: { x: number; y: number; z: number }, inView: (x: number, y: number, z: number) => boolean, floors: readonly CardFloor[], only: string | null): boolean {
     const share = Math.min(1, (now - this.last) / FADE);
     this.last = now;
     let moving = false;
@@ -105,7 +113,7 @@ export class ClimateLayer {
       const floor = floors.find((f) => f.spots.has(id));
       const spots = floor && (only === null || only === id) ? floor.spots.get(id)! : [];
       const y = floor ? this.lift(floor.id).y : 0;
-      card.next = pickSpot(spots.map((s) => spotScore(s, [eye.x, eye.y - y, eye.z], floor!.things, floor!.standing, floor!.glass, ...CARD)), card.at);
+      card.next = pickSpot(spots.map((s) => spotScore(s, [eye.x, eye.y - y, eye.z], floor!.things, floor!.standing, floor!.glass, ...CARD) * (inView(s.x, y + s.y, s.z) ? 1 : 0.2)), card.at);
       const m = card.mesh.material;
       const fading = card.next !== card.at && card.at >= 0 && !!spots[card.at] && m.opacity > 0;
       if (!fading) card.at = card.next;
@@ -122,8 +130,14 @@ export class ClimateLayer {
       }
       card.mesh.position.set(spot.x, y + spot.y, spot.z);
       card.mesh.rotation.set(0, Math.atan2(spot.normal[0], spot.normal[1]), 0);
+      card.mesh.scale.setScalar(spot.scale);
     }
     return moving;
+  }
+
+  /** Whether the room's card can be seen now: it names the room, so no label has to. */
+  shows(id: string): boolean {
+    return !!this.cards.get(id)?.mesh.visible;
   }
 
   private drop(id: string, card: Card): void {

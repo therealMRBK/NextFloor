@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Vec2 } from "../../model.ts";
-import type { Obstacles } from "../wall-spots.ts";
-import { markerScale, overOtherRoom, personSpot, fullSize } from "./room-markers.ts";
+import { covered, type Obstacles } from "../wall-spots.ts";
+import { markerScale, overOtherRoom, personSpot, fullSize, lensPoint, nameSpot } from "./room-markers.ts";
 
 const points: Vec2[] = [[0, 0], [4, 0], [4, 4], [0, 4]];
 const room = { points, ground: 0, top: 2.5 };
@@ -50,4 +50,20 @@ test("a marker gets its full size and tap area back when the setting is switched
   } as unknown as HTMLElement;
   assert.equal(fullSize(pin), "");
   assert.deepEqual([[...classes], props.size], [["nf-person"], 0]);
+});
+
+const wall: Obstacles = { walls: [{ a: [0, 4], b: [4, 4], top: 2.5, bucket: 1 }], boxes: [table] };
+
+test("a room's name shows from inside and over its walls, never through one", () => {
+  assert.ok(nameSpot([2, 1.6, 3.5], axes, [2, 2], [0.4, 0.1], room, wall, 0));
+  assert.equal(nameSpot([2, 1.6, 8], axes, [2, 2], [0.4, 0.1], room, wall, 0), null);
+  assert.ok(nameSpot([2, 1.6, 8], axes, [2, 2], [0.4, 0.1], { ...room, top: 0 }, wall, 1 << 1) === null, "nor over another room");
+});
+
+test("a camera drawn inside its wall shows on the side it looks to, and not from behind", () => {
+  const p = lensPoint({ x: 2, y: 2, z: 4.05 }, 180);
+  assert.ok(Math.abs(p[2] - 3.85) < 1e-9);
+  assert.equal(covered([2, 1.6, 1], p, { ...wall, boxes: [] }, 0), false);
+  assert.equal(covered([2, 1.6, 8], p, { ...wall, boxes: [] }, 0), true);
+  assert.deepEqual(lensPoint({ x: 1, y: 2, z: 3 }, undefined), [1, 2, 3]);
 });
