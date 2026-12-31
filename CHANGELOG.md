@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Single room** in the panel shows just the selected room while keeping room navigation available. Close the room to see the full plan again (#474).
+
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).

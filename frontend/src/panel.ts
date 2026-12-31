@@ -1,6 +1,7 @@
 // The sidebar page of Home Assistant: the 3D view, the editor, and the extensions page.
 
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { RoomView } from "./panel/room-view.ts";
 import { sunPosition, todayAt } from "./sun-position.ts";
 import { loadCardEditor } from "./load-card-editor.ts";
 import { BuildingController } from "./building-controller.ts";
@@ -545,7 +546,7 @@ export class NextFloorPanel extends LitElement {
   }
 
   /** A chip that toggles one remembered setting. */
-  private toggleChip(key: "roomNames" | "deviceNames" | "weather" | "sunShadows", label: Key, hint?: Key) {
+  private toggleChip(key: "isolateRoom" | "roomNames" | "deviceNames" | "weather" | "sunShadows", label: Key, hint?: Key) {
     return html`<button class="nf-chip" aria-pressed=${this._prefs[key]} title=${hint ? this.t(hint) : nothing} @click=${() => this.setPref(key, !this._prefs[key])}>${this.t(label)}</button>`;
   }
 
@@ -580,6 +581,7 @@ export class NextFloorPanel extends LitElement {
             ${stacks.map((m) => html`<button aria-pressed=${p.floorStack === m} @click=${() => this.setPref("floorStack", m)}>${t(`floor_stack_short_${m}` as Key)}</button>`)}
           </div>`
         : nothing}
+      ${this.toggleChip("isolateRoom", "isolate_room", "isolate_room_hint")}
       <div class="nf-seg" role="group" aria-label=${t("heatmap")}>
         ${heats.map((m) => html`<button aria-pressed=${p.heat === m} @click=${() => this.setPref("heat", m)}>${t(m === "none" ? "heat_off" : (`heat_short_${m}` as Key))}</button>`)}
       </div>
@@ -593,6 +595,8 @@ export class NextFloorPanel extends LitElement {
       ${toggle}${back}
     </div>`;
   }
+
+  private readonly roomView = new RoomView();
 
   private renderView(building: Building) {
     if (!building.floors.some((f) => f.rooms.length)) {
@@ -614,7 +618,7 @@ export class NextFloorPanel extends LitElement {
           class="nf-body"
           ?floor-tabs=${building.floors.length > 1 && (!p.clean || building.settings.tablet_ui?.show_nav_in_kiosk)}
           .hass=${controlHass(this.hass, p.viewOnly)}
-          .building=${building}
+          .building=${this.roomView.plan(building, room?.id, p.isolateRoom, this._mode, this._outside, this._furnish)}
           .packs=${this.data.packs}
           .floorStack=${p.floorStack}
           .roomLabels=${p.roomNames}

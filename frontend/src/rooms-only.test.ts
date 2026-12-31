@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { RoomView } from "./panel/room-view.ts";
 import { test } from "node:test";
 import { floorWalls } from "./geometry/walls.ts";
 import { hiddenFurniture, withoutHidden } from "./entities/visibility.ts";
@@ -149,4 +150,25 @@ test("a hidden stair on an omitted floor contributes neither steps nor its hole 
   const visible = roomViewSource(withoutHidden(reduced, hiddenFurniture(hass("on"), reduced)).floors[0])!;
   assert.equal(connectedStairs(visible.floors, visible.floor, visible.floor.rooms).length, 1);
   assert.equal(stairHoles(visible.floors, visible.floor).length, 1);
+});
+
+test("panel switches rooms across floors and restores the original plan for editing and furnishing", () => {
+  const view = new RoomView();
+  const b = house();
+  const select = (id?: string) => view.plan(b, id, true, "view", false, false);
+  const a = select("a");
+  assert.equal(select("a"), a);
+  assert.deepEqual(select("b").floors[0].rooms.map(r => r.id), ["b"]);
+  assert.equal(select("d").floors[0].id, "u");
+  assert.equal(select(), b);
+  assert.equal(select("missing"), b);
+  for (const [enabled, mode, outside, furnishing] of [
+    [false, "view", false, false], [true, "editor", false, false],
+    [true, "view", true, false], [true, "view", false, true],
+  ] as const) {
+    assert.notEqual(select("a"), b);
+    assert.equal(view.plan(b, "a", enabled, mode, outside, furnishing), b);
+  }
+  assert.equal(b.floors[0].rooms.length, 3);
+  assert.notEqual(select("a"), view.plan(house(), "a", true, "view", false, false));
 });
