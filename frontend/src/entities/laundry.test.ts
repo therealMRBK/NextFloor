@@ -72,3 +72,23 @@ test("the states of LG, Home Connect, Miele and Samsung", () => {
   // Miele: switched on is not running yet
   assert.equal(now({ "sensor.washer_status": "on", "sensor.washer_program_phase": "not_running" })?.stage, "on");
 });
+
+test("a Samsung machine read on the home network: the stage sits in the progress sensor, the time left in minutes", () => {
+  const dryer = (machine: string, progress: string, power = "on", seen = "2026-12-30T11:59:00Z") =>
+    now({
+      "sensor.dryer_machine_state": machine,
+      "sensor.dryer_progress": progress,
+      "sensor.dryer_progress_percent": ["40", { unit_of_measurement: "%" }],
+      "sensor.dryer_completion_time": ["25", { device_class: "duration", unit_of_measurement: "min" }],
+      "sensor.dryer_job_beginning_status": "none",
+      "binary_sensor.dryer_power_state": power,
+      "sensor.dryer_last_response": [seen, { device_class: "timestamp" }],
+    } as Parameters<typeof home>[0]);
+  for (const [word, stage] of [["weightsensing", "sense"], ["wash", "wash"], ["rinse", "rinse"], ["spin", "spin"], ["drying", "dry"], ["cooling", "cool"], ["cleaningfilter", "run"]])
+    assert.deepEqual(dryer("active", word), { stage, minutes: 25, part: 0.4 }, word);
+  assert.equal(dryer("pause", "drying")?.stage, "pause");
+  assert.equal(dryer("idle", "finish")?.stage, "done");
+  assert.equal(dryer("idle", "idle")?.stage, "on");
+  assert.equal(dryer("idle", "idle", "off")?.stage, "off");
+  assert.equal(dryer("active", "drying", "on", "2026-12-30T11:40:00Z"), null, "silent for 20 minutes");
+});

@@ -18,7 +18,7 @@ export interface LaundryNow {
 /** Sensors that hold a state or a stage in words. */
 const STATE_NAME = /state|status|phase|stage|progress|operation|job/i;
 /** Of those, the ones that tell the step inside a programme; the others tell what the machine as a whole does. */
-const STEP_NAME = /job|phase|stage|sub_?state/i;
+const STEP_NAME = /job|phase|stage|sub_?state|progress/i;
 /** The sensors that name the machine's state most plainly. */
 const MACHINE_NAME = /machine|operation|appliance|current_stat/i;
 /** A chosen programme ("cotton wash", "wash and dry") is no stage. */
@@ -26,7 +26,7 @@ const PROGRAM_NAME = /program|course|cycle|mode/i;
 /** States of something else on the same device. */
 const OTHER_NAME = /remote|wi_?fi|connect|network|update|lock|door|filter|energy|error|alarm/i;
 const PERCENT_NAME = /progress|percent|complet|fortschritt/i;
-const SEEN_NAME = /last_?seen|_seen$/i;
+const SEEN_NAME = /last_?(seen|response|contact)|_seen$/i;
 /** A machine that says it runs but was not heard for this long has lost its connection. */
 const SILENT = 15 * 60_000;
 
@@ -77,11 +77,12 @@ export function laundryNow(hass: HomeAssistant, entity: string, running = false,
       else if (id === entity || (STATE_NAME.test(id) && !OTHER_NAME.test(id))) {
         const word = wordOf(st.state);
         if (!word || (isStep(word) && PROGRAM_NAME.test(id) && !/phase|stage|stat/i.test(id))) continue;
-        if (STEP_NAME.test(id)) step = isStep(step) ? step : word;
+        // a second sensor that says "none" does not take back what the first one said
+        if (STEP_NAME.test(id)) step = isStep(step) || (step && word === "idle") ? step : word;
         else machine.push([id === entity ? 0 : MACHINE_NAME.test(id) ? 1 : 2, word]);
       }
     } else if (id.startsWith("binary_sensor.") && st.attributes.device_class === "running") machine.push([1, st.state === "on" ? "run" : "idle"]);
-    else if (/^(switch|binary_sensor)\./.test(id) && (/power$/i.test(id) || (id === entity && /^(undefined|power|plug|outlet|switch)$/.test(String(st.attributes.device_class))))) power = st.state;
+    else if (/^(switch|binary_sensor)\./.test(id) && (/power(_?state)?$/i.test(id) || (id === entity && /^(undefined|power|plug|outlet|switch)$/.test(String(st.attributes.device_class))))) power = st.state;
   }
   let whole = machine.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
   if (!whole && !step && power === null && !running) return null;
