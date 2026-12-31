@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go.
+- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go, and slider and number then show what the light reports.
 
 ### Fixed
 
