@@ -54,7 +54,7 @@ import {
   type Material,
 } from "three";
 import type { Building, Floor, Furniture, PlanNote, Room, StartView } from "../model.ts";
-import { recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
+import { markLit, recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
 import { CEILING_TYPES, ceilingOf, centroid, NOTE_Y, noteDoable, noteDue, furnitureFootprint, pointInPolygon, polygonArea, openingStyle, WALL_LAMP_Y } from "../model.ts";
 import { roofRider, roofUnderAt, sectionCutsBelow } from "../roof-sections.ts";
 import { centredAt, floorLabelPosition, floorShowsMarkers, floorShowsPersons, floorShowsOutdoorMarkers, LabelPlacer, leftAt, project, stackFloorLabels, type FloorLabel, type ScreenPoint } from "./scene/labels.ts";
@@ -2444,12 +2444,14 @@ export class NextFloorViewer {
       fv.lampShade = shadeFactors(buf.c);
       fv.lampMesh.geometry.dispose();
       fv.lampMesh.geometry = buf.geometry();
+      fv.lampMesh.geometry.setAttribute("lit", new Float32BufferAttribute(new Float32Array(fv.lampShade.length), 1));
       fv.lampMesh.visible = buf.count > 0;
     }
     if (colorSig === fv.lampColorSig) return;
     fv.lampColorSig = colorSig;
     const attr = fv.lampMesh.geometry.getAttribute("color") as Float32BufferAttribute;
     const colors = attr.array as Float32Array;
+    const lit = fv.lampMesh.geometry.getAttribute("lit") as Float32BufferAttribute;
     lamps.forEach((d, i) => {
       const range = fv.lampRanges.get(d.furnitureId ?? d.id);
       if (!range) return;
@@ -2462,8 +2464,10 @@ export class NextFloorViewer {
       // the model's colours come from hex values: convert the same way (colour management)
       const c = new Color(shadeC.getHex());
       recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
+      markLit(lit.array as Float32Array, fv.lampShade, range, !!glow);
     });
     attr.needsUpdate = true;
+    lit.needsUpdate = true;
     this.buildHalos(fv);
   }
 
