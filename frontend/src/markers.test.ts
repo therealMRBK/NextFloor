@@ -51,6 +51,13 @@ test("optional furniture readings carry units and suppress missing states", () =
   assert.equal(furnitureSensorReadout(hass, undefined), "");
 });
 
+test("a furniture sensor badge keeps the decimal places set in Home Assistant", () => {
+  const cost = state("sensor.cost", "0.2", { unit_of_measurement: "€" });
+  const hass = hassOf([cost], { language: "de", entities: { "sensor.cost": { entity_id: "sensor.cost", display_precision: 2 } } });
+  assert.equal(furnitureSensorReadout(hass, cost), "0,20 €");
+  assert.equal(furnitureSensorReadout(hassOf([cost], { language: "de" }), cost), "0,2 €");
+});
+
 test("a media player shows what runs, a heater its temperature", () => {
   const hass = hassOf([]);
   assert.equal(stateText(hass, state("media_player.tv", "playing", { app_name: "Netflix", media_title: "Show" })), "Netflix");

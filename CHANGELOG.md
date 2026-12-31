@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+## [0.39.13] - 2026-12-31
+
+### Fixed
+
+- **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
+- **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
+- **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
+
 ## [0.39.12] - 2026-12-30
 
 ### Fixed
@@ -1323,7 +1331,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
 [0.39.10]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...v0.39.10

@@ -5,6 +5,7 @@
 import type { Wall } from "../../geometry/walls.ts";
 import { outdoorStanding, pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
 import type { OpeningInfo } from "../build.ts";
+import { wallBottomAt } from "../build/placement.ts";
 import { LOWER_OFFSET } from "../geo.ts";
 import { outdoorHoles, outdoorSurface } from "../outdoor.ts";
 
@@ -142,7 +143,8 @@ export function buildLightSurface(
     // cells break at the cut and at every sill, top and side of an opening, so the hole a window leaves in the lit face
     // matches the window (a cell is lit or dark as a whole)
     const heightBreaks = [cutAt, (cutAt + top) / 2, ...spans.flatMap((g) => [g.y0 + 0.01, g.y1 - 0.01])];
-    const stations = breaks(spans.flatMap((g) => [g.s0, g.s1]), 0, length);
+    const openingStations = spans.flatMap((g) => [g.s0, g.s1]);
+    const hangAt = wallBottomAt(wall);
 
     for (const side of [1, -1] as const) {
       const roomId = side > 0 ? wall.roomLeft : wall.roomRight;
@@ -155,6 +157,15 @@ export function buildLightSurface(
       if (bottom < cutAt && cutAt <= bottom + 0.005) bottom = cutAt;
       if (bottom >= top - 0.02) continue;
       const heights = breaks(heightBreaks, bottom, top - 0.02);
+      const bottomAt = (s: number) => hangAt
+        ? hangAt(wall.a[0] + along[0] * s, wall.a[1] + along[1] * s) + 0.02
+        : bottom;
+      const startBottom = bottomAt(0);
+      const bottomRise = bottomAt(length) - startBottom;
+      // Split where the hanging edge crosses a horizontal band (including the cut and opening edges).
+      const bottomStations = bottomRise ? heights.map((y) => (y - startBottom) * length / bottomRise) : [];
+      const stations = [...breaks(openingStations, 0, length), ...bottomStations.filter((s) => s > 0 && s < length)]
+        .sort((a, b) => a - b).filter((s, i, sorted) => i === 0 || s - sorted[i - 1] > 1e-8);
       const faceDistance = (side > 0 ? wall.left : wall.right) + FACE_GAP;
       const normal: Vec2 = [leftNormal[0] * side, leftNormal[1] * side];
       const point = (s: number, y: number) => [wall.a[0] + along[0] * s + normal[0] * faceDistance, y, wall.a[1] + along[1] * s + normal[1] * faceDistance];
@@ -171,14 +182,27 @@ export function buildLightSurface(
         for (let k = 0; k < steps; k++) {
           const s0 = stations[p] + (span / steps) * k;
           const s1 = stations[p] + (span / steps) * (k + 1);
+          const bottomA = bottomAt(s0);
+          const bottomB = bottomAt(s1);
           for (let h = 0; h + 1 < heights.length; h++) {
             const [y0, y1] = [heights[h], heights[h + 1]];
             if (y1 - y0 < 0.01) continue;
             const [sm, ym] = [(s0 + s1) / 2, (y0 + y1) / 2];
             if (spans.some((g) => sm > g.s0 && sm < g.s1 && ym > g.y0 && ym < g.y1)) continue;
             const [topA, topB] = [Math.min(y1, ceilingAt(s0)), Math.min(y1, ceilingAt(s1))];
-            if (topA <= y0 + 0.005 && topB <= y0 + 0.005) continue;
-            quads.add(point(s0, y0), point(s1, y0), point(s1, Math.max(y0, topB)), point(s0, Math.max(y0, topA)), [normal[0], 0, normal[1]], ri, y0 >= cut - 1e-6 ? bucket : LOWER_OFFSET + bucket);
+            const [lowA, lowB] = [Math.max(y0, bottomA), Math.max(y0, bottomB)];
+            const [gapA, gapB] = [topA - lowA, topB - lowB];
+            if (gapA <= 0.005 && gapB <= 0.005) continue;
+            let [a, b] = [point(s0, lowA), point(s1, lowB)];
+            let [c, d] = [point(s1, Math.max(lowB, topB)), point(s0, Math.max(lowA, topA))];
+            if (hangAt && (gapA < 0 || gapB < 0)) {
+              // Close the triangle where the two edges meet, including where a roof cuts through the hanging edge.
+              const t = gapA / (gapA - gapB);
+              const tip = point(s0 + (s1 - s0) * t, lowA + (lowB - lowA) * t);
+              if (gapA < 0) a = d = tip;
+              else b = c = tip;
+            }
+            quads.add(a, b, c, d, [normal[0], 0, normal[1]], ri, y0 >= cut - 1e-6 ? bucket : LOWER_OFFSET + bucket);
           }
         }
       }
