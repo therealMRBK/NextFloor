@@ -699,7 +699,7 @@ export class NfRoomPanel extends LitElement {
     const id = st.entity_id;
     const simple = !!this.placedAs(id)?.simple;
     return html`<div class="nf-rp-row">
-      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(a.rgb_color) : ""}>${icon("light")}</span>
+      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(st) : ""}>${icon("light")}</span>
       ${this.nameButton(id)}
       <span class="nf-rp-state">${this.stateOf(st)}</span>
       ${this.toggle(st, on, () => this.call("light", "toggle", { entity_id: id }))}
