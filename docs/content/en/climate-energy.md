@@ -24,7 +24,7 @@ The temperature scale is a summer scale from May to September and a winter scale
 
 ## On the walls
 
-Switch on *Temperature and humidity on the walls* in the [settings](outside.md) and every room with a sensor shows its values on a card at one of its walls. The card looks for a free place beside doors, windows and cabinets, and moves to another wall when you turn the view. With a room open, only that room shows its card. A room can leave its card out in its own form.
+Switch on *Temperature and humidity on the walls* in the [settings](outside.md) and every room with a sensor shows its values on a card at one of its walls. The card looks for a free place beside doors, windows and cabinets, and moves to another wall when you turn the view. The cards need *Tall walls*: *Cut* and *Sloped* leave no room for them. With a room open, only that room shows its card. A room can leave its card out in its own form.
 
 ## In the room panel
 
