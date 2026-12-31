@@ -15,34 +15,56 @@ export interface LaundryNow {
   part: number | null;
 }
 
-/** Sensors that hold a state or a stage in words (a chosen programme such as "cotton wash" is none). */
-const STATE_NAME = /state|status|phase|stage|progress|operation|job|cycle/i;
+/** Sensors that hold a state or a stage in words. */
+const STATE_NAME = /state|status|phase|stage|progress|operation|job/i;
+/** Of those, the ones that tell the step inside a programme; the others tell what the machine as a whole does. */
+const STEP_NAME = /job|phase|stage|sub_?state/i;
+/** The sensors that name the machine's state most plainly. */
+const MACHINE_NAME = /machine|operation|appliance|current_stat/i;
+/** A chosen programme ("cotton wash", "wash and dry") is no stage. */
+const PROGRAM_NAME = /program|course|cycle|mode/i;
+/** States of something else on the same device. */
+const OTHER_NAME = /remote|wi_?fi|connect|network|update|lock|door|filter|energy|error|alarm/i;
 const PERCENT_NAME = /progress|percent|complet|fortschritt/i;
 const SEEN_NAME = /last_?seen|_seen$/i;
 /** A machine that says it runs but was not heard for this long has lost its connection. */
 const SILENT = 15 * 60_000;
 
-/** The first match wins: "weight_sensing" is no wash, "rinse_spin" is a rinse. */
-const WORDS: [RegExp, LaundryStage | "idle"][] = [
-  [/paus/, "pause"],
-  [/finish|complete|^done|^end|program_ended|fertig|beendet/, "done"],
-  [/not_running|^(off|idle|none|stop|stopped|standby|inactive|ready|aus|bereit|programmed|waiting_to_start)$/, "idle"],
-  [/sens|weigh|detect/, "sense"],
+type Word = LaundryStage | "idle";
+
+/** The first match wins: "weight_sensing" is no wash, "rinse_spin" is a rinse, "delay_wash" still waits. */
+const WORDS: [RegExp, Word][] = [
+  [/paus|hold|interrupt|action_?required/, "pause"],
+  [/^(finish|complete|done|end)|_ended|_complete|fertig|beendet/, "done"],
+  [/not_running|delay|reserved|ready|waiting|^(power_?off|off|idle|none|stop|stopped|standby|inactive|initial|sleep|abort(ing|ed)|error|failure|aus|bereit|programmed)$/, "idle"],
+  [/sens|weigh|detect|detergent_amount/, "sense"],
   [/rins|spül|spuel/, "rinse"],
   [/spin|schleuder/, "spin"],
   [/cool|abkühl/, "cool"],
-  [/dry|trock/, "dry"],
+  [/dry|trock|dehumid/, "dry"],
   [/wash|wasch|soak/, "wash"],
-  [/^(on|active|in_use|läuft)$|^run/, "run"],
+  [/^(on|power_?on|an)$/, "on"],
+  [/^(active|in_use|läuft)$|^run|wrinkle|crease|refresh|steam|sanit|drain|care|freez|frozen|thaw/, "run"],
 ];
 
-const stageOf = (word: string) => WORDS.find(([match]) => match.test(word.trim().toLowerCase().replace(/[\s-]+/g, "_")))?.[1] ?? null;
+/** "BSH.Common.EnumType.OperationState.Run" and "Run" are the same word. */
+const wordOf = (state: string): Word | null => {
+  const word = state.split(".").pop()!.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return WORDS.find(([match]) => match.test(word))?.[1] ?? null;
+};
 
-/** The machine's stage from the entity it is linked to and its device's other sensors; null when none of them can be reached. */
+/** Words that name a step of the programme. */
+const isStep = (word: Word | null | undefined): word is LaundryStage => !!word && !["idle", "on", "run", "pause", "done"].includes(word);
+
+/**
+ * The machine's stage from the entity it is linked to and its device's other sensors; null when none of them can be reached. What the
+ * machine as a whole does decides first: a step left over from the last programme neither makes a machine run nor ends one that runs.
+ */
 export function laundryNow(hass: HomeAssistant, entity: string, running = false, now = Date.now()): LaundryNow | null {
   const ids = [...new Set([entity, ...deviceSiblings(hass, entity)])];
   const states = ids.map((id) => hass.states[id]).filter((st) => st && !isUnavailable(st) && st.state !== "");
-  const said = new Set<LaundryStage | "idle">();
+  const machine: [number, Word][] = [];
+  let step: Word | null = null;
   let part: number | null = null;
   let seen = NaN;
   let power: string | null = null;
@@ -52,19 +74,23 @@ export function laundryNow(hass: HomeAssistant, entity: string, running = false,
       const value = Number(st.state);
       if (st.attributes.unit_of_measurement === "%" && PERCENT_NAME.test(id) && Number.isFinite(value)) part = Math.min(1, Math.max(0, value / 100));
       else if (st.attributes.device_class === "timestamp" && SEEN_NAME.test(id)) seen = Date.parse(st.state);
-      else if (STATE_NAME.test(id) || id === entity) {
-        const stage = stageOf(st.state);
-        if (stage) said.add(stage);
+      else if (id === entity || (STATE_NAME.test(id) && !OTHER_NAME.test(id))) {
+        const word = wordOf(st.state);
+        if (!word || (isStep(word) && PROGRAM_NAME.test(id) && !/phase|stage|stat/i.test(id))) continue;
+        if (STEP_NAME.test(id)) step = isStep(step) ? step : word;
+        else machine.push([id === entity ? 0 : MACHINE_NAME.test(id) ? 1 : 2, word]);
       }
-    } else if (/^(switch|binary_sensor)\./.test(id) && (id === entity || /power/i.test(id))) power = st.state;
+    } else if (id.startsWith("binary_sensor.") && st.attributes.device_class === "running") machine.push([1, st.state === "on" ? "run" : "idle"]);
+    else if (/^(switch|binary_sensor)\./.test(id) && (/power$/i.test(id) || (id === entity && /^(undefined|power|plug|outlet|switch)$/.test(String(st.attributes.device_class))))) power = st.state;
   }
-  if (!said.size && power === null && !running) return null;
-  const stage = [...said].find((s): s is LaundryStage => !["idle", "run", "pause", "done"].includes(s));
-  const runs = said.has("run") || (!!stage && !said.has("idle")) || (running && !said.has("idle") && !said.has("done"));
-  if (said.has("pause") || (runs && !said.has("done"))) {
-    if (now - seen > SILENT) return null;
-    return { stage: said.has("pause") ? "pause" : (stage ?? "run"), minutes: remainingMinutes(hass, ids, now), part };
-  }
-  if (said.has("done")) return { stage: "done", minutes: null, part: 1 };
-  return { stage: power === "off" ? "off" : "on", minutes: null, part: null };
+  let whole = machine.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
+  if (!whole && !step && power === null && !running) return null;
+  if (power === "off" && !running) return { stage: "off", minutes: null, part: null };
+  // a machine that only says "on" runs unless its step says otherwise; without a word about the whole the step decides
+  if (whole === "on") whole = step === "idle" || step === "done" ? "idle" : "run";
+  whole ??= step ?? (running ? "run" : "idle");
+  if (whole === "done" || (whole === "idle" && step === "done")) return { stage: "done", minutes: null, part: 1 };
+  if (whole === "idle") return { stage: "on", minutes: null, part: null };
+  if (now - seen > SILENT) return null;
+  return { stage: whole === "run" && isStep(step) ? step : whole, minutes: remainingMinutes(hass, ids, now), part };
 }

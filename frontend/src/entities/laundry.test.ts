@@ -44,3 +44,31 @@ test("a machine that cannot be reached, or fell silent while running, shows noth
   assert.equal(running("2026-12-30T11:40:00Z"), null);
   assert.equal(running("2026-12-30T11:50:00Z")?.stage, "run");
 });
+
+test("what the machine as a whole does goes before words left over from the last programme", () => {
+  assert.equal(now({ "sensor.washer_machine_state": "run", "sensor.washer_job_state": "finish" })?.stage, "run");
+  assert.equal(now({ "sensor.washer_job_state": "finish", "sensor.washer_machine_state": "run" })?.stage, "run", "also when the step is the linked one");
+  assert.equal(now({ "sensor.washer_machine_state": "stop", "sensor.washer_job_state": "spin" })?.stage, "on");
+  assert.equal(now({ "sensor.washer_machine_state": "stop", "sensor.washer_phase": "paused" })?.stage, "on");
+  for (const left of ["run", "pause", "finish"]) assert.equal(now({ "switch.washer_power": "off", "sensor.washer_machine_state": left })?.stage, "off", left);
+});
+
+test("the name of the programme is no stage, and other states of the device are none either", () => {
+  assert.equal(now({ "sensor.dryer_machine_state": "run", "sensor.dryer_program_state_name": "none", "sensor.dryer_program": "Wash and dry" })?.stage, "run");
+  assert.equal(now({ "sensor.washer_machine_state": "stop", "sensor.washer_cycle": "cotton wash" })?.stage, "on");
+  assert.equal(now({ "sensor.washer_machine_state": "run", "sensor.washer_program_phase": "main_wash", "sensor.washer_program": "Spin only" })?.stage, "wash");
+  assert.equal(now({ "sensor.washer_machine_state": "stop", "sensor.washer_remote_control_status": "active", "sensor.washer_door_state": "ready" })?.stage, "on");
+});
+
+test("the states of LG, Home Connect, Miele and Samsung", () => {
+  const one = (id: string, word: string) => now({ [`sensor.washer_${id}`]: word })?.stage;
+  const table: [string, Record<string, string>][] = [
+    ["current_status", { power_off: "on", initial: "on", detecting: "sense", running: "run", rinsing: "rinse", spinning: "spin", drying: "dry", end: "done", pause: "pause", reserved: "on", steam_softening: "run", refreshing: "run", cooling: "cool", error: "on" }],
+    ["operation_state", { inactive: "on", ready: "on", delayedstart: "on", run: "run", pause: "pause", actionrequired: "pause", finished: "done", aborting: "on", "BSH.Common.EnumType.OperationState.Run": "run" }],
+    ["job_state", { air_wash: "wash", ai_rinse: "rinse", delay_wash: "on", wrinkle_prevent: "run", freeze_protection: "run", dehumidifying: "dry", internal_care: "run", none: "on" }],
+    ["status", { in_use: "run", program_ended: "done", program_interrupted: "pause", rinse_hold: "pause", waiting_to_start: "on", programmed: "on" }],
+  ];
+  for (const [id, words] of table) for (const [word, stage] of Object.entries(words)) assert.equal(one(id, word), stage, word);
+  // Miele: switched on is not running yet
+  assert.equal(now({ "sensor.washer_status": "on", "sensor.washer_program_phase": "not_running" })?.stage, "on");
+});
