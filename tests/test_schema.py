@@ -168,11 +168,16 @@ def test_light_presets_are_optional_and_checked() -> None:
     assert "light_presets" not in SETTINGS_SCHEMA(SETTINGS)
     good = [{"id": "a", "color": "#ff8000"}, {"id": "b", "kelvin": 3000}, {"id": "c", "effect": "Fire"}]
     assert SETTINGS_SCHEMA({**SETTINGS, "light_presets": good})["light_presets"] == good
+    # an effect without a name yet can be saved, the room panel leaves it out
+    assert SETTINGS_SCHEMA({**SETTINGS, "light_presets": [{"id": "a", "effect": ""}]})["light_presets"]
     for bad in (
         {"id": "a", "color": "red"},
         {"id": "a", "kelvin": 900},
         {"id": "a", "effect": "x" * 256},
         {"kelvin": 3000},
+        {"id": "a"},
+        {"id": "a", "color": "#ff8000", "kelvin": 3000},
+        {"id": "a", "kelvin": 3000, "effect": "Fire"},
     ):
         with pytest.raises(vol.Invalid):
             SETTINGS_SCHEMA({**SETTINGS, "light_presets": [bad]})

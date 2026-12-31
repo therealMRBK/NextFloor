@@ -1,4 +1,10 @@
 {
+  "light_presets": "Valojen esiasetukset",
+  "light_presets_hint": "Painikkeet jokaisen palavan valon alla huonepaneelissa. Valo näyttää vain sen, mihin se pystyy. Ilman omaa luetteloa näkyvät kuusi sisäänrakennettua väriä.",
+  "light_preset_kind": "Tyyppi",
+  "light_preset_effect": "Tehoste",
+  "light_preset_add": "Valon esiasetus",
+  "light_preset_unfinished": "Vielä ilman nimeä: painike tulee näkyviin, kun tähän on kirjoitettu tehoste.",
   "accent": "Korostusväri",
   "accent_reset": "Takaisin syaaniin",
   "alert_alarm_by": "Hälytyksen laukaisi {cause}",

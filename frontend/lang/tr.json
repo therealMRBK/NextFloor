@@ -1,4 +1,10 @@
 {
+  "light_presets": "Işık ön ayarları",
+  "light_presets_hint": "Oda panelinde açık olan her ışığın altındaki düğmeler. Bir ışık yalnızca yapabildiklerini gösterir. Kendi listeniz yoksa altı yerleşik renk görünür.",
+  "light_preset_kind": "Tür",
+  "light_preset_effect": "Efekt",
+  "light_preset_add": "Işık ön ayarı",
+  "light_preset_unfinished": "Henüz adı yok: buraya bir efekt yazılınca düğme görünür.",
   "accent": "Vurgu rengi",
   "accent_reset": "Camgöbeğine dön",
   "alert_alarm_by": "Alarmı tetikleyen: {cause}",

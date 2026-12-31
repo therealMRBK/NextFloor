@@ -1,4 +1,10 @@
 {
+  "light_presets": "Fénybeállítások",
+  "light_presets_hint": "Gombok minden bekapcsolt lámpa alatt a szobapanelen. Egy lámpa csak azt mutatja, amire képes. Saját lista nélkül a hat beépített szín jelenik meg.",
+  "light_preset_kind": "Típus",
+  "light_preset_effect": "Effektus",
+  "light_preset_add": "Fénybeállítás",
+  "light_preset_unfinished": "Még nincs neve: a gomb akkor jelenik meg, ha itt szerepel egy effektus.",
   "accent": "Kiemelő szín",
   "accent_reset": "Vissza ciánra",
   "alert_alarm_by": "Riasztást kiváltotta: {cause}",

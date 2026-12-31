@@ -4,6 +4,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { entityName, outsideEntities } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { BUTTON_ACTIONS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type LightPreset, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
+import { presetKind, presetReady } from "../../../live/light-presets.ts";
 import { entityOptions, isNumeric, isPresenceSource } from "../entities.ts";
 import { actions, checkField, colorField, entityField, hint, iconField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
@@ -197,7 +198,7 @@ function lightPresets(host: EditorHost): TemplateResult {
   const put = (i: number, value: Omit<LightPreset, "id">) => store(list.map((p, j) => (j === i ? { id: p.id, ...value } : p)));
   const effects = [...new Set(Object.values(host.hass?.states ?? {}).flatMap((st) => (st.entity_id.startsWith("light.") && Array.isArray(st.attributes.effect_list) ? (st.attributes.effect_list as string[]) : [])))].sort();
   const card = (p: LightPreset, i: number) => {
-    const kind = p.kelvin !== undefined ? "kelvin" : p.effect !== undefined ? "effect" : "color";
+    const kind = presetKind(p);
     return html`<div class="nf-form nf-own-button">
       ${selectField(host, host.t("light_preset_kind"), kind, [["color", host.t("color")], ["kelvin", host.t("color_temp")], ["effect", host.t("light_preset_effect")]] as const, (v) => put(i, v === "kelvin" ? { kelvin: 3000 } : v === "effect" ? { effect: effects[0] ?? "" } : { color: "#ffb547" }))}
       ${kind === "kelvin"
@@ -205,8 +206,9 @@ function lightPresets(host: EditorHost): TemplateResult {
         : kind === "effect"
           ? html`<label class="nf-field"
               >${host.t("light_preset_effect")}
-              <input type="text" list="nf-light-effects" maxlength="255" .value=${p.effect ?? ""} ?disabled=${!host.admin} @change=${(e: Event) => put(i, { effect: (e.target as HTMLInputElement).value })}
-            /></label>`
+              <input type="text" list="nf-light-effects" maxlength="255" .value=${p.effect ?? ""} ?disabled=${!host.admin} @change=${(e: Event) => put(i, { effect: (e.target as HTMLInputElement).value.trim() })}
+            /></label>
+              ${presetReady(p) ? nothing : hint(host.t("light_preset_unfinished"))}`
           : colorField(host, host.t("color"), p.color, "#ffb547", (v) => put(i, { color: v ?? "#ffb547" }))}
       <div class="nf-actions nf-wide">
         <button class="nf-btn" ?disabled=${i === 0} aria-label=${host.t("move_up")} @click=${() => store(moveWithin(list, i, -1))}>↑</button>

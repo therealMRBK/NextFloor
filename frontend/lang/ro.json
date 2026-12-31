@@ -1,4 +1,10 @@
 {
+  "light_presets": "Presetări de lumină",
+  "light_presets_hint": "Butoane sub fiecare lumină aprinsă din panoul camerei. O lumină arată doar ce poate face. Fără o listă proprie apar cele șase culori integrate.",
+  "light_preset_kind": "Tip",
+  "light_preset_effect": "Efect",
+  "light_preset_add": "Presetare de lumină",
+  "light_preset_unfinished": "Încă fără nume: butonul apare când aici este trecut un efect.",
   "accent": "Culoare de accent",
   "accent_reset": "Înapoi la cyan",
   "alert_alarm_by": "Alarmă declanșată de {cause}",
