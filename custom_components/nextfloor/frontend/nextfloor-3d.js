@@ -4547,7 +4547,7 @@ vec3 nfReal(vec3 c, int kind) {
   vec3 tint = c / max(strongest, 0.001);
   vec4 s;
   float shiny = 0.0;
-  bool plant = kind == 1 && vNfTile.y < 4.5 && c.g > c.r * 1.08 && c.g > c.b * 1.08;
+  bool plant = kind == 1 && vNfTile.y > -0.5 && vNfTile.y < 4.5 && c.g > c.r * 1.08 && c.g > c.b * 1.08;
   if (kind == 2 || plant) {
     bool isNeon = c.b > c.r * 1.15 && c.b > c.g * 1.05;
     vec3 fc = isNeon
