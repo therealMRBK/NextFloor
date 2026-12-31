@@ -2132,24 +2132,27 @@ export class NfView3d extends LitElement {
     if (own?.hold?.action && !this._travel) {
       this.tapGate.cancel();
       if (!this.runOwn(own.hold, own, entityId, x, y)) return false;
-    } else this.openDevice(entityId, x, y);
+    } else if (!this.openDevice(entityId, x, y)) return false;
     if (pointerId !== null) swallowPressClick(window, pointerId);
     return true;
   }
 
-  private openDevice(entityId: string, x: number, y: number): void {
+  /** Opens the menu or the details of a device; false for a pin without an entity (an own tap action alone, a switch plate). */
+  private openDevice(entityId: string, x: number, y: number): boolean {
     entityId = this.readoutTargets.get(entityId) ?? entityId;
+    if (!/^\w+\.\w+$/.test(entityId)) return false;
     // an alarm entity (alarm_control_panel.* or configured alarm_ring.entity) never toggles directly without PIN
     const arEnt = this.building?.settings.alarm_ring?.entity;
     if (entityId.startsWith("alarm_control_panel.") || (arEnt && entityId === arEnt)) {
       const dock = (this.building?.settings.quick_controls ?? []).find((g) => g.entities.length === 1 && g.entities[0] === entityId);
       if (dock) this._quickGroup = dock.id;
       else openMoreInfo(this, entityId);
-      return;
+      return true;
     }
     const kind = kindOf(entityId);
     if (kind === "light" || kind === "cover" || kind === "switch" || kind === "fan" || kind === "lock") this._menu = { entity: entityId, x, y };
     else openMoreInfo(this, entityId);
+    return true;
   }
 
   /** Swipe up or down on a lamp (brightness) or a blind (position). */
@@ -2729,7 +2732,7 @@ export class NfView3d extends LitElement {
   /**
    * Runs an own gesture of a piece. "Toggle" is the entity's usual tap (asks first, locks confirm, covers and speakers open their
    * menu, scripts are pressed, alarms need their PIN), so it goes through tapDevice; a piece without an entity does nothing. Returns whether
-   * there was something to run.
+   * something ran.
    */
   private runOwn(g: NonNullable<Furniture["tap"]>, f: Furniture, pinId: string, x: number, y: number): boolean {
     const entity = this.furnitureLinks.get(f.id)?.entity ?? f.entity ?? (pinId.startsWith("tap:") ? null : pinId);
@@ -2737,8 +2740,7 @@ export class NfView3d extends LitElement {
       if (entity) this.tapDevice(entity, x, y);
       return !!entity;
     }
-    runGesture(this.hass, this, g, entity);
-    return g.action !== "none";
+    return runGesture(this.hass, this, g, entity);
   }
 
   private tapDevice(entityId: string, x: number, y: number): void {

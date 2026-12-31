@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { pinReadout, pinStateText, pinTemperatureInText } from "./pins.ts";
+import { mock, test } from "node:test";
+import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText } from "./pins.ts";
 
 test("a pin writes its power when it has one, else its temperature (#289)", () => {
   assert.equal(pinReadout({ power: 85, powerText: "85 W", tempText: "21 °C" }), "85 W");
@@ -25,4 +25,51 @@ test("full thermostat state keeps its reading and target without repeating the t
   }
   assert.equal(pinTemperatureInText({ text: "64 °F → 68.7 °F", tempText: "68.7 °F" }), false);
   assert.equal(pinTemperatureInText({ text: "68.7 °F", tempText: "68.7 °F", power: 12 }), false);
+});
+
+/** A pin on a fake page: sends it pointer events and logs what it tells the viewer. */
+function pinOnPage() {
+  (globalThis as { document?: unknown }).document = { createElement: () => Object.assign(new EventTarget(), { dataset: {}, append() {} }) };
+  const log: string[] = [];
+  const nothing = () => {};
+  const pin = createDevicePin("light.a", { furnishing: () => false, pressedWhileFurnishing: nothing, selectWhileFurnishing: nothing, centre: () => ({ x: 0, y: 0 }), tap: () => log.push("tap"), hold: (_id, _x, _y, pointer) => log.push(`hold ${pointer}`) });
+  return { log, send: (type: string, more: object = {}) => pin.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, button: 0, shiftKey: false, ctrlKey: false, ...more })) };
+}
+
+test("a pin is held with a plain press alone, not with another button, Shift or Ctrl", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    for (const how of [{ button: 2 }, { button: 1 }, { shiftKey: true }, { ctrlKey: true }]) {
+      const p = pinOnPage();
+      p.send("pointerdown", how);
+      mock.timers.tick(600);
+      assert.deepEqual(p.log, [], JSON.stringify(how));
+    }
+    const p = pinOnPage();
+    p.send("pointerdown");
+    mock.timers.tick(600);
+    p.send("pointerup");
+    p.send("click");
+    assert.deepEqual(p.log, ["hold 1"]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a second finger on a pin does not turn the hold of the first into a tap", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const p = pinOnPage();
+    p.send("pointerdown");
+    mock.timers.tick(300);
+    p.send("pointerdown", { pointerId: 2 });
+    p.send("pointerup", { pointerId: 2 });
+    mock.timers.tick(300);
+    p.send("pointerdown", { pointerId: 2 });
+    p.send("pointerup");
+    p.send("click");
+    assert.deepEqual(p.log, ["hold 1"]);
+  } finally {
+    mock.timers.reset();
+  }
 });

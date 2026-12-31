@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
+- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
 
 ## [0.39.13] - 2026-12-31
 
@@ -15,7 +16,6 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
 - **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
-- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving that finger no longer dims the light or turns the view. Panning with the right or middle button, Shift or Ctrl no longer counts as a long press.
 
 ## [0.39.12] - 2026-12-30
 

@@ -173,42 +173,45 @@ export function sceneEntitiesOn(hass: HomeAssistant, sceneId: string | null | un
  * event ("ll-custom" is what Home Assistant's fire-dom-event sends, and what browser_mod listens for).
  * When calling `scene.turn_on`, if any switchable entity in the scene (or linked `extraEntity`) is already on,
  * toggles them off instead so a single tap acts as an on/off toggle for the scene.
+ * Returns whether it ran: an unfinished button (no target, no service) does nothing.
  */
 export function runButton(
   hass: HomeAssistant,
   from: HTMLElement,
   button: { action: string; target?: string | null; data?: Record<string, unknown> | null },
   extraEntity?: string | null,
-): void {
+): boolean {
   const target = button.target?.trim() ?? "";
   const fire = (name: string, detail: unknown) => from.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   switch (button.action) {
     case "navigate":
-      if (!target) return;
+      if (!target) return false;
       history.pushState(null, "", target);
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-      return;
+      return true;
     case "more_info":
-      if (target) fire("hass-more-info", { entityId: target });
-      return;
+      if (!target) return false;
+      fire("hass-more-info", { entityId: target });
+      return true;
     case "service": {
-      if (!target.includes(".")) return;
+      if (!target.includes(".")) return false;
       const [domain, service] = target.split(".", 2);
       if (domain === "scene" && service === "turn_on") {
         const sceneId = typeof button.data?.entity_id === "string" ? button.data.entity_id : null;
         const onIds = sceneEntitiesOn(hass, sceneId, extraEntity);
         if (onIds.length) {
           void hass.callService("homeassistant", "turn_off", { entity_id: onIds });
-          return;
+          return true;
         }
       }
       void hass.callService(domain, service, button.data ?? {});
-      return;
+      return true;
     }
     case "fire_dom_event":
       fire("ll-custom", button.data ?? {});
-      return;
+      return true;
   }
+  return false;
 }
 
 /**

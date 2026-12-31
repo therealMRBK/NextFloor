@@ -107,3 +107,27 @@ test("an interrupted long press leaves the next one untouched", () => {
     mock.timers.reset();
   }
 });
+
+test("a second finger leaves a handled long press alone until the first finger lifts", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const p = press(true);
+    const second = { pointerId: 2 };
+    p.send("pointerdown", 100);
+    mock.timers.tick(500);
+    p.send("pointerdown", 300, 100, second);
+    mock.timers.tick(500);
+    p.send("pointermove", 180);
+    p.send("pointermove", 380, 160, second);
+    p.send("pointerup", 380, 160, second);
+    p.send("pointermove", 260);
+    assert.deepEqual([p.turned(), p.panned(), p.log], [false, false, ["hold 1"]]);
+    p.send("pointerup", 260);
+    p.send("pointerdown", 100);
+    p.send("pointermove", 180);
+    p.send("pointermove", 220);
+    assert.equal(p.turned(), true, "the next drag turns it again");
+  } finally {
+    mock.timers.reset();
+  }
+});

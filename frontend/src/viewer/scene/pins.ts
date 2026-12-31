@@ -48,23 +48,34 @@ export function createDevicePin(entityId: string, hooks: PinHooks): HTMLButtonEl
 
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   let wasHeld = false;
+  /** The finger or mouse that presses the pin. */
+  let presser: number | null = null;
   const reportAt = (report: (id: string, x: number, y: number) => void) => {
     const { x, y } = hooks.centre(pin);
     report(entityId, x, y);
   };
-  const stopTimer = () => clearTimeout(holdTimer);
+  const release = (e: PointerEvent) => {
+    if (e.pointerId !== presser) return;
+    presser = null;
+    clearTimeout(holdTimer);
+  };
 
   pin.addEventListener("pointerdown", (e) => {
     if (hooks.furnishing()) return hooks.pressedWhileFurnishing(entityId);
     e.stopPropagation();
+    // a second finger changes nothing about the press of the first
+    if (presser !== null && presser !== e.pointerId) return;
+    presser = e.pointerId;
     wasHeld = false;
-    stopTimer();
+    clearTimeout(holdTimer);
+    // as in the view itself: the right or middle button, Shift and Ctrl never make a hold
+    if (e.button !== 0 || e.shiftKey || e.ctrlKey) return;
     holdTimer = setTimeout(() => {
       wasHeld = true;
       reportAt((id, x, y) => hooks.hold(id, x, y, e.pointerId));
     }, HOLD_MS);
   });
-  for (const ending of ["pointerleave", "pointercancel", "pointerup"] as const) pin.addEventListener(ending, stopTimer);
+  for (const ending of ["pointerleave", "pointercancel", "pointerup"] as const) pin.addEventListener(ending, release);
   pin.addEventListener("contextmenu", (e) => e.preventDefault());
   pin.addEventListener("click", (e) => {
     e.stopPropagation();
