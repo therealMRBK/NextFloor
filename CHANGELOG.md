@@ -9,7 +9,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
 - **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
-- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving the finger no longer dims the light or turns the view.
+- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving that finger no longer dims the light or turns the view. Panning with the right or middle button, Shift or Ctrl no longer counts as a long press.
 
 ## [0.39.12] - 2026-12-30
 

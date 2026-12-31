@@ -37,8 +37,11 @@ export interface ViewerOptions {
   onRoomDoubleTap?: (floorId: string, roomId: string) => void;
   /** A double click on a device or piece in 3D; true when it took it (else the usual double click acts). */
   onDeviceDoubleTap?: (entityId: string) => boolean;
-  /** Long press on a device marker; `keyboard` when it came from Shift+Enter or the context-menu key (always the details). */
-  onDeviceHold?: (entityId: string, x: number, y: number, keyboard?: boolean) => void;
+  /**
+   * Long press on a device marker by a finger or the mouse (`pointerId`), or null when it came from Shift+Enter or the context-menu key
+   * (always the details). Returns whether it opened something or ran an action.
+   */
+  onDeviceHold?: (entityId: string, x: number, y: number, pointerId: number | null) => boolean;
   /**
    * Vertical swipe on a device (dim a lamp, move a blind): "start" returns whether the device takes
    * it; "move" reports the distance from the start (pixels, down positive).

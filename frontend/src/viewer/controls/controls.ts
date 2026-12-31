@@ -10,8 +10,11 @@ export interface ControlEvents {
   change(): void;
   tap(x: number, y: number): void;
   doubleTap(x: number, y: number): void;
-  /** A press without moving for HOLD_MS; the release that follows is no tap. */
-  hold(x: number, y: number): void;
+  /**
+   * A press without moving for HOLD_MS; the release that follows is no tap. Returns true when it opened a menu or ran an action: the
+   * rest of that press then does nothing more. Else it can still turn into a drag.
+   */
+  hold(x: number, y: number, pointerId: number): boolean;
   /** A pointer went down: return true to take it (drag an object instead of turning the view). */
   grab?(x: number, y: number): boolean;
   drag?(x: number, y: number): void;
@@ -233,11 +236,12 @@ export class OrbitControls {
     if (this.pointers.size === 1) {
       this.press = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
       const [x, y] = this.local(e);
-      this.holdTimer = setTimeout(() => {
-        if (!this.press || this.press.moved || this.pointers.size !== 1) return;
-        this.held = true;
-        this.events.hold(x, y);
-      }, HOLD_MS);
+      // a press that pans (right or middle button, Shift, Ctrl) is never a hold, however slowly it starts
+      if (e.button === 0 && !panModifier)
+        this.holdTimer = setTimeout(() => {
+          if (!this.press || this.press.moved || this.pointers.size !== 1) return;
+          this.held = this.events.hold(x, y, e.pointerId);
+        }, HOLD_MS);
     } else {
       this.press = null;
       this.pinch = this.pinchState();
@@ -249,7 +253,7 @@ export class OrbitControls {
     if (!pointer) return;
     if (this.grabbing) return void this.events.drag?.(...this.local(e));
     if (this.held) {
-      // a long press has opened a menu: the finger still on the screen neither dims the lamp nor turns the view
+      // a long press has opened a menu or run an action: the finger still on the screen neither dims the lamp nor turns the view
       [pointer.x, pointer.y] = [e.clientX, e.clientY];
       return;
     }
