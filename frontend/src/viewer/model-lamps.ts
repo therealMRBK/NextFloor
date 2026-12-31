@@ -42,7 +42,10 @@ export const shadeLevel = (level: number): number => 0.12 + 0.88 * Math.min(1, M
 export function lampsOf<T extends { at: Rgb }>(part: Box3, model: Box3, lamps: readonly T[]): T[] {
   const inside = (box: Box3, by: number) => lamps.filter((l) => l.at[0] > box.min.x - by && l.at[0] < box.max.x + by && l.at[2] > box.min.z - by && l.at[2] < box.max.z + by && l.at[1] > model.min.y - 0.5 && l.at[1] < model.max.y + 0.5);
   const flat = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-  const own = inside(part, NEAR_PART);
+  const over = inside(part, NEAR_PART);
+  // two shades one above the other on a floor lamp: each takes the lamp at its own height
+  const level = over.filter((l) => l.at[1] > part.min.y - NEAR_PART && l.at[1] < part.max.y + NEAR_PART);
+  const own = level.length ? level : over;
   if (own.length > 1) {
     let pair: [T, T] = [own[0], own[1]];
     for (const a of own) for (const b of own) if (flat(a.at, b.at) > flat(pair[0].at, pair[1].at)) pair = [a, b];

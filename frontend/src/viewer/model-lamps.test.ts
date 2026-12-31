@@ -76,3 +76,18 @@ test("a part that is only called a lamp keeps the look of its model until a ligh
   assert.deepEqual(look(), before);
   assert.equal(tappedLamp(left, new Vector3(-0.4, 2, 0)), null);
 });
+
+test("two shades one above the other each shine like the lamp at their own height", () => {
+  const group = new Group();
+  const shade = (y: number) => {
+    const mesh = new Mesh(new BoxGeometry(0.3, 0.2, 0.3), Object.assign(new MeshStandardMaterial(), { name: "Lamp shade" }));
+    mesh.position.set(0, y, 0);
+    group.add(mesh);
+    return mesh;
+  };
+  const [low, high] = [shade(1), shade(1.6)];
+  const at = (entity: string, x: number, y: number, shine: ModelLamp["shine"]): ModelLamp => ({ entity, at: [x, y, 0], shine });
+  lightModel(group, [at("light.low", -0.05, 1, red), at("light.high", 0.05, 1.6, blue)], null);
+  assert.ok(glow(low).r > 0.9 && glow(low).b === 0);
+  assert.ok(glow(high).b > 0 && glow(high).r === 0);
+});
