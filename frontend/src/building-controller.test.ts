@@ -98,6 +98,30 @@ test("a failed save is reported, and an old backend asks for a restart", async (
   assert.equal(controller.needsRestart, true);
 });
 
+test("a connection loss during save shows the nested message and clears after retry", async () => {
+  let attempts = 0;
+  const { controller, hass } = setup({
+    "nextfloor/building/save": () => {
+      if (++attempts === 1) {
+        throw { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+      }
+      return { revision: 11 };
+    },
+  });
+  controller.setHass(hass);
+  const building = emptyBuilding();
+  controller.edit(building);
+  await controller.flush();
+  assert.equal(controller.saveState, "error");
+  assert.equal(controller.saveError, "Connection lost");
+  assert.equal(controller.needsRestart, false);
+
+  controller.edit(building);
+  await controller.flush();
+  assert.equal(controller.saveState, "saved");
+  assert.equal(controller.saveError, null);
+});
+
 test("changes from elsewhere reload the plan, our own saves do not", async () => {
   const { controller, hass, sent, emit } = setup();
   controller.hostConnected();

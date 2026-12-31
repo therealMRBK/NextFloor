@@ -43,7 +43,17 @@ function storeDraft(draft: Draft | null): void {
   }
 }
 
-const messageOf = (error: unknown): string => (error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : String(error));
+function messageOf(error: unknown): string {
+  if (error && typeof error === "object") {
+    if ("message" in error) return String(error.message);
+    // Home Assistant wraps pending command errors when the connection closes.
+    const cause = "error" in error ? error.error : undefined;
+    if (cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string") {
+      return cause.message;
+    }
+  }
+  return String(error);
+}
 
 /** Compares "1.10.1"-like versions piece by piece: negative when a is older than b, positive when newer. */
 export function compareVersions(a: string, b: string): number {
