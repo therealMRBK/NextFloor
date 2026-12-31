@@ -105,7 +105,7 @@ import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { CAMERA_SIZE, FINGER, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { CAMERA_SIZE, FINGER, fullSize, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -3883,7 +3883,7 @@ export class NextFloorViewer {
         continue;
       }
       const spot = shows ? this.screenPoint([person.x, fv.floor.elevation + fv.y + 0.9, person.z]) : null;
-      this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) : null);
+      this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + fullSize(pin) : null);
     }
     for (const marker of this.devices) {
       const pin = this.devicePins.get(marker.id)?.el;
@@ -3907,8 +3907,8 @@ export class NextFloorViewer {
         pin.classList.toggle("nf-dev-full", mode === "full");
         pin.classList.toggle("nf-dev-dim", mode === "dim");
       }
-      const camera = this.building?.settings.room_markers && (alert || marker.id.startsWith("camera."));
-      this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : ""));
+      const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
+      this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : fullSize(pin)));
     }
   }
 

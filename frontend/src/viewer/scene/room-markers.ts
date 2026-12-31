@@ -17,6 +17,15 @@ export function markerScale(metres: number, distance: number, focal: number, vie
   return Math.min(1, (metres * viewHeight * focal) / 2 / Math.max(distance, 0.01) / native);
 }
 
+/** A marker that is no thing of its room (any more) gets its own size and place to tap back; nothing to add to its transform. */
+export function fullSize(pin: Pick<HTMLElement, "classList" | "style">): "" {
+  if (pin.classList.contains("nf-in-room")) {
+    pin.classList.remove("nf-in-room");
+    pin.style.removeProperty("--nf-tap");
+  }
+  return "";
+}
+
 /** Whether what lies behind p, seen from the camera, is another room: the line of sight leaves the room over its walls. */
 export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: number): boolean {
   const [dx, dy, dz] = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
