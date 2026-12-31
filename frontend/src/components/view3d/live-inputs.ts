@@ -13,6 +13,7 @@ import type { Building, Floor, Furniture } from "../../model.ts";
 import type { HomeAssistant } from "../../types.ts";
 import { mountBase } from "../../packs.ts";
 import type { LiveScreenInput } from "../../viewer/viewer3d.ts";
+import { translate } from "../../i18n.ts";
 import type { LaundryInput } from "../../viewer/live-laundry.ts";
 import type { SpraySpot } from "../../viewer/live-water.ts";
 import type { PlanPoint } from "../../viewer/live-energy.ts";
@@ -159,7 +160,7 @@ export function laundryInPlan(hass: HomeAssistant, building: Building, links: Re
         const now = laundryNow(hass, entity, half === null && (watts ?? 0) > 10);
         if (!now) continue;
         const dryer = half === null && f.type !== "own_model" ? f.type === "dryer" : DRYER_NAME.test(`${entity} ${entityName(hass, entity)}`);
-        const name = (half === null && f.name) || furnitureName(hass, dryer ? "dryer" : "washer");
+        const name = (half === null && f.name) || (dryer ? furnitureName(hass, "dryer") : translate(hass, "laundry_washer"));
         out.push({ id: `${f.id}:${half ?? ""}`, furnitureId: f.id, floorId: floor.id, half, name, now, time: now.minutes === null ? "" : minutesText(now.minutes), dryer, door: f.laundry_sign !== "sign", sign: f.laundry_sign !== "door" });
       }
     }

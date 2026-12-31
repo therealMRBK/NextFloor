@@ -47,8 +47,8 @@ const DEG = Math.PI / 180;
 const SIZE = 512;
 /** Machines closer than this share a sign. */
 const TOGETHER = 0.9;
-/** Width of the sign in metres. */
-const SIGN = 0.62;
+/** Width of the sign in metres, large enough to read from across the floor. */
+const SIGN = 0.94;
 const FONT = "Figtree, Roboto, sans-serif";
 const BACK = "#07090c";
 const [GREEN, GREY, AMBER] = ["#5fd38a", "#9aa3ab", "#ffd24a"];
