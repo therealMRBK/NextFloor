@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropIndex, loadLightFolds, loadLightOrders, moveEntry, orderLights, saveLightFolds, saveLightOrder } from "./light-rows.ts";
+import { dropIndex, loadLightFolds, loadLightOrders, mergeOrder, moveEntry, orderLights, saveLightFolds, saveLightOrder } from "./light-rows.ts";
 
 const lights = ["light.a", "light.b", "light.c"].map((entity_id) => ({ entity_id }));
 const ids = (list: { entity_id: string }[]) => list.map((l) => l.entity_id.slice(-1)).join("");
@@ -10,6 +10,13 @@ test("lights follow the user's order, lights it does not know come after it", ()
   assert.equal(ids(orderLights(lights, ["light.c", "light.a", "light.b"])), "cab");
   assert.equal(ids(orderLights(lights, ["light.gone", "light.c"])), "cab");
   assert.equal(ids(lights), "abc");
+});
+
+test("hidden lights keep their place when the shown ones are reordered", () => {
+  assert.deepEqual(mergeOrder(undefined, ["a", "b", "c"], ["b", "a", "c"]), ["b", "a", "c"]);
+  assert.deepEqual(mergeOrder(["a", "hidden", "b"], ["a", "b", "hidden"], ["b", "a"]), ["b", "hidden", "a"]);
+  assert.deepEqual(mergeOrder(["a", "away", "b"], ["a", "b", "new"], ["b", "a"]), ["b", "away", "a", "new"]);
+  assert.deepEqual(mergeOrder([], ["a", "b", "hidden"], ["b", "a"]), ["b", "a", "hidden"]);
 });
 
 test("a dragged row lands where its edge passes the middle of a neighbour", () => {

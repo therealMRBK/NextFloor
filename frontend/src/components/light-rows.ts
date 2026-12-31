@@ -13,7 +13,7 @@ export type LightOrders = Record<string, string[]>;
 export function loadLightFolds(store: Store): Set<string> {
   try {
     const saved: unknown = JSON.parse(store.getItem(FOLD_KEY) ?? "[]");
-    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
+    return new Set(Array.isArray(saved) ? saved : []);
   } catch {
     return new Set();
   }
@@ -35,6 +35,14 @@ export function orderLights<T extends { entity_id: string }>(lights: readonly T[
     return i < 0 ? order.length : i;
   };
   return [...lights].sort((a, b) => at(a) - at(b));
+}
+
+/** The order to keep after the shown lights were put in a new one: lights that are hidden or gone just now stay where they are. */
+export function mergeOrder(known: readonly string[] | undefined, all: readonly string[], shown: readonly string[]): string[] {
+  const base = [...new Set([...(known ?? []), ...all, ...shown])];
+  const moved = new Set(shown);
+  let next = 0;
+  return base.map((id) => (moved.has(id) ? shown[next++] : id));
 }
 
 /** A copy of the list with one entry moved to another place. */
