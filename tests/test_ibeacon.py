@@ -31,8 +31,10 @@ def test_identity_and_validation():
         BLE_TAG_SCHEMA({**TAG, "address": "00:11:22:33:44:55"})
 
 
-def report(address, age=0, data=DATA):
-    return SimpleNamespace(address=address, time=monotonic() - age, manufacturer_data=data, rssi=-60, name=address)
+def report(address, age=0, data=DATA, source="local"):
+    return SimpleNamespace(
+        address=address, source=source, time=monotonic() - age, manufacturer_data=data, rssi=-60, name=address
+    )
 
 
 def receiver(source, rssi, data=DATA):
@@ -50,6 +52,10 @@ async def test_rotation_and_stale_reports(hass):
         "old": [receiver("a", -40), receiver("b", -59)],
         "new": [receiver("a", -70), receiver("c", -63), receiver("d", -127), receiver("e", -45, {})],
     }
+    for rows in devices.values():
+        for row in rows:
+            row.scanner.discovered_device_timestamps = {i.address: i.time for i in infos}
+    devices["expired"] = [receiver("local", -45)]
     with (
         patch("homeassistant.components.bluetooth", bluetooth, create=True),
         patch.object(bluetooth, "async_discovered_service_info", return_value=infos, create=True),
@@ -63,10 +69,12 @@ async def test_rotation_and_stale_reports(hass):
 
 
 async def test_names_and_deduplication(hass):
-    hass.states.async_set("device_tracker.phone", "home", {"uuid": UUID_TEXT, "major": 100, "minor": 40004})
-    assert ibeacon.choices(hass, [])[0]["rssi"] is None
-    hass.states.async_set("sensor.phone", "Transmitting", {"id": KEY, "friendly_name": "My Phone"})
-    assert ibeacon.choices(hass, [report("a"), report("b")]) == [{"id": KEY, "name": "My Phone", "rssi": -60}]
+    bluetooth = SimpleNamespace(async_scanner_devices_by_address=lambda *_: [receiver("local", -60)])
+    with patch("homeassistant.components.bluetooth", bluetooth, create=True):
+        hass.states.async_set("device_tracker.phone", "home", {"uuid": UUID_TEXT, "major": 100, "minor": 40004})
+        assert ibeacon.choices(hass, [])[0]["rssi"] is None
+        hass.states.async_set("sensor.phone", "Transmitting", {"id": KEY, "friendly_name": "My Phone"})
+        assert ibeacon.choices(hass, [report("a"), report("b")]) == [{"id": KEY, "name": "My Phone", "rssi": -60}]
 
 
 async def test_proxy_freshness_is_per_receiver(hass):
@@ -102,3 +110,40 @@ async def test_existing_mac_and_private_tracker_follow_the_original_scan_path(ha
         hass.states.async_set(tracker, "not_home", {})
         assert ble.scan(hass, {"entity": tracker}) == (None, {})
         assert read.call_count == 3
+
+
+async def test_local_scanner_with_empty_inherited_snapshot(hass):
+    info = report("phone")
+    local = receiver("local", -60)
+    other = receiver("other", -35)
+    for row in (local, other):
+        row.scanner.discovered_device_timestamps = {}
+        row.scanner.serialize_discovered_devices = lambda: SimpleNamespace(discovered_device_timestamps={})
+    bluetooth = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [local, other],
+    )
+    with patch("homeassistant.components.bluetooth", bluetooth, create=True):
+        # Only the reporting adapter can use the discovery timestamp.
+        assert ibeacon.readings(hass, KEY) == {"local": ("local", -60)}
+        info.time -= 40
+        assert ibeacon.readings(hass, KEY) == {}
+
+
+async def test_stale_preferred_address_does_not_hide_fresh_proxy(hass):
+    info = report("phone", 40, source="strong")
+    info.rssi = -40
+    strong = receiver("strong", -40)
+    weak = receiver("weak", -82)
+    strong.scanner.discovered_device_timestamps = {"phone": info.time}
+    weak.scanner.discovered_device_timestamps = {"phone": monotonic()}
+    bluetooth = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [strong, weak],
+    )
+    with patch("homeassistant.components.bluetooth", bluetooth, create=True):
+        assert ibeacon.readings(hass, KEY) == {"weak": ("weak", -82)}
+        assert ibeacon.choices(hass, [info]) == [{"id": KEY, "name": "iBeacon", "rssi": -82}]
+        weak.scanner.discovered_device_timestamps["phone"] -= 40
+        assert ibeacon.readings(hass, KEY) == {}
+        assert ibeacon.choices(hass, [info]) == []

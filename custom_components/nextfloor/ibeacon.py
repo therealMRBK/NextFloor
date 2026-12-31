@@ -24,12 +24,48 @@ def identity(data: Mapping[int, bytes]) -> str | None:
     return f"{UUID(bytes=bytes(raw[2:18]))}_{int.from_bytes(raw[18:20], 'big')}_{int.from_bytes(raw[20:22], 'big')}"
 
 
-def recent(infos: Iterable[Any]) -> Iterable[tuple[str, Any]]:
-    """Only live advertisements, including those from non-connectable proxies."""
+def _timestamps(scanner: Any) -> Mapping[str, float]:
+    """Read the public timestamp map once per scanner, including older snapshot-only proxies."""
+    times = getattr(scanner, "discovered_device_timestamps", None)
+    if times is not None:
+        return times
+    snapshot = getattr(scanner, "serialize_discovered_devices", None)
+    return snapshot().discovered_device_timestamps if callable(snapshot) else {}
+
+
+def _measurements(
+    hass: HomeAssistant, infos: Iterable[Any], wanted: str | None = None
+) -> dict[tuple[str, str], tuple[float, str, int]]:
+    """Newest (time, name, RSSI) per (beacon, receiver), across address changes."""
+    from homeassistant.components import bluetooth
+
     cutoff = monotonic() - MAX_AGE
+    timestamps: dict[str, Mapping[str, float]] = {}
+    latest: dict[tuple[str, str], tuple[float, str, int]] = {}
     for info in infos:
-        if info.time >= cutoff and (key := identity(info.manufacturer_data)):
-            yield key, info
+        # Discovery selects a preferred signal. A weaker receiver may have heard it more recently.
+        key = identity(info.manufacturer_data)
+        if key is None or (wanted is not None and key != wanted):
+            continue
+        for device in bluetooth.async_scanner_devices_by_address(hass, info.address, False):
+            adv = device.advertisement
+            if adv.rssi is None or adv.rssi <= -127 or identity(adv.manufacturer_data) != key:
+                continue
+            scanner = device.scanner
+            source = scanner.source
+            if source not in timestamps:
+                timestamps[source] = _timestamps(scanner)
+            times = timestamps[source]
+            heard = times.get(info.address)
+            # Local Bleak scanners can inherit an empty map. Discovery only dates its own source.
+            if not times and source == info.source:
+                heard = info.time
+            if heard is None or heard < cutoff:
+                continue
+            pair = (key, source)
+            if pair not in latest or heard > latest[pair][0]:
+                latest[pair] = (heard, scanner.name, adv.rssi)
+    return latest
 
 
 def choices(hass: HomeAssistant, infos: Iterable[Any]) -> list[dict[str, Any]]:
@@ -53,9 +89,8 @@ def choices(hass: HomeAssistant, infos: Iterable[Any]) -> list[dict[str, Any]]:
             else:
                 names.setdefault(key, name)
     signals: dict[str, int] = {}
-    for key, info in recent(infos):
-        if info.rssi > -127:
-            signals[key] = max(info.rssi, signals.get(key, -127))
+    for (key, _), (_, _, rssi) in _measurements(hass, infos).items():
+        signals[key] = max(rssi, signals.get(key, -127))
     keys = sorted(names.keys() | signals.keys(), key=lambda k: (k not in names, -signals.get(k, -127), k))
     return [{"id": k, "name": names.get(k, "iBeacon"), "rssi": signals.get(k)} for k in keys]
 
@@ -64,26 +99,5 @@ def readings(hass: HomeAssistant, key: str) -> dict[str, tuple[str, float]]:
     """Use each receiver's own RSSI. Prefer the newer address during overlap, never sum duplicates."""
     from homeassistant.components import bluetooth
 
-    found: dict[str, tuple[str, float]] = {}
-    cutoff = monotonic() - MAX_AGE
-    latest: dict[str, float] = {}
-    timestamps: dict[str, Mapping[str, float]] = {}
-    matches = [i for k, i in recent(bluetooth.async_discovered_service_info(hass, False)) if k == key]
-    for info in matches:
-        for device in bluetooth.async_scanner_devices_by_address(hass, info.address, False):
-            adv = device.advertisement
-            if adv.rssi is None or adv.rssi <= -127 or identity(adv.manufacturer_data) != key:
-                continue
-            scanner = device.scanner
-            source = scanner.source
-            # A fresh packet on one proxy must not revive another proxy's cached RSSI.
-            # Remote scanners expose a snapshot. Local scanners may only have the HA address time.
-            snapshot = getattr(scanner, "serialize_discovered_devices", None)
-            if source not in timestamps and callable(snapshot):
-                timestamps[source] = snapshot().discovered_device_timestamps
-            heard = timestamps[source].get(info.address) if source in timestamps else info.time
-            if heard is None or heard < cutoff or heard <= latest.get(source, 0):
-                continue
-            latest[source] = heard
-            found[source] = (scanner.name, float(adv.rssi))
-    return found
+    infos = bluetooth.async_discovered_service_info(hass, False)
+    return {source: (name, float(rssi)) for (_, source), (_, name, rssi) in _measurements(hass, infos, key).items()}
