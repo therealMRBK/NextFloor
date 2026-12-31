@@ -4,7 +4,7 @@
 import { holePartInRoom } from "./geometry/holes.ts";
 import { dot, norm, scale, sub } from "./geometry/vec2.ts";
 import { floorWalls, locateOpening, openingHost, pointOnRoomEdge, wallsAcross } from "./geometry/walls.ts";
-import { furnitureFootprint, pointInPolygon, roomOffset, signedArea, type Building, type Floor, type Furniture, type Opening, type Placement, type Room } from "./model.ts";
+import { furnitureFootprint, openingStyle, pointInPolygon, roomOffset, signedArea, type Building, type Floor, type Furniture, type Opening, type Placement, type Room } from "./model.ts";
 import { packItem } from "./packs.ts";
 
 // The floor above a staircase can be shown without the floor containing the stair.
@@ -27,10 +27,15 @@ function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settin
   const keep = new Set(rooms.map((r) => r.id));
   const walls = floorWalls(floor, settings);
   return floor.openings.flatMap((o): Opening[] => {
-    if (keep.has(o.room_id)) return [o];
-    if (o.wall) return [];
+    const owned = keep.has(o.room_id);
+    if (owned && (o.type !== "door" || o.style)) return [o];
+    if (!owned && o.wall) return [];
     const host = openingHost(o, floor.rooms, floor.walls ?? []);
     const hit = host && locateOpening(walls, o, host);
+    // Removing a neighbour turns the shared wall into an exterior wall. Resolve
+    // automatic door styles before that happens, whichever side remains visible.
+    const opening = hit && o.type === "door" && !o.style ? { ...o, style: openingStyle(o, hit.wall.exterior) } : o;
+    if (owned) return [opening];
     if (!host || !hit) return [];
     const half = o.width / 2;
     const neighbours = [hit.wall, ...wallsAcross(walls, hit.wall, hit.s - half, hit.s + half).map((w) => w.wall)];
@@ -50,8 +55,7 @@ function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settin
       const offset = dot(sub(centre, a), scale(d, 1 / length));
       if (offset < source.t0 - 1e-6 || offset > source.t1 + 1e-6) continue;
       const level = roomOffset(host.room) - roomOffset(room);
-      return [{ ...o, room_id: room.id, edge: source.edge, offset, sill: o.sill + level,
-        ...(o.type === "door" && !o.style && !hit.wall.exterior ? { style: "interior" as const } : {}),
+      return [{ ...opening, room_id: room.id, edge: source.edge, offset, sill: o.sill + level,
         // Windows already reverse their drawing normal when swung out.
         swing: o.swing === "in" ? "out" : "in",
         hinge: o.type === "window" ? o.hinge : o.hinge === "left" ? "right" : "left" }];
@@ -78,6 +82,7 @@ export function roomsOnly(building: Building, ids: readonly string[]): Building 
           : inside(f.x, f.z)),
       placements: floor.placements.filter((p: Placement) => inside(p.x, p.z)),
       walls: (floor.walls ?? []).filter((w) => inside((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2)),
+      notes: floor.notes?.filter((note) => inside(note.x, note.z)),
       outdoor: [],
     };
     // Object spreads used by the live view must retain this symbol. JSON omits symbols.

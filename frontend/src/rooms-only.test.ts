@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { RoomView } from "./panel/room-view.ts";
 import { test } from "node:test";
+import { entity, hassOf, opening } from "./entities/fixtures.ts";
+import { openingEntities } from "./entities/openings.ts";
+import { RoomView } from "./panel/room-view.ts";
 import { floorWalls } from "./geometry/walls.ts";
 import { hiddenFurniture, withoutHidden } from "./entities/visibility.ts";
 import { watchedEntities } from "./components/view3d/watch-list.ts";
 import { connectedStairs } from "./viewer/build/stair-context.ts";
 import type { HomeAssistant } from "./types.ts";
-import { emptyBuilding, newFloor, type Building, type Furniture, type Opening, type OutdoorArea, type Room } from "./model.ts";
+import { emptyBuilding, newFloor, openingStyle, type Building, type Furniture, type Opening, type OutdoorArea, type Room } from "./model.ts";
 import { roomViewSource, roomsOnly } from "./rooms-only.ts";
 import { stairHoles } from "./viewer/build/build.ts";
 import { bucketWalls, placeOpenings, roofLimits } from "./viewer/build/placement.ts";
@@ -171,4 +173,65 @@ test("panel switches rooms across floors and restores the original plan for edit
   }
   assert.equal(b.floors[0].rooms.length, 3);
   assert.notEqual(select("a"), view.plan(house(), "a", true, "view", false, false));
+});
+
+test("a shared window keeps its original blind and contact without displacing the neighbour's own links", () => {
+  const b = house();
+  const floor = b.floors[0];
+  const areas = ["a", "b"];
+  floor.rooms = floor.rooms.slice(0, 2).map((r) => ({ ...r, area_id: r.id }));
+  floor.openings = [
+    opening("hidden", "a", "window"),
+    opening("shared", "a", "window", { edge: 1, offset: 2 }),
+    opening("own", "b", "window", { edge: 2, offset: 2 }),
+  ];
+  const states = ["a1", "a2", "b"].flatMap((id) => [
+    entity("cover." + id, "open", { device_class: "blind" }),
+    entity("binary_sensor." + id, "off", { device_class: "window" }),
+  ]);
+  const hass = hassOf(states, Object.fromEntries(states.map(({ entity_id }) => [entity_id, { area_id: entity_id.split(".")[1][0] }])));
+  const full = openingEntities(hass, [floor]);
+  assert.equal(full.get("shared")?.cover, "cover.a2");
+  assert.equal(full.get("shared")?.contact, "binary_sensor.a2");
+  assert.equal(full.get("own")?.contact, "binary_sensor.b");
+  const view = new RoomView();
+  for (const id of areas) {
+    const plan = view.plan(b, id, true, "view", false, false);
+    const links = openingEntities(hass, plan.floors);
+    assert.deepEqual(links.get("shared"), full.get("shared"));
+    assert.deepEqual(links.get("own"), id === "b" ? full.get("own") : undefined);
+    assert.equal(links.has("hidden"), id === "a");
+  }
+});
+
+test("automatic door styles survive isolation from either side without changing the saved door", () => {
+  const b = house();
+  const floor = b.floors[0];
+  floor.openings = [
+    opening("shared", "a", "door", { edge: 1, offset: 2, sill: 0 }),
+    opening("outside", "a", "door", { sill: 0 }),
+    opening("explicit", "b", "door", { style: "glass", sill: 0 }),
+  ];
+  const original = JSON.stringify(b);
+  const styles = (f: typeof floor) => {
+    const walls = floorWalls(f, b.settings);
+    const { openings } = placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits());
+    return Object.fromEntries(openings.map(({ opening, exterior }) => [opening.id, openingStyle(opening, exterior)]));
+  };
+  assert.deepEqual(styles(floor), { shared: "interior", outside: "front", explicit: "glass" });
+  assert.deepEqual(styles(roomsOnly(b, ["a"]).floors[0]), { shared: "interior", outside: "front" });
+  assert.deepEqual(styles(roomsOnly(b, ["b"]).floors[0]), { shared: "interior", explicit: "glass" });
+  assert.equal(JSON.stringify(b), original);
+});
+
+test("only notes inside the selected rooms reach the viewer and the full plan retains all notes", () => {
+  const b = house();
+  const notes = ["a", "b", "outside"].map((id, i) => ({ id, text: id, x: [1, 6, 14][i], z: 2, photo: "image:" + id }));
+  b.floors[0].notes = notes;
+  const view = new RoomView();
+  const select = (id?: string) => view.plan(b, id, true, "view", false, false).floors[0].notes;
+  assert.deepEqual(select("a"), [notes[0]]);
+  assert.deepEqual(select("b"), [notes[1]]);
+  assert.deepEqual(roomsOnly(b, ["a", "b"]).floors[0].notes, notes.slice(0, 2));
+  assert.equal(select(), notes);
 });
