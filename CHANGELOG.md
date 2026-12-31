@@ -9,7 +9,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
 - **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
-- **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey.
+- **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
 
 ## [0.39.12] - 2026-12-30
 

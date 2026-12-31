@@ -141,13 +141,21 @@ uniform int uOwnGlassOn;
 #ifdef NF_LIT
 varying float vNfLit;
 #endif
-// The stock neon blue of unpainted surfaces, which the realistic and architectural looks replace by a neutral tone. The shade of a
-// lit lamp is never that: its colour is the light's own, also when the light is blue or purple.
-bool nfNeonBlue(vec3 c) {
+// The shade of a lamp that is on: its colour is the light's own, also when that is blue, purple or nearly white.
+bool nfLitShade() {
 #ifdef NF_LIT
-  if (vNfLit > 0.5) return false;
+  return vNfLit > 0.5;
+#else
+  return false;
 #endif
-  return c.b > c.r * 1.15 && c.b > c.g * 1.08;
+}
+// The stock neon blue of unpainted surfaces, which the realistic and architectural looks replace by a neutral tone.
+bool nfNeonBlue(vec3 c) {
+  return !nfLitShade() && c.b > c.r * 1.15 && c.b > c.g * 1.08;
+}
+// Nordic, warm evening and minimal keep a colour that is one; greys, whites and the neon blue take the look's own neutral ramp.
+bool nfOwnColour(vec3 c, float saturation) {
+  return nfLitShade() || (saturation > 0.2 && !nfNeonBlue(c));
 }
 vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
   float strongest = max(c.r, max(c.g, c.b));
@@ -187,7 +195,7 @@ vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
     // nordic: warm Scandinavian daylight, natural contrast, keeping custom paint & furniture colours
     if (isLine) return vec3(0.24, 0.23, 0.22) * clamp(strongest * 1.25, 0.35, 1.0);
     if (isGlass) return vec3(0.5, 0.64, 0.74) * min(1.0, strongest * 1.2);
-    if (saturation > 0.2 && !nfNeonBlue(c)) return c / max(strongest, 0.001) * clamp(0.28 + strongest * 1.4, 0.15, 0.9);
+    if (nfOwnColour(c, saturation)) return c / max(strongest, 0.001) * clamp(0.28 + strongest * 1.4, 0.15, 0.9);
     vec3 warm = mix(vec3(0.58, 0.53, 0.46), vec3(0.84, 0.81, 0.76), clamp(luma * 4.5, 0.0, 1.0));
     return mix(warm, warm * (c / max(strongest, 0.001)), 0.22);
   }
@@ -195,7 +203,7 @@ vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
     // warm_evening: cozy warm dark architectural look, keeping custom paint & furniture colours
     if (isLine) return vec3(0.76, 0.64, 0.48) * clamp(strongest * 1.1, 0.3, 1.0);
     if (isGlass) return vec3(0.58, 0.46, 0.32) * min(1.0, strongest * 1.1);
-    if (saturation > 0.2 && !nfNeonBlue(c)) return c / max(strongest, 0.001) * clamp(0.18 + strongest * 1.35, 0.1, 0.82);
+    if (nfOwnColour(c, saturation)) return c / max(strongest, 0.001) * clamp(0.18 + strongest * 1.35, 0.1, 0.82);
     vec3 dusk = mix(vec3(0.14, 0.12, 0.10), vec3(0.38, 0.32, 0.26), clamp(luma * 4.5, 0.0, 1.0));
     return dusk;
   }
@@ -203,7 +211,7 @@ vec3 nfThemed(vec3 c, bool isLine, bool isGlass) {
     // minimal: architectural studio maquette with natural midtone contrast
     if (isLine) return vec3(0.28, 0.27, 0.25) * clamp(strongest * 1.25, 0.35, 1.0);
     if (isGlass) return vec3(0.55, 0.6, 0.65) * min(1.0, strongest * 1.15);
-    if (saturation > 0.2 && !nfNeonBlue(c)) return c / max(strongest, 0.001) * clamp(0.24 + strongest * 1.35, 0.12, 0.86);
+    if (nfOwnColour(c, saturation)) return c / max(strongest, 0.001) * clamp(0.24 + strongest * 1.35, 0.12, 0.86);
     return mix(vec3(0.54, 0.52, 0.49), vec3(0.80, 0.78, 0.74), clamp(luma * 4.5, 0.0, 1.0));
   }
   // day: light surfaces with a trace of their hue, dark blue lines
@@ -518,7 +526,7 @@ vec3 nfLit(vec3 c) {
  * Maps a material's colours to the look in `uniform` (0 neon, 1 blueprint, 2 day, 3 own, 4 real). Composes with an existing onBeforeCompile (the
  * fold patch, say). With `line`, edges are mapped as lines. With `realOnly` only the realistic look maps the surface (the see-through
  * walls, #308); every other look keeps the colours it was given. With `lit`, the geometry's `lit` attribute marks the shades of lamps
- * that are on (1): they keep their light's hue.
+ * that are on (1): they keep their light's colour, white tones included.
  */
 export function themed<T extends Material>(material: T, uniform: ThemeUniform, line = false, glass = false, surface: "floor" | "wall" | "frame" | "" = "", realOnly = false, lit = false): T {
   const previous = material.onBeforeCompile.bind(material);
