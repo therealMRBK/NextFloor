@@ -16,7 +16,7 @@ const EVERYDAY = [2700, 3000];
 const KELVINS = [2200, 2700, 3200, 4000, 5000, 6500];
 /** Lights round their tones and limits (they count in mireds): this close is the same tone. */
 const SAME_TONE = 25;
-/** Channels added up. 2700 K and 3000 K are 33 apart, so a mixed white never marks both. */
+/** Channels added up. 2700 K and 3000 K are 33 apart, and only the closer one is marked. */
 const SAME_MIX = 16;
 
 /**
@@ -45,12 +45,19 @@ export function lightRing(st: HassEntity, can: { color: boolean; temp: boolean }
   const on = st.state === "on";
   const rgb = on && Array.isArray(a.rgb_color) ? (a.rgb_color as number[]) : null;
   const near = (c: number[], within: number) => !!rgb && c.reduce((sum, v, i) => sum + Math.abs(v - rgb[i]), 0) < within;
+  // a light with extra white channels reports its white as dim as it shines: compare the hue at full strength, and allow for the coarser rounding
+  const peak = rgb ? Math.max(...rgb) : 0;
+  const offWhite = (k: number) => mixedWhite(k).reduce((sum, v, i) => sum + Math.abs(v - (rgb![i] * 255) / peak), 0);
+  const slack = 255 / peak;
+  const [nearest, next] = can.temp || !peak ? [] : EVERYDAY.map((k) => ({ k, off: offWhite(k) })).sort((x, y) => x.off - y.off);
+  // very dim, the rounding hides which of the two it is: then neither is marked
+  const mixed = nearest && nearest.off < SAME_MIX + slack && next.off - nearest.off > slack ? nearest.k : null;
   const kelvin = on && a.color_mode === "color_temp" && typeof a.color_temp_kelvin === "number" ? a.color_temp_kelvin : null;
   const min = (a.min_color_temp_kelvin as number | null | undefined) ?? 0;
   const max = (a.max_color_temp_kelvin as number | null | undefined) ?? Infinity;
   const white = (k: number): RingDot => {
     const c = kelvinToRgb(k).map((v) => Math.round(v * 255));
-    const active = can.temp ? kelvin !== null && Math.abs(kelvin - k) <= SAME_TONE : near(mixedWhite(k), SAME_MIX);
+    const active = can.temp ? kelvin !== null && Math.abs(kelvin - k) <= SAME_TONE : mixed === k;
     return { text: String(k), label: `${k} K`, swatch: `rgb(${c.join(",")})`, active, data: { color_temp_kelvin: k } };
   };
   // a tone just outside the light's range becomes the limit itself, in what the dot says and sends; one further out is not offered

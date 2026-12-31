@@ -28,6 +28,17 @@ test("a light with colours alone marks the white tone by the colour Home Assista
   assert.deepEqual(marked([255, 140, 40]), []);
 });
 
+test("a light with extra white channels marks its white tone also while dimmed", () => {
+  const marked = (rgb_color: number[], brightness: number) =>
+    lightRing(light({ color_mode: "rgbww", supported_color_modes: ["rgbww"], rgb_color, brightness }), { color: true, temp: false }).filter((d) => d.active).map((d) => d.label);
+  // what Home Assistant reports for 2700 K and 3000 K on a light with a range of 2000 to 6535 K
+  assert.deepEqual(marked([80, 52, 27], 128), ["2700 K"]);
+  assert.deepEqual(marked([66, 46, 29], 128), ["3000 K"]);
+  assert.deepEqual(marked([3, 2, 1], 5), [], "too dim to tell the two apart");
+  assert.deepEqual(marked([0, 0, 0], 0), []);
+  assert.deepEqual(marked([255, 70, 70], 255), ["RGB 255, 70, 70"]);
+});
+
 test("a light is only sent white tones it can reach", () => {
   const tones = (min: number, max: number, color = false) =>
     lightRing(light({ min_color_temp_kelvin: min, max_color_temp_kelvin: max }), { color, temp: true }).flatMap((d) => (d.text ? [[d.text, d.data.color_temp_kelvin]] : []));
