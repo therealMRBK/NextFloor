@@ -195,12 +195,13 @@ test("the room under a point, and the zone a room belongs to", () => {
   assert.equal(zoneOf([0, 0], -1), -1);
 });
 
-test("plain walls: the lamps light the floor and the outside of the house, not the walls inside", () => {
+test("plain walls: the lamps light the floor and the outside of the house, not the painted walls inside", () => {
   const floor = { ...newFloor("f", "F", 0), rooms: [room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)] };
   const geometry = buildFloorGeometry(floor, 0.3, 0.1);
-  const lit = (onWalls: boolean) => buildLightSurface(floor, geometry.walls2d, geometry.wallBuckets, geometry.openings, 0.5, [], undefined, onWalls);
+  const lit = (...plain: string[]) => buildLightSurface(floor, geometry.walls2d, geometry.wallBuckets, geometry.openings, 0.5, [], undefined, new Set(plain));
   const rooms = (s: LightSurface, wall: boolean) => new Set([...s.room].filter((_, v) => (s.normal[v * 3 + 1] === 0) === wall));
-  assert.equal(floorQuads(lit(false)), floorQuads(lit(true)));
-  assert.deepEqual(rooms(lit(true), true), new Set([0, 1, 2]));
-  assert.deepEqual(rooms(lit(false), true), new Set([2]), "only the outside zone keeps lit walls");
+  assert.equal(floorQuads(lit("a", "b")), floorQuads(lit()));
+  assert.deepEqual(rooms(lit(), true), new Set([0, 1, 2]));
+  assert.deepEqual(rooms(lit("a", "b"), true), new Set([2]), "only the outside zone keeps lit walls");
+  assert.deepEqual(rooms(lit("a"), true), new Set([1, 2]), "a room that is not plain keeps its lamp light");
 });

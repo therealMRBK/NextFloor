@@ -73,7 +73,7 @@ import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText, type P
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
-import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
+import { buildFloorGeometry, outlineOf, plainRooms, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
 import { roomViewSource } from "../rooms-only.ts";
 import { connectedStairs, type ConnectedStair } from "./build/stair-context.ts";
 import { generateWalls, wallOptions } from "../geometry/walls.ts";
@@ -1779,7 +1779,9 @@ export class NextFloorViewer {
   /** Light surface of a floor (rebuilt with the floor plan and when the detail level changes). */
   private buildLightSurface(fv: FloorView): void {
     const cell = this.lowQuality ? 0.5 : 0.25;
-    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, !this.building?.settings.plain_walls);
+    const settings = this.building?.settings;
+    const plain = settings?.plain_walls ? plainRooms(settings, fv.floor.rooms) : undefined;
+    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, plain);
     // rooms joined by "no wall" form one zone: a lamp lights the open neighbour as if it stood in the same room
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
     fv.lightZones = zones.some((z, i) => z !== i) ? zones : null;

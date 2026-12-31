@@ -96,7 +96,7 @@ function gridCells(points: Vec2[], cell: number, isOff: (cx: number, cz: number)
 
 /**
  * Builds the light surface of a floor: a grid of `cell` metres on every room floor, and strips on the room side of every
- * wall face, split at the cut height and left out where doors and windows are. Without `onWalls` the inner wall faces stay unlit.
+ * wall face, split at the cut height and left out where doors and windows are. The walls inside the `plain` rooms stay unlit.
  */
 export function buildLightSurface(
   floor: Floor,
@@ -106,7 +106,7 @@ export function buildLightSurface(
   cell: number,
   holes: Vec2[][] = [],
   roofUnder?: (x: number, z: number) => number | null,
-  onWalls = true,
+  plain?: ReadonlySet<string>,
 ): LightSurface {
   const quads = quadCollector();
   const flatQuad = (a: number, b: number, y: number, roomIndex: number) => quads.add([a, y, b], [a, y, b + cell], [a + cell, y, b + cell], [a + cell, y, b], [0, 1, 0], roomIndex, -1);
@@ -151,7 +151,7 @@ export function buildLightSurface(
       const roomId = side > 0 ? wall.roomLeft : wall.roomRight;
       // the outer face of an exterior wall belongs to the outside zone (facade lighting)
       const ri = roomId ? floor.rooms.findIndex((r) => r.id === roomId) : wall.exterior ? outside : -1;
-      if (ri < 0 || (roomId && !onWalls)) continue;
+      if (ri < 0 || (roomId && plain?.has(roomId))) continue;
       // Each side begins at its own room level, so a lamp does not light the wall below a raised floor.
       let bottom = roomOffset(floor.rooms[ri]) + 0.02;
       // When the cut is almost at the room floor, skip the sliver below it rather than merging it into the upper quads.

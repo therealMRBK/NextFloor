@@ -52,7 +52,7 @@ description: Bewegen, Geräte schalten, das Raum-Fenster und das Zentralmenü be
 - Die Farben stellst du im Editor ein: *Einstellungen → Wandfarbe außen / innen*, pro Etage *Wandfarbe außen (diese Etage)* (ein Sockel, eine Garage) und pro Raum *Wandfarbe innen (dieser Raum)*.
 - Realistischer Look: pro Raum gibt *Farbton des Bodens* dem Bodenmaterial eine Farbe (die Maserung bleibt), *Glanz des Bodens* macht ihn matt (kein Sonnenglanz) oder glänzend, *Einstellungen → Farbe der Zimmertüren* färbt Türblätter und Zargen im Haus, und das Formular einer Tür kann das für sie überschreiben. *Einstellungen → Farbe des Daches* färbt die Dachhaut und die Oberseite von Attiken genau in der gewählten Farbe, ohne Licht und Schatten des Looks (leer: das Grau des Looks).
 - Im Look *Realistisch* zeigt eine Wand mit eingestellter Farbe diese auch ohne *Massiv* als gestrichenen Putz; die vorderen Wände bleiben durchsichtig. Wände mit einem anderen Material als Putz behalten ihr Material.
-- *Einstellungen → Glatte Wandfarben* zeigt gestrichene Wände genau in ihrer Farbe: ohne Putzstruktur, innen ohne Lampenlicht auf den Wänden, ohne dunklen Streifen am Boden. Ganz ohne Schatten wird es, wenn du in den Ansichtsoptionen auch die Sonnenschatten ausschaltest.
+- *Einstellungen → Glatte Wandfarben* zeigt gestrichene Wände im realistischen Look genau in ihrer Farbe, ohne Putzstruktur. In jedem Look fällt innen kein Lampenlicht auf sie, und der dunkle Streifen am Boden entfällt. Wände aus Ziegel, Holz oder Fliesen behalten ihr Material und ihr Licht. Ganz ohne Schatten wird es, wenn du in den Ansichtsoptionen auch die Sonnenschatten ausschaltest.
 
 ## Karten
 

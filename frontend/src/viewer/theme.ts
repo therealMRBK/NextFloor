@@ -357,6 +357,13 @@ vec3 nfPaint(float t) {
   float pk = floor(-t - 0.5);
   return pow(vec3(floor(pk / 1024.0), mod(floor(pk / 32.0), 32.0), mod(pk, 32.0)) / 31.0, vec3(2.2));
 }
+// the paint of a wall in full, with the lower 3 bits per channel from the fraction of tile.x (see materialAt), as the screen shows it
+vec3 nfFullPaint(vec2 t) {
+  float hi = floor(-t.y - 0.5);
+  float lo = floor(fract(t.x) * 1024.0 + 0.5);
+  vec3 v = (vec3(floor(hi / 1024.0), mod(floor(hi / 32.0), 32.0), mod(hi, 32.0)) * 8.0 + vec3(floor(lo / 64.0), mod(floor(lo / 8.0), 8.0), mod(lo, 8.0))) / 255.0;
+  return mix(pow((v + 0.055) / 1.055, vec3(2.4)), v / 12.92, vec3(lessThanEqual(v, vec3(0.04045))));
+}
 // kind: 0 floor, 1 wall (and roof), 2 frame
 vec3 nfReal(vec3 c, int kind) {
   vec3 P = vNfWorld;
@@ -486,8 +493,8 @@ vec3 nfReal(vec3 c, int kind) {
       else if (vNfTile.y < -0.5) {
         // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
         // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
+        if (uNfPlainWalls > 0.5) return nfFullPaint(vNfTile);
         vec3 paint = nfPaint(vNfTile.y);
-        if (uNfPlainWalls > 0.5) return paint;
         s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, vec3(1.0), 0.0, 0.05) / vec4(0.384, 0.384, 0.384, 1.0) : nfPlaster(q, vec3(1.0)) / vec4(1.04, 1.04, 1.04, 1.0);
         s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
       }

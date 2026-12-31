@@ -145,7 +145,7 @@ test("plain wall colours: painted plaster returns its bare paint before texture 
   themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
   assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
   assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
-  assert.match(shader.fragmentShader, /wm == 8[\s\S]*vec3 paint = nfPaint\(vNfTile\.y\);\s+if \(uNfPlainWalls > 0\.5\) return paint;/);
+  assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\);/);
 });
 
 test("the shades of lit lamps keep their colour, blue and white tones included", () => {
