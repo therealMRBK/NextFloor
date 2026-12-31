@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { recolorLamps, shadeFactors } from "./lamp-colors.ts";
+import { markLit, recolorLamps, shadeFactors } from "./lamp-colors.ts";
 
 test("sentinel vertices become shade factors, body vertices stay at 0", () => {
   // two triangles: a shaded side (factor 0.7), a top (factor 1), a body vertex and a dark body vertex
@@ -23,4 +23,14 @@ test("recolouring writes the light's colour times the factor into the lamp's ran
   // channels never exceed 1
   recolorLamps(colors, factors, { start: 1, end: 2 }, [1.5, 1.2, 1]);
   assert.deepEqual([...colors.slice(9, 12)], [1, 1, 1]);
+});
+
+test("a lit lamp marks its shade only, and switching it off clears the mark", () => {
+  // two lamps of one triangle each; the last vertex of the first is its body
+  const factors = new Float32Array([0.5, 1, 0, 1, 1, 1]);
+  const lit = new Float32Array(6);
+  markLit(lit, factors, { start: 0, end: 1 }, true);
+  assert.deepEqual([...lit], [1, 1, 0, 0, 0, 0]);
+  markLit(lit, factors, { start: 0, end: 1 }, false);
+  assert.deepEqual([...lit], [0, 0, 0, 0, 0, 0]);
 });
