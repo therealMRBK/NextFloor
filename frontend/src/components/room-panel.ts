@@ -15,6 +15,7 @@ import { energyCost, loadRoomEnergy, type RoomEnergy } from "../live/room-energy
 import { roomSun, roomSunYear, sunnyWindowsNow } from "../live/sun-hours.ts";
 import { LOW_BATTERY, planBatteries } from "../live/batteries.ts";
 import { powerText, sinceText } from "../presence.ts";
+import { lightIconStyle } from "../live/light-icon.ts";
 import { carryMood, lightSetting, moodCalls } from "../live/moods.ts";
 import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
@@ -698,7 +699,7 @@ export class NfRoomPanel extends LitElement {
     const id = st.entity_id;
     const simple = !!this.placedAs(id)?.simple;
     return html`<div class="nf-rp-row">
-      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}">${icon("light")}</span>
+      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(st) : ""}>${icon("light")}</span>
       ${this.nameButton(id)}
       <span class="nf-rp-state">${this.stateOf(st)}</span>
       ${this.toggle(st, on, () => this.call("light", "toggle", { entity_id: id }))}
