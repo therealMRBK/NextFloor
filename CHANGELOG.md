@@ -12,6 +12,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
+- **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
 
 ## [0.39.12] - 2026-12-30
 
