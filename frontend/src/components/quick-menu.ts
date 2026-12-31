@@ -7,7 +7,7 @@ import { translate, type I18nKey } from "../i18n.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
-import { kelvinText, reported, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
 
 const COLORS: [number, number, number][] = [
   [255, 181, 71],
@@ -153,6 +153,7 @@ export class NfQuickMenu extends LitElement {
                   step="100"
                   .value=${reported(String(kNow))}
                   aria-label=${this.t("color_temp")}
+                  @pointerdown=${pressKelvin}
                   @input=${showKelvin}
                   @change=${(e: Event) => this.call("light", "turn_on", { color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
                   /><output class="qm-kelvin" .value=${reported(kelvinText(st.attributes.color_temp_kelvin))}></output>`

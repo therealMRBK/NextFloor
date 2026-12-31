@@ -20,7 +20,7 @@ import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
 import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
-import { kelvinText, reported, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
@@ -723,6 +723,7 @@ export class NfRoomPanel extends LitElement {
               max=${kMax}
               step="50"
               .value=${reported(String((a.color_temp_kelvin as number | undefined) ?? kMin))}
+              @pointerdown=${pressKelvin}
               @input=${showKelvin}
               @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
             />
