@@ -99,7 +99,7 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     // The part of a garage door still in the opening follows the wall. The raised panels remain in blinds.
     garage: themed(foldable(solid({ map: textures.blinds, side: DoubleSide }), "solid"), look),
     glassGarage: themed(foldable(solid({ map: textures.blinds, side: DoubleSide, transparent: true, depthWrite: false }), "glass"), look),
-    lamps: themed(solid(), look),
+    lamps: themed(solid(), look, false, false, "", false, true),
     halos: new PointsMaterial({ map: textures.halo, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, ...LIGHT_ONLY, depthWrite: false }),
     cones: overlay({ side: DoubleSide, ...LIGHT_ONLY }),
     // pulled forward like the glow: a tinted item is its own shape drawn again, it must not shimmer at flat angles
