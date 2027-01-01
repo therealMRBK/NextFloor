@@ -91,3 +91,19 @@ test("two shades one above the other each shine like the lamp at their own heigh
   assert.ok(glow(low).r > 0.9 && glow(low).b === 0);
   assert.ok(glow(high).b > 0 && glow(high).r === 0);
 });
+
+test("lamps that hang above two shades on one stand each light their own shade only", () => {
+  const group = new Group();
+  const shade = (x: number, y: number) => {
+    const mesh = new Mesh(new BoxGeometry(0.36, 0.2, 0.36), Object.assign(new MeshStandardMaterial(), { name: "Lamp shade" }));
+    mesh.position.set(x, y, 0);
+    group.add(mesh);
+    return mesh;
+  };
+  const [low, high] = [shade(0.19, 1), shade(0, 1.7)];
+  const at = (entity: string, x: number, y: number, shine: ModelLamp["shine"]): ModelLamp => ({ entity, at: [x, y, 0], shine });
+  const own = low.material.color.r;
+  lightModel(group, [at("light.high", 0, 1.93, red), at("light.low", 0.19, 1.26, null)], null);
+  assert.equal(low.material.color.r, own, "off, it keeps its own colour");
+  assert.ok(glow(low).r === 0 && glow(high).r > 0.9);
+});

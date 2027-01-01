@@ -45,14 +45,15 @@ export function lampsOf<T extends { at: Rgb }>(part: Box3, model: Box3, lamps: r
   const over = inside(part, NEAR_PART);
   // two shades one above the other on a floor lamp: each takes the lamp at its own height
   const level = over.filter((l) => l.at[1] > part.min.y - NEAR_PART && l.at[1] < part.max.y + NEAR_PART);
-  const own = level.length ? level : over;
+  const middle = part.getCenter(new Vector3());
+  // (a lamp's own height is the bulb's, often a little above or below its shade: then the nearer one counts, and only what hangs beside it)
+  const own = level.length ? level : over.sort((a, b) => Math.abs(a.at[1] - middle.y) - Math.abs(b.at[1] - middle.y)).filter((l, _, [next]) => Math.abs(l.at[1] - next.at[1]) < 0.3);
   if (own.length > 1) {
     let pair: [T, T] = [own[0], own[1]];
     for (const a of own) for (const b of own) if (flat(a.at, b.at) > flat(pair[0].at, pair[1].at)) pair = [a, b];
     return flat(pair[0].at, pair[1].at) > 0.02 ? pair : [pair[0]];
   }
   if (own.length) return own;
-  const middle = part.getCenter(new Vector3());
   const near = inside(model, NEAR_MODEL).sort((a, b) => Math.hypot(a.at[0] - middle.x, a.at[1] - middle.y, a.at[2] - middle.z) - Math.hypot(b.at[0] - middle.x, b.at[1] - middle.y, b.at[2] - middle.z));
   return near.slice(0, 1);
 }
