@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NextFloor",
+        "description": "Alboko barran orri bat gehitzen du, zure etxea marrazteko eta 3D-n ikusteko."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "NextFloor konfiguratuta dago jada."
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Iragarpena",
+      "description": "Planoko geletan mezu bat esaten du, gela bakoitzeko bozgorailutik, eta irekita dauden NextFloor pantaila guztietan erakutsi eta esaten du.",
+      "fields": {
+        "message": {
+          "name": "Mezua",
+          "description": "Esaten dena."
+        },
+        "rooms": {
+          "name": "Gelak",
+          "description": "Gelak izenez, gelaren id-az edo eremuaren id-az. Hutsik: bozgorailua duten gela guztiak (isiltasun-orduan daudenak kanpoan geratzen dira)."
+        },
+        "floor": {
+          "name": "Solairua",
+          "description": "Solairu honetako gelak soilik (izena edo id-a)."
+        },
+        "on_speakers": {
+          "name": "Bozgorailuetan",
+          "description": "Geletan hitz egin."
+        },
+        "on_screens": {
+          "name": "Pantailetan",
+          "description": "Irekita dauden NextFloor pantailetan erakutsi eta esan."
+        },
+        "screens": {
+          "name": "Pantaila hauek soilik",
+          "description": "NextFloor pantailen izenak (pantaila bakoitzean ezarrita). Hutsik: pantaila guztiak."
+        },
+        "tts_entity": {
+          "name": "Testutik ahotsera",
+          "description": "Planoan aukeratutakoaren edo lehenengoaren ordez."
+        }
+      }
+    },
+    "reload_screens": {
+      "name": "Pantailak birkargatu",
+      "description": "Irekita dauden NextFloor pantailek beren orria berriro kargatzea eragiten du, segundo batzuetako tartearekin, adibidez eguneraketa baten ondoren.",
+      "fields": {
+        "template": {
+          "name": "Txartelaren txantiloia",
+          "description": "Txantiloi hau erabiltzen duen txartela duten pantailak soilik. Hutsik: irekita dauden pantaila guztiak."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_rooms": {
+      "message": "Planoko ezein gelak ez dator bat emandako gelekin."
+    },
+    "no_tts": {
+      "message": "Bozgorailu batek ere ezin izan du mezua esan: konfiguratu testua ahots bihurtzeko entitate bat Home Assistant-en."
+    },
+    "not_loaded": {
+      "message": "NextFloor ez dago konfiguratuta."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "floor_open": {
+        "name": "{floor}: leiho eta ate irekiak"
+      },
+      "floor_lights_on": {
+        "name": "{floor}: argi piztuak"
+      },
+      "house_open": {
+        "name": "Leiho eta ate irekiak"
+      },
+      "house_lights_on": {
+        "name": "Argi piztuak"
+      }
+    }
+  }
+}
