@@ -10,7 +10,7 @@ import { kioskExtrasStyles, loadCamBookmarks, renderCamBookmarks, renderPipCamer
 import { backdropStyle } from "../backdrop.ts";
 import { css, html, LitElement, nothing, svg, type PropertyValues } from "lit";
 import { type CarState, roomClimateValue, entityName, furnitureEntities, isActive, isCooling, isMotionSensor, coverReaches, deviceSiblings, hasPost, minutesText, pickupDays, plantThirst, remainingMinutes, gangGlows, gangEntities, isUnavailable, kindOf, markerKind, type MarkerKind, lightGlow, openingEntities, openingState, withFrontIds, isUnlocked, TOGGLE_KINDS, type FurnitureLinks, type OpeningEntities, confirmEntities, coolingTemps, deviceTempOf, namedTemps, DEVICE_HOT, fridgeDoors, hasScreen, fromCelsius, toCelsius, tempUnit, robotRoom, robotRoomSensor, isStatusSensor, floorControls, favoriteCall, runButton, ownButtonOn, roomEntities } from "../devices.ts";
-import { liveScreens, liveSprays, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./view3d/live-inputs.ts";
+import { liveScreens, liveSprays, mediaInPlan, readSun, roofWindowStates, roomReadings, skyLightness } from "./view3d/live-inputs.ts";
 import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
 import { ownTaps, tapStatusEntity } from "./view3d/own-taps.ts";
@@ -26,7 +26,7 @@ import { type CustomButton, type EntityRef } from "../model.ts";
 
 import { ownLook, stageFor, type OwnLook, type Theme } from "../themes.ts";
 import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../heatmap.ts";
-import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
+import { isSummer } from "../live/room-climate.ts";
 import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { formatNumber, formatPercent, translate, type I18nKey } from "../i18n.ts";
@@ -1428,24 +1428,19 @@ export class NfView3d extends LitElement {
     }
     // "values": the numbers at the room names instead of coloured floors
     const info = new Map<string, string>();
+    // what a wall card does not say stays at the floor while the card shows
+    const besideCard = new Map<string, string>();
     if (this.heatMode === "values") {
       for (const floor of b.floors)
         for (const room of floor.rooms) {
-          const t = roomClimateValue(hass, floor, room, "temperature");
-          const h = roomClimateValue(hass, floor, room, "humidity");
-          const c = roomClimateValue(hass, floor, room, "co2");
-          const need = airingNeed(c, h, mouldRisk(t, h));
-          const parts = [
-            t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : null,
-            h !== null ? formatPercent(hass, h) : null,
-            c !== null ? `${formatNumber(hass, c, 0)} ppm` : null,
-            need ? `💨 ${translate(hass, `air_${need}`)}` : null,
-          ].filter((x): x is string => !!x);
-          if (parts.length) info.set(room.id, parts.join(" · "));
+          const values = roomReadings(hass, floor, room);
+          if (values.all) info.set(room.id, values.all);
+          if (values.besideCard) besideCard.set(room.id, values.besideCard);
         }
     }
-    v.setRoomInfo(info);
-    v.setRoomClimate(this.dimmed ? new Map() : this.wallClimate(hass, b));
+    v.setRoomInfo(info, besideCard);
+    // Time Travel replays no plain sensors: the cards rest instead of showing what is measured now
+    v.setRoomClimate(this.dimmed || this._travel ? new Map() : this.wallClimate(hass, b));
     // underfloor heating: the floor of a room glows warm while any of its heating circuits runs (under the heat map, which shows values)
     if (!tint) {
       for (const floor of b.floors) for (const room of floor.rooms) if (floorHeats(hass.states, room)) (tint ??= new Map()).set(room.id, [0.55, 0.24, 0.08]);

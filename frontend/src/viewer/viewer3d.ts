@@ -155,6 +155,16 @@ const FAN_BLADES = 5;
 const FAN_SPACING = 360 / FAN_BLADES;
 
 
+/** The label of a room: its name, and values behind it. */
+interface RoomPin {
+  pin: HTMLButtonElement;
+  room: Room;
+  cx: number;
+  cz: number;
+  /** The room's wall card shows, so the label leaves out what the card says. */
+  carded: boolean;
+}
+
 interface FloorView {
   floor: Floor;
   /** Position in the stack, ordered by elevation. */
@@ -211,7 +221,7 @@ interface FloorView {
   lampRanges: Map<string, { start: number; end: number }>;
   /** Room box and room labels with their centres, so labels are placed without recomputing them. */
   bbox: { x0: number; x1: number; z0: number; z1: number } | null;
-  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number }[];
+  roomPins: RoomPin[];
   /** The floor's notes as pins; a tap opens the whole text. */
   notePins: { pin: HTMLButtonElement; note: PlanNote }[];
   /** Size of the floor label, measured once per text (reading it every frame forces a layout). */
@@ -274,6 +284,8 @@ export class NextFloorViewer {
   private floorInfo = new Map<string, string>();
   /** Text behind the room names (the "values" heat mode: temperature, humidity, CO₂ per room). */
   private roomInfo = new Map<string, string>();
+  /** The part of it that the room's wall card does not say. */
+  private roomInfoBesideCard = new Map<string, string>();
   /** Ground grid texture, made when the ground first shows (the tablet level never shows it). */
   private groundTexture: CanvasTexture | null = null;
   private devices: DeviceMarker[] = [];
@@ -1480,12 +1492,27 @@ export class NextFloorViewer {
     } else pin.classList.remove("nf-pin-info");
   }
 
-  /** Values behind the room names (the "values" heat mode); an empty map clears them. */
-  setRoomInfo(info: Map<string, string>): void {
-    const same = info.size === this.roomInfo.size && [...info].every(([k, v]) => this.roomInfo.get(k) === v);
-    if (same) return;
+  /**
+   * Values behind the room names (the "values" heat mode); an empty map clears them. While a room's wall card shows, the card tells its
+   * name, temperature and humidity, and the pin only what is in `besideCard`.
+   */
+  setRoomInfo(info: Map<string, string>, besideCard = new Map<string, string>()): void {
+    const same = (a: Map<string, string>, b: Map<string, string>) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+    if (same(info, this.roomInfo) && same(besideCard, this.roomInfoBesideCard)) return;
     this.roomInfo = info;
-    for (const fv of this.floors) for (const rp of fv.roomPins) this.fillRoomPin(rp.pin, rp.room.name, info.get(rp.room.id));
+    this.roomInfoBesideCard = besideCard;
+    for (const fv of this.floors) for (const rp of fv.roomPins) this.labelRoom(rp, rp.carded);
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
+  private labelRoom(rp: RoomPin, carded: boolean): void {
+    rp.carded = carded;
+    // the values alone do not say which room a tap opens
+    if (carded && rp.room.name) rp.pin.setAttribute("aria-label", rp.room.name);
+    else rp.pin.removeAttribute("aria-label");
+    if (carded) this.fillRoomPin(rp.pin, "", this.roomInfoBesideCard.get(rp.room.id));
+    else this.fillRoomPin(rp.pin, rp.room.name, this.roomInfo.get(rp.room.id));
   }
 
   /** Text under the floor names in the house view, e.g. "5 rooms · 3 lights on · 1 open". */
@@ -2061,7 +2088,7 @@ export class NextFloorViewer {
         pin.addEventListener("click", () => this.options.onRoomTap?.(floor.id, room.id));
         this.labels.append(pin);
         const [cx, cz] = centroid(room.points);
-        roomPins.push({ pin, room, cx, cz });
+        roomPins.push({ pin, room, cx, cz, carded: false });
         for (const [x, z] of room.points) {
           bbox ??= { x0: x, x1: x, z0: z, z1: z };
           bbox.x0 = Math.min(bbox.x0, x);
@@ -3849,7 +3876,9 @@ export class NextFloorViewer {
       const hide = fv.to < 0.99 || fv.o < 0.9 || house || this.roomId !== null || this.otherFloor(fv);
       const y = fv.floor.elevation + fv.y + 0.05;
       for (const roomPin of fv.roomPins) {
-        const spot = hide || this.climateLayer.shows(roomPin.room.id) ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
+        const carded = this.climateLayer.shows(roomPin.room.id);
+        if (carded !== roomPin.carded) this.labelRoom(roomPin, carded);
+        const spot = hide || (carded && !this.roomInfoBesideCard.has(roomPin.room.id)) ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
         this.labelPlacer.place(roomPin.pin, spot && !spot.off ? centredAt(spot) : null);
       }
       // notes stand on their floor's views (and in a room), not in the house view
