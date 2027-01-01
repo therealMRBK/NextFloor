@@ -4,6 +4,14 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+
+### Changed
+
+- **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
 ## [0.39.14] - 2027-01-01
 
 ### Added
