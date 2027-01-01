@@ -4829,6 +4829,9 @@ export function translate(hass: HomeAssistant | undefined, key: Key, vars: Recor
   return s;
 }
 
+/** A share of 100 the way the language writes it: "35%", in German "35 %". */
+export const formatPercent = (hass: HomeAssistant | undefined, value: number): string => (value / 100).toLocaleString(hass?.language ?? undefined, { style: "percent", maximumFractionDigits: 0 });
+
 export function formatNumber(hass: HomeAssistant | undefined, value: number, digits = 2, minimumDigits = 0): string {
   return value.toLocaleString(hass?.language ?? undefined, { minimumFractionDigits: minimumDigits, maximumFractionDigits: digits });
 }

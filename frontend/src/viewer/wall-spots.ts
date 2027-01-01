@@ -23,7 +23,8 @@ export interface WallSpot {
 
 /** What can stand between the camera and a card: wall lines with their height and bucket, and furniture as turned boxes. */
 export interface Obstacles {
-  walls: { a: Vec2; b: Vec2; top: number; bucket: number }[];
+  /** `gaps`: open passages in it, as parts of its length (0 to 1) with their lower and upper edge. */
+  walls: { a: Vec2; b: Vec2; top: number; bucket: number; gaps?: [number, number, number, number][] }[];
   boxes: Box[];
 }
 
@@ -67,11 +68,30 @@ function furnitureBoxes(floor: Floor): Box[] {
   });
 }
 
-export function obstaclesOf(floor: Floor, walls: readonly Wall[], buckets: readonly number[]): Obstacles {
-  return {
-    walls: walls.map((w, i) => ({ a: w.a, b: w.b, top: Math.min(w.height ?? floor.height, w.heightEnd ?? Infinity), bucket: buckets[i] })),
-    boxes: furnitureBoxes(floor),
-  };
+/** Whether a box is the frame around one of these passages (a door molding as a model of its own): one looks through it. */
+function frames(b: Box, walls: Obstacles["walls"]): boolean {
+  const [along, deep] = b.w > b.d ? [b.w, b.d] : [b.d, b.w];
+  const [ux, uz] = b.w > b.d ? [b.cos, b.sin] : [-b.sin, b.cos];
+  if (deep > 0.2) return false;
+  return walls.some(({ a, b: e, gaps }) => {
+    const [dx, dz] = [e[0] - a[0], e[1] - a[1]];
+    const length = Math.hypot(dx, dz) || 1;
+    const s = ((b.x - a[0]) * dx + (b.z - a[1]) * dz) / length;
+    const off = ((b.x - a[0]) * dz - (b.z - a[1]) * dx) / length;
+    if (Math.abs(off) > 0.15 || Math.abs(ux * dx + uz * dz) < 0.98 * length) return false;
+    return !!gaps?.some((g) => s - along <= g[0] * length && s + along >= g[1] * length && b.y0 <= g[2] + 0.05 && b.y1 >= g[3]);
+  });
+}
+
+export function obstaclesOf(floor: Floor, walls: readonly Wall[], buckets: readonly number[], openings: readonly OpeningInfo[] = []): Obstacles {
+  const passages = openings.filter((o) => o.opening.style === "passage");
+  const lines = walls.map((w, i) => {
+    const [dx, dz] = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
+    const length = Math.hypot(dx, dz) || 1;
+    const gaps = openingSpans(w, [dx / length, dz / length], length, passages).map((s): [number, number, number, number] => [s.s0 / length, s.s1 / length, s.y0, s.y1]);
+    return { a: w.a, b: w.b, top: Math.min(w.height ?? floor.height, w.heightEnd ?? Infinity), bucket: buckets[i], gaps };
+  });
+  return { walls: lines, boxes: furnitureBoxes(floor).filter((b) => !frames(b, lines)) };
 }
 
 /** The widest free piece between 0 and `length` after the taken pieces are cut out. */
@@ -86,8 +106,18 @@ export function widestGap(length: number, taken: readonly (readonly [number, num
   return best;
 }
 
-/** For every room one place per wall that has a free piece for a card of `width` × `height` or a smaller copy of it, the largest first. */
-export function wallSpots(floor: Floor, walls: readonly Wall[], buckets: readonly number[], openings: OpeningInfo[], width: number, height: number): Map<string, WallSpot[]> {
+/** Rooms without a card of their own that are open ("no wall") to a room that has one: its card may hang on their walls too. */
+export function lentWalls(open: readonly (readonly [string, string])[], cards: { has(id: string): boolean }): Map<string, string> {
+  const lent = new Map<string, string>();
+  for (const pair of open) for (const [a, b] of [pair, [pair[1], pair[0]]]) if (!cards.has(a) && cards.has(b) && !lent.has(a)) lent.set(a, b);
+  return lent;
+}
+
+/**
+ * For every room one place per wall that has a free piece for a card of `width` × `height` or a smaller copy of it, the largest first.
+ * `lent`: rooms whose walls count for another room (see `lentWalls`).
+ */
+export function wallSpots(floor: Floor, walls: readonly Wall[], buckets: readonly number[], openings: OpeningInfo[], width: number, height: number, lent?: ReadonlyMap<string, string>): Map<string, WallSpot[]> {
   const spots = new Map<string, WallSpot[]>();
   const boxes = furnitureBoxes(floor);
   walls.forEach((wall, i) => {
@@ -97,7 +127,8 @@ export function wallSpots(floor: Floor, walls: readonly Wall[], buckets: readonl
     const along: Vec2 = [dx / length, dz / length];
     const top = Math.min(wall.height ?? floor.height, wall.heightEnd ?? Infinity);
     for (const side of [1, -1] as const) {
-      const room = floor.rooms.find((r) => r.id === (side > 0 ? wall.roomLeft : wall.roomRight));
+      const own = side > 0 ? wall.roomLeft : wall.roomRight;
+      const room = floor.rooms.find((r) => r.id === ((own && lent?.get(own)) ?? own));
       if (!room) continue;
       const ground = roomOffset(room);
       const normal: Vec2 = [-along[1] * side, along[0] * side];
@@ -142,7 +173,9 @@ export function covered(eye: Point, p: Point, things: Obstacles, open: number): 
     const [ox, oz] = [w.a[0] - eye[0], w.a[1] - eye[2]];
     const t = (ox * ez - oz * ex) / det;
     const u = (ox * dz - oz * dx) / det;
-    if (t > 0 && t < 0.99 && u >= 0 && u <= 1 && eye[1] + dy * t < w.top) return true;
+    const y = eye[1] + dy * t;
+    if (w.gaps?.some((g) => u > g[0] && u < g[1] && y > g[2] && y < g[3])) continue;
+    if (t > 0 && t < 0.99 && u >= 0 && u <= 1 && y < w.top) return true;
   }
   return things.boxes.some((b) => {
     const turn = (x: number, z: number) => [(x - b.x) * b.cos + (z - b.z) * b.sin, (z - b.z) * b.cos - (x - b.x) * b.sin];
@@ -171,7 +204,7 @@ export function spotScore(spot: WallSpot, eye: Point, things: Obstacles, standin
   let seen = 0;
   for (const u of [-0.45, 0, 0.45])
     for (const v of [-0.45, 0, 0.45]) if (!covered(eye, [spot.x + u * width * spot.scale * spot.normal[1], spot.y + v * height * spot.scale, spot.z - u * width * spot.scale * spot.normal[0]], things, open)) seen++;
-  return (seen / 9) * Math.min(1, facing / 0.45) * (0.5 + 0.5 * spot.scale);
+  return (seen / 9) * Math.min(1, facing / 0.7) * spot.scale;
 }
 
 /** The place to show the card: it stays where it can be read, and moves only for a clearly better wall. -1: nowhere. */

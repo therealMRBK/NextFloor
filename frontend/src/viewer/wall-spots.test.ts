@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Wall } from "../geometry/walls.ts";
 import type { Floor } from "../model.ts";
 import type { OpeningInfo } from "./build.ts";
-import { covered, obstaclesOf, pickSpot, spotScore, wallSpots, widestGap } from "./wall-spots.ts";
+import { covered, lentWalls, obstaclesOf, pickSpot, spotScore, wallSpots, widestGap } from "./wall-spots.ts";
 
 // a room of 4 × 3 m; its walls run along the edges, their faces 5 cm inside
 const corners: [number, number][] = [[0, 0], [4, 0], [4, 3], [0, 3]];
@@ -77,4 +77,48 @@ test("paint on a wall and panelling as large as a small room leave the wall free
   const small = { ...floorOf([{ ...cabinet, x: 1, z: 1, w: 2, d: 2, h: 2.5 }]), rooms: [{ id: "r", points: [[0, 0], [2, 0], [2, 2], [0, 2]] }] } as unknown as Floor;
   const around = [[0, 0], [2, 0], [2, 2], [0, 2]].map((a, i, all) => ({ ...walls[i], a, b: all[(i + 1) % 4] }) as Wall);
   assert.equal(wallSpots(small, around, buckets, [], 0.6, 0.56).get("r")?.length, 4);
+});
+
+test("a small place is left for a wall where the full card can be read", () => {
+  const floor = floorOf();
+  const things = obstaclesOf(floor, walls, buckets);
+  const [back, side] = [0, 3].map((b) => spotsOf().find((s) => s.bucket === b)!);
+  const eye = [5, 6, 6] as const;
+  const scores = [back, { ...side, scale: 0.55 }].map((s) => spotScore(s, eye, things, 0xffff, 0, 0.6, 0.56));
+  assert.ok(scores[1] > 0.4, String(scores));
+  assert.equal(pickSpot(scores, 1), 0);
+});
+
+test("a room without a card lends its walls to the room it is open to, at that room's height", () => {
+  const cards = new Set(["r", "x"]);
+  assert.deepEqual([...lentWalls([["r", "stairs"], ["x", "stairs"], ["r", "x"], ["hall", "attic"]], cards)], [["stairs", "r"]]);
+  const floor = { ...floorOf(), rooms: [{ id: "r", points: corners }, { id: "stairs", points: [[4, 0], [6, 0], [6, 3], [4, 3]], floor_offset: -2 }] } as unknown as Floor;
+  const wall = { ...walls[0], a: [4, 0], b: [6, 0], roomLeft: "stairs" } as Wall;
+  const spots = (lent?: Map<string, string>) => wallSpots(floor, [...walls, wall], [...buckets, 4], [], 0.6, 0.56, lent);
+  assert.equal(spots().get("r")!.length, 4);
+  const got = spots(new Map([["stairs", "r"]]));
+  assert.equal(got.get("r")!.length, 5);
+  assert.equal(got.get("stairs"), undefined);
+  assert.equal(got.get("r")!.find((s) => s.bucket === 4)!.y, 1.7);
+});
+
+test("a wall is seen through an open passage, below its top and not beside it", () => {
+  const passage = { opening: { type: "door", style: "passage" }, bucket: 2, start: [1.5, 3], axis: [1, 0], width: 1, toRoom: [0, -1], faceRoom: 0.05, faceOut: 0.05, sill: 0, top: 2.1, hingeAtStart: true, exterior: true } as unknown as OpeningInfo;
+  const things = (openings: OpeningInfo[]) => obstaclesOf(floorOf(), walls, buckets, openings);
+  const eye = [2, 1.6, 6] as const;
+  assert.equal(covered(eye, [2, 1.7, 0.1], things([]), 0), true);
+  assert.equal(covered(eye, [2, 1.7, 0.1], things([passage]), 0), false);
+  assert.equal(covered(eye, [3.9, 1.7, 0.1], things([passage]), 0), true);
+  assert.equal(covered([2, 2.3, 3.5], [2, 2.2, 0.1], things([passage]), 0), true);
+  assert.equal(covered(eye, [2, 1.7, 0.1], things([{ ...passage, opening: { ...passage.opening, style: "interior" } }]), 0), true);
+});
+
+test("a door molding as a model of its own hides nothing behind the passage; a cabinet before it does", () => {
+  const passage = { opening: { type: "door", style: "passage" }, bucket: 2, start: [1.5, 3], axis: [1, 0], width: 1, toRoom: [0, -1], faceRoom: 0.05, faceOut: 0.05, sill: 0, top: 2.1, hingeAtStart: true, exterior: true } as unknown as OpeningInfo;
+  const seen = (f: object) => !covered([2, 1.6, 6], [2, 1.7, 0.1], obstaclesOf(floorOf([{ ...cabinet, x: 2, z: 3, ...f }]), walls, buckets, [passage]), 0);
+  assert.equal(seen({ w: 1.3, d: 0.3, h: 2.25 }), true);
+  assert.equal(seen({ w: 0.3, d: 1.3, h: 2.25, rotation: 90 }), true);
+  assert.equal(seen({ w: 0.9, d: 0.1, h: 2 }), false, "a door in it");
+  assert.equal(seen({ w: 1.3, d: 0.6, h: 2.25 }), false, "a cabinet");
+  assert.equal(seen({ w: 1.3, d: 0.3, h: 2.25, z: 2.5 }), false, "something in front of it");
 });

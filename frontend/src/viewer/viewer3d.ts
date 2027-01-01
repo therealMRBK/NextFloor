@@ -103,7 +103,7 @@ import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
-import { obstaclesOf, wallSpots } from "./wall-spots.ts";
+import { lentWalls, obstaclesOf, wallSpots } from "./wall-spots.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -465,6 +465,8 @@ export class NextFloorViewer {
   /** Temperature and humidity on the walls of the rooms (live-climate.ts), and the free places for them. */
   private readonly climateLayer: ClimateLayer;
   private climateOn = false;
+  /** The rooms with a card: another set of them shares out the walls anew. */
+  private climateRooms = "";
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   private readonly climatePoint = new Vector3();
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
@@ -1346,7 +1348,9 @@ export class NextFloorViewer {
   /** Temperature and humidity of the rooms, shown on their walls (none: no cards). */
   setRoomClimate(values: ReadonlyMap<string, RoomClimate>): void {
     this.climateLayer.set(values);
-    if (this.climateOn !== values.size > 0) {
+    const rooms = [...values.keys()].join();
+    if (this.climateRooms !== rooms) {
+      this.climateRooms = rooms;
       this.climateOn = values.size > 0;
       this.findClimateSpots();
     }
@@ -1357,8 +1361,8 @@ export class NextFloorViewer {
     this.climateSpots = new Map(
       this.climateOn
         ? this.floors.map((fv) => {
-            const { walls2d, wallBuckets, openings } = fv.geo;
-            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD), things: obstaclesOf(fv.floor, walls2d, wallBuckets) }];
+            const { walls2d, wallBuckets, openings, openRooms } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer)), things: obstaclesOf(fv.floor, walls2d, wallBuckets, openings) }];
           })
         : [],
     );
@@ -3650,6 +3654,7 @@ export class NextFloorViewer {
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
     const cardsMoving = this.stepClimate(now);
+    if (cardsMoving) this.labelsDirty = true; // a room is named by its card or by its label, never by both
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean) || cardsMoving;
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
