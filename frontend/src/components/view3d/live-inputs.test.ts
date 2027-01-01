@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { box, entity, floorWith, hassOf } from "../../entities/fixtures.ts";
 import type { Building, Furniture } from "../../model.ts";
+import { hasScreen } from "../../devices.ts";
+import { setPacks } from "../../packs.ts";
 import { gameNow, screenWatched } from "../../live/screen-sources.ts";
 import { renderLhCards } from "../../live/cards.ts";
 import { liveScreens, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./live-inputs.ts";
@@ -23,6 +25,19 @@ test("a player placed beside the screen counts, a far one does not, and idle pla
   assert.deepEqual(liveScreens(hass, house([tv()], [{ entity_id: "media_player.off", x: 2, z: 2, y: null }]), null), []);
   assert.deepEqual(liveScreens(hass, house([{ ...tv(), type: "sofa" }]), null), [], "only furniture with a screen");
   assert.deepEqual(liveScreens(hass, near, new Map([["tv", { entity: "climate.hall", power: null }]]) as never), [], "a thermostat beside a player");
+});
+
+test("a pack's thermostat shows no media, linked, unlinked or with a climate entity that is gone", () => {
+  setPacks([{ id: "stock", name: { en: "Stock" }, items: [{ id: "thermostat", name: { en: "Thermostat" }, size: [0.1, 0.03, 0.1], climate: true, parts: [{ shape: "box", pos: [0, 0, 0], size: [0.1, 0.1, 0.03], screen: true }] }] }] as never);
+  try {
+    const hass = hassOf([entity("media_player.near", "playing", { media_title: "x" })]);
+    const plan = (type: string) => house([{ ...tv(), type }], [{ entity_id: "media_player.near", x: 2.5, z: 2, y: null }]);
+    assert.equal(hasScreen("pack:stock:thermostat"), true);
+    for (const links of [null, new Map(), new Map([["tv", { entity: null, power: null }]]), new Map([["tv", { entity: "climate.gone", power: null }]])]) assert.deepEqual(liveScreens(hass, plan("pack:stock:thermostat"), links as never), []);
+    assert.equal(liveScreens(hass, plan(tv().type), null).length, 1);
+  } finally {
+    setPacks([]);
+  }
 });
 
 test("a TV that only reports 'on' shows its channel or input, a bare 'on' shows nothing", () => {

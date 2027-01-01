@@ -7,7 +7,7 @@ import { appColor, isLive, mediaNow, showsSomething, type MediaNow } from "../..
 import { gameNow, gameOnScreen, screenDeviceOn } from "../../live/screen-sources.ts";
 import type { Building, Floor, Furniture } from "../../model.ts";
 import type { HomeAssistant } from "../../types.ts";
-import { mountBase } from "../../packs.ts";
+import { isClimateFurniture, mountBase } from "../../packs.ts";
 import type { LiveScreenInput } from "../../viewer/viewer3d.ts";
 import type { SpraySpot } from "../../viewer/live-water.ts";
 import type { PlanPoint } from "../../viewer/live-energy.ts";
@@ -74,14 +74,14 @@ export function liveScreens(hass: HomeAssistant, building: Building, links: Read
   for (const floor of building.floors) {
     for (const furniture of floor.furniture) {
       if (!hasScreen(furniture.type) || !screenDeviceOn(hass, furniture)) continue;
+      // a thermostat has a display too, but never plays what a player beside it does, whether or not it is linked (yet)
+      if (isClimateFurniture(furniture.type) || links?.get(furniture.id)?.entity?.startsWith("climate.")) continue;
       const game = gameOnScreen(hass, furniture);
       if (game) {
         screens.push({ id: furniture.id, furnitureId: furniture.id, floorId: floor.id, color: appColor(null), title: game.title, subtitle: game.player, app: null, picture: game.picture, playing: true, ambilight: furniture.ambilight ?? 1 });
         continue;
       }
       const linked = links?.get(furniture.id)?.entity ?? null;
-      // a thermostat has a display too, but never plays what a player beside it does
-      if (linked?.startsWith("climate.")) continue;
       const player = linked?.startsWith("media_player.") ? linked : playerBeside(floor, furniture);
       const state = player ? hass.states[player] : undefined;
       if (!state || !showsSomething(state)) continue;
