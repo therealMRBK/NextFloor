@@ -7,7 +7,7 @@ description: Move around, switch devices, use the room panel and the central men
 
 ## Move
 
-- **Drag** to turn, **wheel** to zoom, **right button** or **two fingers** to pan.
+- **Drag** to turn, **wheel** to zoom, **right button** or **two fingers** to pan. On a trackpad, two fingers sideways pan, up and down zoom.
 - The floor and room buttons at the top fly the camera there. *Back* or Esc goes up one level. Optionally, a short right click goes back too (the view's setting, or the card option `right_back`).
 - **Floor plan only** hides the furniture for a clean plan view.
 
