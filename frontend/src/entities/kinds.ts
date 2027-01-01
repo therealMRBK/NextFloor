@@ -118,6 +118,17 @@ export function kelvinToRgb(kelvin: number): Rgb {
 }
 
 /**
+ * The colour (channels 0..1) a light reports for the mode it is in, or null without one. In a white mode an rgb_color can be left over
+ * from an earlier colour, so there the colour temperature counts.
+ */
+export function reportedColor(attributes: HassEntity["attributes"]): Rgb | null {
+  const rgb = attributes.rgb_color as Rgb | undefined;
+  const whiteModes = ["color_temp", "brightness", "onoff"];
+  if (rgb && !whiteModes.includes(String(attributes.color_mode))) return [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+  return typeof attributes.color_temp_kelvin === "number" ? kelvinToRgb(attributes.color_temp_kelvin) : null;
+}
+
+/**
  * Colour (channels 0..1) and strength (0..1) of a lit lamp, or null when it is off. `colorFrom` is the bulb itself
  * when a relay switches the light and only the bulb knows its colour and brightness.
  */
@@ -126,11 +137,7 @@ export function lightGlow(st: HassEntity | undefined, colorFrom?: HassEntity): {
   const source = colorFrom && !["unavailable", "unknown"].includes(colorFrom.state) ? colorFrom.attributes : st.attributes;
   // perceptual curve: a lamp at 10 % still looks on (about 0.45), full brightness is 1
   const level = typeof source.brightness === "number" ? 0.2 + 0.8 * Math.sqrt(clamp01(source.brightness / 255)) : 1;
-  const rgb = source.rgb_color as Rgb | undefined;
-  const whiteModes = ["color_temp", "brightness", "onoff"];
-  if (rgb && !whiteModes.includes(String(source.color_mode))) return { color: [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255], level };
-  if (typeof source.color_temp_kelvin === "number") return { color: kelvinToRgb(source.color_temp_kelvin), level };
-  return { color: [1, 0.71, 0.28], level }; // the default warm amber
+  return { color: reportedColor(source) ?? [1, 0.71, 0.28], level }; // else the default warm amber
 }
 
 /**
