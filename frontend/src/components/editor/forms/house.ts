@@ -8,6 +8,7 @@ import { presetKind, presetReady } from "../../../live/light-presets.ts";
 import { entityOptions, isNumeric, isPresenceSource } from "../entities.ts";
 import { actions, checkField, colorField, entityField, hint, iconField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
+import { effectGroups, groupLabel, lightsWith } from "../ops/effect-groups.ts";
 import { likelyRoomSensors, parseButtonData, patchPresence, startViewYaml } from "../ops/house.ts";
 import { moveWithin, orUndefined, patchAt, removeAt } from "../ops/lists.ts";
 
@@ -196,19 +197,28 @@ function lightPresets(host: EditorHost): TemplateResult {
   const list = host.doc.settings.light_presets ?? [];
   const store = (next: LightPreset[]) => host.change((d) => (d.settings.light_presets = orUndefined(next)));
   const put = (i: number, value: Omit<LightPreset, "id">) => store(list.map((p, j) => (j === i ? { id: p.id, ...value } : p)));
-  const effects = [...new Set(Object.values(host.hass?.states ?? {}).flatMap((st) => (st.entity_id.startsWith("light.") && Array.isArray(st.attributes.effect_list) ? (st.attributes.effect_list as string[]) : [])))].sort();
+  const groups = effectGroups(host.hass);
+  // the menu opens on the first tap in every browser, which a text field with suggestions does not; a stored effect no light has (any more) stays on top
+  const effectField = (p: LightPreset, i: number) => {
+    const own = p.effect ?? "";
+    const lights = lightsWith(groups, own);
+    const first = groups.findIndex((g) => g.effects.includes(own));
+    return html`<label class="nf-field"
+        >${host.t("light_preset_effect")}
+        <select ?disabled=${!host.admin} @change=${(e: Event) => put(i, { effect: (e.target as HTMLSelectElement).value })}>
+          ${first < 0 ? html`<option value=${own} selected>${own || "–"}</option>` : nothing}
+          ${groups.map((g, n) => html`<optgroup label=${groupLabel(g)}>${g.effects.map((name) => html`<option value=${name} ?selected=${n === first && name === own}>${name}</option>`)}</optgroup>`)}
+        </select></label>
+      ${presetReady(p) ? (lights.length ? hint(lights.join(", ")) : nothing) : hint(host.t("light_preset_unfinished"))}`;
+  };
   const card = (p: LightPreset, i: number) => {
     const kind = presetKind(p);
     return html`<div class="nf-form nf-own-button">
-      ${selectField(host, host.t("light_preset_kind"), kind, [["color", host.t("color")], ["kelvin", host.t("color_temp")], ["effect", host.t("light_preset_effect")]] as const, (v) => put(i, v === "kelvin" ? { kelvin: 3000 } : v === "effect" ? { effect: effects[0] ?? "" } : { color: "#ffb547" }))}
+      ${selectField(host, host.t("light_preset_kind"), kind, [["color", host.t("color")], ["kelvin", host.t("color_temp")], ["effect", host.t("light_preset_effect")]] as const, (v) => put(i, v === "kelvin" ? { kelvin: 3000 } : v === "effect" ? { effect: "" } : { color: "#ffb547" }))}
       ${kind === "kelvin"
         ? numberField(host, `${host.t("color_temp")} (K)`, p.kelvin!, (v) => put(i, { kelvin: Math.round(Math.max(1000, Math.min(12000, v))) }), 50, 1000)
         : kind === "effect"
-          ? html`<label class="nf-field"
-              >${host.t("light_preset_effect")}
-              <input type="text" list="nf-light-effects" maxlength="255" .value=${p.effect ?? ""} ?disabled=${!host.admin} @change=${(e: Event) => put(i, { effect: (e.target as HTMLInputElement).value.trim() })}
-            /></label>
-              ${presetReady(p) ? nothing : hint(host.t("light_preset_unfinished"))}`
+          ? effectField(p, i)
           : colorField(host, host.t("color"), p.color, "#ffb547", (v) => put(i, { color: v ?? "#ffb547" }))}
       <div class="nf-actions nf-wide">
         <button class="nf-btn" ?disabled=${i === 0} aria-label=${host.t("move_up")} @click=${() => store(moveWithin(list, i, -1))}>↑</button>
@@ -219,7 +229,6 @@ function lightPresets(host: EditorHost): TemplateResult {
   };
   return html`<h4>${host.t("light_presets")}</h4>
     ${hint(host.t("light_presets_hint"))}
-    <datalist id="nf-light-effects">${effects.map((name) => html`<option value=${name}></option>`)}</datalist>
     ${list.map(card)}
     ${list.length < MAX_LIGHT_PRESETS ? actions(html`<button class="nf-btn" @click=${() => store([...list, { id: uid("light"), color: "#ffb547" }])}>+ ${host.t("light_preset_add")}</button>`) : nothing}`;
 }
