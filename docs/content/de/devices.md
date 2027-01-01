@@ -68,7 +68,7 @@ Eine Tür bekommt ein **Smart Lock**: Tür antippen schließt ab oder auf, aufge
 
 ## Favoriten, Knöpfe und Warnungen
 
-**Favoriten und eigene Knöpfe** (Einstellungen, *Favoriten*): Szenen, Skripte, Automationen, Schalter und Buttons fürs Zentralmenü. Eigene Knöpfe öffnen einen Dashboard-Pfad, Entity-Details, einen Dienstaufruf oder ein browser_mod-Popup. *Sender oder Playlist* legt Lautsprecher-Voreinstellungen an, und eine Voreinstellung kann auf einzelne Lautsprecher beschränkt werden.
+**Favoriten und eigene Knöpfe** (Einstellungen, *Favoriten*): Szenen, Skripte, Automationen, Schalter und Buttons fürs Zentralmenü. Eigene Knöpfe öffnen einen Dashboard-Pfad, Entity-Details, einen Dienstaufruf oder ein browser_mod-Popup. *Sender oder Playlist* legt Lautsprecher-Voreinstellungen an, und eine Voreinstellung kann auf einzelne Lautsprecher beschränkt werden. *Licht-Voreinstellung* legt die Knöpfe unter einem Licht im Raum-Panel fest: eine Farbe, eine Farbtemperatur oder einen Effekt.
 
 **Antippen, Doppeltippen und Halten bei einem Möbel** (Möbel-Einstellungen, *Antippen des Möbels*, *Doppeltes Antippen des Möbels*, *Gedrückt halten auf dem Möbel*): Jede Geste kann die Entität des Möbels ein- oder ausschalten, nichts tun oder eine eigene Aktion starten (Pfad öffnen, Entity-Details, Dienstaufruf, browser_mod-Popup). Ohne Eintrag verhalten sich Antippen und Halten wie bisher, auch ein Doppeltippen (in 3D wirkt es weiter auf den Raum oder geht zurück). Nur ein Möbel mit Doppeltipp-Aktion lässt sein einfaches Antippen einen Moment (0,3 s) warten.
 

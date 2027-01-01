@@ -1,4 +1,10 @@
 {
+  "light_presets": "Lysforvalg",
+  "light_presets_hint": "Knapper under hvert lys som er på i rompanelet. Et lys viser bare det det kan. Uten en egen liste vises de seks innebygde fargene.",
+  "light_preset_kind": "Type",
+  "light_preset_effect": "Effekt",
+  "light_preset_add": "Lysforvalg",
+  "light_preset_unfinished": "Ennå uten navn: knappen vises når det står en effekt her.",
   "accent": "Aksentfarge",
   "accent_reset": "Tilbake til cyan",
   "alert_alarm_by": "Alarm utløst av {cause}",

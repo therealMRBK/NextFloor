@@ -767,6 +767,16 @@ export interface MediaPreset {
   speakers?: string[];
 }
 
+/** As many light presets as a plan can hold (`schema.py` checks the same number). */
+export const MAX_LIGHT_PRESETS = 20;
+/** A preset button of the lights in the room panel: exactly one of a colour ("#rrggbb"), a colour temperature or an effect's name. */
+export interface LightPreset {
+  id: string;
+  color?: string;
+  kelvin?: number;
+  effect?: string;
+}
+
 /** What a Bluetooth tag's signal looked like at the scanners while it was in a room (dBm per scanner source). */
 export interface BleFingerprint {
   room: string;
@@ -837,6 +847,8 @@ export interface BuildingSettings {
   ble?: { tags: BleTag[] } | null;
   /** Stations and playlists for the speakers' quick menu (Klang). */
   media_presets?: MediaPreset[];
+  /** The light presets of the room panel; missing or empty = the six built-in colours. */
+  light_presets?: LightPreset[];
   /** Favourites of the house: scenes, scripts, automations, buttons and switches in the central menu of the 3D view (#145). */
   favorites?: string[];
   /** Devices Outside leaves out of its panel (they stay in the plan) – #83. */
@@ -1811,12 +1823,41 @@ export function openingPreset(o: Pick<Opening, "type" | "leaves" | "sill" | "sty
   return two ? "window_double" : "window";
 }
 
+/**
+ * The light presets of a loaded or imported plan: rows the save would refuse are left out, and a row keeps one kind, the one
+ * the editor and the room panel take it for. Undefined when nothing usable is left.
+ */
+function usableLightPresets(list: unknown): LightPreset[] | undefined {
+  if (!Array.isArray(list)) return undefined;
+  const rows = (list as unknown[]).flatMap((row): LightPreset[] => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return [];
+    const { color, kelvin, effect, ...rest } = row as Record<string, unknown>;
+    const id = typeof rest.id === "string" && rest.id.length <= 64 ? rest.id : "";
+    const k = typeof kelvin === "number" ? Math.round(kelvin) : NaN;
+    if (k >= 1000 && k <= 12000) return [{ ...rest, id, kelvin: k }];
+    if (typeof effect === "string" && effect.length <= 255) return [{ ...rest, id, effect }];
+    if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) return [{ ...rest, id, color }];
+    return [];
+  }).slice(0, MAX_LIGHT_PRESETS);
+  const seen = new Set<string>();
+  for (const p of rows) {
+    if (!p.id || seen.has(p.id)) p.id = uid("light");
+    seen.add(p.id);
+  }
+  return rows.length ? rows : undefined;
+}
+
 /** Fill fields added in later versions so older saved buildings keep working. */
 export function normalizeBuilding(b: Building): Building {
   b.energy = { ...DEFAULT_ENERGY, ...(b.energy ?? {}) };
   b.presence = b.presence ?? [];
   b.version = 1;
   b.settings = { ...DEFAULT_SETTINGS, ...b.settings, roof: { ...DEFAULT_ROOF, ...(b.settings?.roof ?? {}) } };
+  if ("light_presets" in b.settings) {
+    const presets = usableLightPresets(b.settings.light_presets);
+    if (presets) b.settings.light_presets = presets;
+    else delete b.settings.light_presets;
+  }
   // a list where an object belongs (seen in a saved plan, #128) would block every save: the per-side overhang falls back to automatic
   for (const section of b.settings.roof.sections ?? []) if (Array.isArray(section.overhang_sides)) section.overhang_sides = null;
   b.floors.forEach((f, index) => {

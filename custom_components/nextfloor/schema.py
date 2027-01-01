@@ -936,6 +936,14 @@ PLUGIN_SCHEMA = vol.Schema(
     extra=vol.PREVENT_EXTRA,
 )
 
+
+def _one_preset_kind(value: dict[str, Any]) -> dict[str, Any]:
+    """A light preset is one thing: a colour, a colour temperature or an effect."""
+    if sum(key in value for key in ("color", "kelvin", "effect")) != 1:
+        raise vol.Invalid("a light preset needs exactly one of color, kelvin and effect")
+    return value
+
+
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required("wall_exterior"): vol.All(vol.Coerce(float), vol.Range(min=0.02, max=1)),
@@ -1042,6 +1050,26 @@ SETTINGS_SCHEMA = vol.Schema(
         # plan lock: rooms, walls, doors, windows and outdoor areas cannot be moved by accident
         vol.Optional("lock_plan", default=False): bool,
         vol.Optional("rooms_as_drawn", default=False): bool,
+        # light presets of the room panel: a colour, a colour temperature or an effect each;
+        # no default, so plans stay as stored
+        vol.Optional("light_presets"): vol.All(
+            [
+                vol.All(
+                    vol.Schema(
+                        {
+                            vol.Required("id"): vol.All(str, vol.Length(min=1, max=64)),
+                            vol.Optional("color"): vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                            vol.Optional("kelvin"): vol.All(int, vol.Range(min=1000, max=12000)),
+                            # empty while its name is not typed yet
+                            vol.Optional("effect"): vol.All(str, vol.Length(max=255)),
+                        },
+                        extra=vol.ALLOW_EXTRA,
+                    ),
+                    _one_preset_kind,
+                )
+            ],
+            vol.Length(max=20),
+        ),
         # stations and playlists for the speakers' quick menu (media_player.play_media type + content id)
         vol.Optional("media_presets", default=list): vol.All(
             [

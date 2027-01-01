@@ -1,4 +1,10 @@
 {
+  "light_presets": "Predvoľby svetiel",
+  "light_presets_hint": "Tlačidlá pod každým zapnutým svetlom v paneli miestnosti. Svetlo ukazuje len to, čo dokáže. Bez vlastného zoznamu sa zobrazí šesť vstavaných farieb.",
+  "light_preset_kind": "Druh",
+  "light_preset_effect": "Efekt",
+  "light_preset_add": "Predvoľba svetla",
+  "light_preset_unfinished": "Zatiaľ bez názvu: tlačidlo sa objaví, keď tu bude zadaný efekt.",
   "accent": "Akcentová farba",
   "accent_reset": "Späť na azúrovú",
   "alert_alarm_by": "Alarm spustil {cause}",

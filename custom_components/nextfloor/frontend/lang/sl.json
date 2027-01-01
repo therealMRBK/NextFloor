@@ -1,4 +1,10 @@
 {
+  "light_presets": "Prednastavitve luči",
+  "light_presets_hint": "Gumbi pod vsako prižgano lučjo na plošči sobe. Luč pokaže le tisto, kar zmore. Brez lastnega seznama se pokaže šest vgrajenih barv.",
+  "light_preset_kind": "Vrsta",
+  "light_preset_effect": "Učinek",
+  "light_preset_add": "Prednastavitev luči",
+  "light_preset_unfinished": "Še brez imena: gumb se pojavi, ko je tu vpisan učinek.",
   "accent": "Poudarna barva",
   "accent_reset": "Nazaj na cian",
   "alert_alarm_by": "Alarm sprožil {cause}",
