@@ -1285,12 +1285,16 @@ export class NfRoomPanel extends LitElement {
         cursor: grab;
         touch-action: none;
       }
+      .nf-rp-light > .nf-rp-members {
+        grid-column: 2 / -1;
+      }
       .nf-rp-group {
         padding: 6px 0;
         border: 0;
         background: none;
         color: var(--nf-muted);
         font: inherit;
+        font-size: 13px;
       }
       .nf-rp-group > span {
         display: inline-block;

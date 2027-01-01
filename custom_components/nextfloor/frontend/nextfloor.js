@@ -720,12 +720,16 @@ A plugin runs with the same rights as NextFloor in your browser. The file has be
         cursor: grab;
         touch-action: none;
       }
+      .nf-rp-light > .nf-rp-members {
+        grid-column: 2 / -1;
+      }
       .nf-rp-group {
         padding: 6px 0;
         border: 0;
         background: none;
         color: var(--nf-muted);
         font: inherit;
+        font-size: 13px;
       }
       .nf-rp-group > span {
         display: inline-block;
