@@ -43,3 +43,11 @@ test("only the custom laying direction hides schematic lines in the realistic fl
   assert.match(floorShader.fragmentShader, /if \(rowCode >= 3\.0\) floorUv = vNfFloorUv/);
   assert.match(floorShader.fragmentShader, /floorUv : floorUv\.yx/, "both parquet axes rotate");
 });
+
+test("walls stand back behind the lines and panels in their plane, in every look", () => {
+  for (const theme of ["neon", "real"] as const) {
+    const m = makeFloorMaterials({ mask: { standing: { value: 0xffff }, glass: { value: 0 } }, look: { value: 0 }, theme, textures: {} as never });
+    for (const wall of [m.wall, m.glassWall]) assert.ok(wall.polygonOffset && wall.polygonOffsetUnits > 0);
+    assert.ok(!m.frames.polygonOffset && !m.floor.polygonOffset);
+  }
+});

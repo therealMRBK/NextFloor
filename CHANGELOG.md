@@ -4,10 +4,33 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+
+### Changed
+
+- **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+### Fixed
+
+- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+
+## [0.39.14] - 2027-01-01
+
+### Added
+
+- **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
+
+### Changed
+
+- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
+
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
-- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+- **Less flicker on walls seen from far away**: the edge lines on the walls, and panels set against a wall, lie in exactly the wall's plane. The walls are now drawn a hair behind them.
+- **Device names in the room panel** (#450): show the entity’s own Home Assistant name when available, so lights on a shared actuator can appear as “Ceiling light” without the actuator prefix. Names set on the plan still take precedence.
 
 ## [0.39.13] - 2026-12-31
 
@@ -1336,7 +1359,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.14...main
+[0.39.14]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...v0.39.14
 [0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11

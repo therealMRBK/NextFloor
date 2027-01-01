@@ -11,7 +11,7 @@ Press `?` in the editor for the sheet of keys. This page lists what the document
 |---|---|---|
 | Turn | drag | drag |
 | Zoom | wheel | pinch |
-| Pan | right button, drag | two fingers |
+| Pan | right button, drag; two fingers sideways on a trackpad | two fingers |
 | Switch a lamp | click the pin | tap the pin |
 | Dim | | swipe on the pin |
 | Quick menu with colours | long press | long press |
