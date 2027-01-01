@@ -128,7 +128,6 @@ export class OrbitControls {
     listen("pointercancel", (e) => this.onUp(e));
     listen("wheel", (e) => this.onWheel(e), { passive: false });
     listen("contextmenu", (e) => e.preventDefault());
-    listen("selectstart", (e) => e.preventDefault());
     // keys walk while walking (not while typing into a field)
     const key = (down: boolean) => (e: KeyboardEvent) => {
       if (!this.walk || (e.target as HTMLElement | null)?.closest?.("input, textarea, select")) return;

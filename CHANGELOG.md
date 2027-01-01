@@ -15,6 +15,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
+- **Less flicker on walls seen from far away**: the edge lines on the walls, and panels set against a wall, lie in exactly the wall's plane. The walls are now drawn a hair behind them.
 
 ## [0.39.13] - 2026-12-31
 
