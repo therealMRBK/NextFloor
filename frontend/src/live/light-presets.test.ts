@@ -95,3 +95,18 @@ test("a valid list is loaded unchanged, and a plan without one stays without", (
   assert.deepEqual(loaded(own).light_presets, own);
   assert.ok(!("light_presets" in normalizeBuilding(emptyBuilding()).settings));
 });
+
+test("the preset the light shines in is marked, and while an effect plays only the effect", () => {
+  const marked = (attributes: Record<string, unknown>, state = "on") =>
+    lightPresetButtons({ ...both, state, attributes: { ...both.attributes, ...attributes } } as HassEntity, own).filter((b) => b.active).map((b) => b.label);
+  const orange = { color_mode: "rgb", rgb_color: [255, 130, 4] };
+  assert.deepEqual(marked(orange), ["rgb(255, 128, 0)"]);
+  assert.deepEqual(marked({ ...orange, effect: "off" }), ["rgb(255, 128, 0)"]);
+  assert.deepEqual(marked({ ...orange, effect: "Fire" }), ["Fire"]);
+  assert.deepEqual(marked({ ...orange, effect: "Candle" }), []);
+  // in a white tone the light reports a colour too; lights round their tones
+  assert.deepEqual(marked({ color_mode: "color_temp", color_temp_kelvin: 3003, rgb_color: [255, 128, 0] }), ["3000 K"]);
+  assert.deepEqual(marked({ color_mode: "color_temp", color_temp_kelvin: 3003, effect: "Fire" }), ["Fire"]);
+  assert.deepEqual(marked(orange, "off"), []);
+  assert.deepEqual(marked({}), []);
+});

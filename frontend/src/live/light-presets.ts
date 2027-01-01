@@ -12,6 +12,8 @@ const HA_MIN_KELVIN = 2000;
 const HA_MAX_KELVIN = 6535;
 /** Lights round their limits (they count in mireds): this close is the same tone. */
 const SAME_TONE = 25;
+/** The three channels' differences added up: this close is the same colour. */
+const SAME_COLOR = 45;
 
 /** What a preset is; the editor and the room panel both ask here, so they agree. */
 export const presetKind = (p: LightPreset): "color" | "kelvin" | "effect" => (p.kelvin !== undefined ? "kelvin" : p.effect !== undefined ? "effect" : "color");
@@ -25,6 +27,8 @@ export interface LightPresetButton {
   label: string;
   /** The CSS colour it shows; null for an effect. */
   swatch: string | null;
+  /** The light shines like this now. */
+  active: boolean;
   /** The data for `light.turn_on`. */
   data: Record<string, unknown>;
 }
@@ -46,19 +50,25 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
   const min = lowest ?? HA_MIN_KELVIN;
   const max = highest ?? HA_MAX_KELVIN;
   const ready = own?.filter(presetReady);
+  const on = st.state === "on";
+  // while an effect plays, only its own button is marked: many lights keep reporting the colour from before
+  const still = on && (typeof a.effect !== "string" || /^(off|none|)$/i.test(a.effect));
+  const white = a.color_mode === "color_temp";
+  const shines = (rgb: number[]) => still && !white && Array.isArray(a.rgb_color) && rgb.reduce((sum, v, i) => sum + Math.abs(v - (a.rgb_color as number[])[i]), 0) < SAME_COLOR;
   return (ready?.length ? ready : BUILT_IN).flatMap((p): LightPresetButton[] => {
     const kind = presetKind(p);
     if (kind === "color") {
       const rgb = [1, 3, 5].map((i) => parseInt(p.color!.slice(i, i + 2), 16));
-      return color ? [{ text: "", label: `rgb(${rgb.join(", ")})`, swatch: p.color!, data: { rgb_color: rgb } }] : [];
+      return color ? [{ text: "", label: `rgb(${rgb.join(", ")})`, swatch: p.color!, active: shines(rgb), data: { rgb_color: rgb } }] : [];
     }
     if (kind === "kelvin") {
       // a tone just outside the range becomes the limit itself, in what the button says and sends; one further out is not offered
       const k = ranged ? Math.min(max, Math.max(min, p.kelvin!)) : p.kelvin!;
       const fits = ranged ? Math.abs(k - p.kelvin!) <= SAME_TONE : color;
       const rgb = kelvinToRgb(k).map((v) => Math.round(v * 255));
-      return fits ? [{ text: `${k} K`, label: `${k} K`, swatch: `rgb(${rgb.join(", ")})`, data: hidden ? { rgb_color: rgb } : { color_temp_kelvin: k } }] : [];
+      const active = hidden ? shines(rgb) : still && white && Math.abs(Number(a.color_temp_kelvin) - k) <= SAME_TONE;
+      return fits ? [{ text: `${k} K`, label: `${k} K`, swatch: `rgb(${rgb.join(", ")})`, active, data: hidden ? { rgb_color: rgb } : { color_temp_kelvin: k } }] : [];
     }
-    return p.effect && effects.includes(p.effect) ? [{ text: p.effect, label: p.effect, swatch: null, data: { effect: p.effect } }] : [];
+    return p.effect && effects.includes(p.effect) ? [{ text: p.effect, label: p.effect, swatch: null, active: on && a.effect === p.effect, data: { effect: p.effect } }] : [];
   });
 }

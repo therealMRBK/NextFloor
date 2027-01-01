@@ -728,6 +728,7 @@ export class NfRoomPanel extends LitElement {
                 style=${p.swatch ? `--c: ${p.swatch}` : ""}
                 title=${p.label}
                 aria-label=${p.label}
+                aria-pressed=${p.active}
                 @click=${() => this.call("light", "turn_on", { entity_id: id, ...p.data })}
               >${p.text}</button>`,
             )}
@@ -1292,6 +1293,10 @@ export class NfRoomPanel extends LitElement {
         font: inherit;
         font-size: 12px;
         color: #1a1204;
+      }
+      .nf-rp-swatch[aria-pressed="true"] {
+        outline: 2px solid var(--nf-text);
+        outline-offset: 2px;
       }
       .nf-rp-swatch-text:not([style*="--c"]) {
         color: var(--nf-text);
