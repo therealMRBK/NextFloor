@@ -4,11 +4,14 @@
  */
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
 import type { Tone } from "../live/thermostat.ts";
+import { DROP, drop } from "./water-drop.ts";
 import type { FloorLift } from "./live-energy.ts";
 
 export interface ThermostatText {
   now: string;
   humidity: string;
+  /** The word before the targets. */
+  set: string;
   targets: { text: string; tone: Tone }[];
   word: string;
   tone: Tone;
@@ -42,6 +45,12 @@ interface View {
 function draw(g: CanvasRenderingContext2D, t: ThermostatText): void {
   const { width: S, height: H } = g.canvas;
   const mid = S / 2;
+  // the corners outside the ring stay empty: a case with round corners shows there
+  g.clearRect(0, 0, S, H);
+  g.save();
+  g.beginPath();
+  g.roundRect(0, 0, S, H, S * 0.22);
+  g.clip();
   g.fillStyle = "#050608";
   g.fillRect(0, 0, S, H);
   if (t.running) {
@@ -59,14 +68,20 @@ function draw(g: CanvasRenderingContext2D, t: ThermostatText): void {
   g.beginPath();
   g.roundRect(S * 0.05, S * 0.05, S * 0.9, H - S * 0.1, S * 0.17);
   g.stroke();
+  g.restore();
   g.textBaseline = "middle";
   // a square display has less height for the same lines
   const line = Math.min(1, H / S / 1.3);
-  const row = (parts: [string, string][], y: number, size: number, weight: number) => {
+  const row = (parts: [string, string][], y: number, size: number, weight: number, lead = 0) => {
     let px = S * size * line;
-    const width = () => ((g.font = `${weight} ${px}px ${FONT}`), parts.reduce((w, p) => w + g.measureText(p[0]).width, 0));
+    const width = () => ((g.font = `${weight} ${px}px ${FONT}`), parts.reduce((w, p) => w + g.measureText(p[0]).width, lead * px));
     while (width() > S * 0.78 && px > 12) px *= 0.94;
     let x = mid - width() / 2;
+    if (lead) {
+      g.fillStyle = parts[0][1];
+      drop(g, x, y, px);
+      x += lead * px;
+    }
     for (const [text, color] of parts) {
       g.fillStyle = color;
       g.fillText(text, x, y);
@@ -76,8 +91,8 @@ function draw(g: CanvasRenderingContext2D, t: ThermostatText): void {
   g.textAlign = "left";
   row([[t.word, t.running ? COLOR[t.tone] : SOFT]], H * 0.17, 0.13, 700);
   row([[t.now, "#ffffff"]], H * 0.4, 0.42, 700);
-  if (t.humidity) row([[t.humidity, "#9fd4ff"]], H * 0.64, 0.22, 600);
-  row(t.targets.flatMap((p, i) => [...(i ? [[" – ", SOFT] as [string, string]] : []), [p.text, COLOR[p.tone]] as [string, string]]), H * 0.83, 0.16, 600);
+  if (t.humidity) row([[t.humidity, "#9fd4ff"]], H * 0.64, 0.22, 600, DROP);
+  if (t.targets.length) row([[`${t.set} `, SOFT], ...t.targets.flatMap((p, i) => [...(i ? [[" – ", SOFT] as [string, string]] : []), [p.text, COLOR[p.tone]] as [string, string]])], H * 0.83, 0.16, 600);
 }
 
 export class ThermostatLayer {

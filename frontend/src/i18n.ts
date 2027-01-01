@@ -928,6 +928,7 @@ const DE = {
   thermostat_auto: "AUTO",
   thermostat_dry: "TROCKNEN",
   thermostat_nodata: "KEINE DATEN",
+  thermostat_set: "SOLL",
   sun_patches: "Sonnenlicht und Schatten",
   sun_patches_hint: "Mit eingestellter Nordrichtung fällt das Sonnenlicht aus sun.sun als helle Flecken durch die Fenster auf den Boden, und das Haus wirft seinen Schatten auf das Grundstück. Ohne Haken bleiben Boden und Grundstück ohne Sonnenflecken und Schatten.",
   sun_arc: "Sonnenbogen und Kompass",
@@ -3310,6 +3311,7 @@ const EN: Record<Key, string> = {
   thermostat_auto: "AUTO",
   thermostat_dry: "DRY",
   thermostat_nodata: "NO DATA",
+  thermostat_set: "SET",
   sun_patches: "Sunlight and shadows",
   sun_patches_hint: "With north set, the sunlight from sun.sun falls through the windows as bright patches on the floor, and the house throws its shadow on the plot. Untick it to keep floor and plot free of sun patches and shadows.",
   sun_arc: "Sun arc and compass",
@@ -4848,6 +4850,9 @@ export function translate(hass: HomeAssistant | undefined, key: Key, vars: Recor
   for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
 }
+
+/** A share of 100 the way the language writes it: "35%", in German "35 %". */
+export const formatPercent = (hass: HomeAssistant | undefined, value: number): string => (value / 100).toLocaleString(hass?.language ?? undefined, { style: "percent", maximumFractionDigits: 0 });
 
 export function formatNumber(hass: HomeAssistant | undefined, value: number, digits = 2, minimumDigits = 0): string {
   return value.toLocaleString(hass?.language ?? undefined, { minimumFractionDigits: minimumDigits, maximumFractionDigits: digits });
