@@ -25,26 +25,43 @@ def identity(data: Mapping[int, bytes]) -> str | None:
     return f"{UUID(bytes=bytes(raw[2:18]))}_{int.from_bytes(raw[18:20], 'big')}_{int.from_bytes(raw[20:22], 'big')}"
 
 
-def _timestamps(scanner: Any) -> Mapping[str, float]:
-    """Read the public timestamp map once per scanner, including older snapshot-only proxies."""
-    times = getattr(scanner, "discovered_device_timestamps", None)
-    if times is not None:
-        return times
-    snapshot = getattr(scanner, "serialize_discovered_devices", None)
-    return snapshot().discovered_device_timestamps if callable(snapshot) else {}
+def _packet_key(report: Any, raw: bytes | None) -> str | None:
+    """Raw GAP data belongs to one packet. Scanner dictionaries can span packets."""
+    if raw is not None:
+        # Use the same decoder as HA's remote scanners. Bluetooth is optional.
+        from bluetooth_data_tools import parse_advertisement_data_bytes
+
+        return identity(parse_advertisement_data_bytes(raw)[3]) if raw else None
+
+    # Bleak and parsed-only backends may have no raw bytes. Do not infer
+    # which manufacturer transmitted from a merged record or dict order.
+    data = report.manufacturer_data
+    if len(data) != 1 or getattr(report, "service_data", None) or getattr(report, "service_uuids", None):
+        return None
+    return identity(data)
 
 
-# Only watch an address while an undated adapter is being queried. Newer HA
-# exposes every report before the manager selects its preferred scanner.
+def _snapshot(scanner: Any) -> tuple[Mapping[str, float], Mapping[str, bytes | None]]:
+    """Read times and raw payloads together, once per receiver per scan."""
+    serialize = getattr(scanner, "serialize_discovered_devices", None)
+    if callable(serialize):
+        saved = serialize()
+        return saved.discovered_device_timestamps, getattr(saved, "discovered_device_raw", {})
+    return getattr(scanner, "discovered_device_timestamps", {}), {}
+
+
+# A negative result also has a timestamp. An older cached discovery report
+# must not override a newer packet from the same receiver.
+_Sample = tuple[float, str | None, int]
 _WATCHES = "nextfloor_ibeacon_watches"
 
 
 class _Watch:
-    """Short-lived listener for adapters without per-address timestamps."""
+    """Short-lived listener for one candidate address across all scanners."""
 
     def __init__(self, hass: HomeAssistant, address: str, register: Callable[..., Any]) -> None:
         self.address = address
-        self.samples: dict[str, tuple[str, float, int]] = {}
+        self.samples: dict[str, _Sample] = {}
         self.cancel = register(hass, self.receive, address)
         self.expiry: TimerHandle | None = None
 
@@ -53,13 +70,10 @@ class _Watch:
         if packet.address != self.address:
             return
         previous = self.samples.get(packet.source)
-        if previous and packet.time <= previous[1]:
+        if not 0 <= packet.time <= monotonic() or (previous and packet.time < previous[0]):
             return
-        key = identity(packet.manufacturer_data)
-        if key and packet.rssi is not None and packet.rssi > -127:
-            self.samples[packet.source] = (key, packet.time, packet.rssi)
-        else:
-            self.samples.pop(packet.source, None)
+        key = _packet_key(packet, getattr(packet, "raw", None))
+        self.samples[packet.source] = (packet.time, key, packet.rssi)
 
     def close(self) -> None:
         if self.expiry:
@@ -88,29 +102,29 @@ def _observe(hass: HomeAssistant, address: str, register: Callable[..., Any]) ->
     return watch
 
 
-def _undated(hass: HomeAssistant, info: Any, source: str, key: str) -> tuple[float, int] | None:
-    """Use only a complete report from this receiver, including its own RSSI."""
-    from homeassistant.components import bluetooth
+def _receiver_sample(
+    info: Any, connected: Any, source: str, adv: Any, times: Mapping[str, float], payloads: Mapping[str, bytes | None]
+) -> _Sample | None:
+    """Never borrow a preferred receiver's timestamp or raw data for another scanner."""
+    address = info.address
+    reports = [r for r in (info, connected) if r is not None and r.source == source and r.address == address]
+    if times:
+        if (heard := times.get(address)) is None:
+            return None
+        raw = payloads.get(address)
+        if raw is None:
+            # Some adapters expose the bytes only in the corresponding HA report.
+            raw = next((r.raw for r in reports if r.time == heard and getattr(r, "raw", None) is not None), None)
+        return heard, _packet_key(adv, raw), adv.rssi
 
-    reports = [info]
-    # A passive proxy can win overall while the local adapter wins among connectable scanners.
-    if last := getattr(bluetooth, "async_last_service_info", None):
-        reports.append(last(hass, info.address, True))
-    candidates = [
-        (r.time, r.rssi)
-        for r in reports
-        if r is not None
-        and r.source == source
-        and r.address == info.address
-        and identity(r.manufacturer_data) == key
-        and r.rssi is not None
-        and r.rssi > -127
-    ]
-    if register := getattr(bluetooth, "async_register_advertisement_callback", None):
-        sample = _observe(hass, info.address, register).samples.get(source)
-        if sample and sample[0] == key:
-            candidates.append((sample[1], sample[2]))
-    return max(candidates, default=None)
+    # A local adapter may win the connectable lookup even when a passive proxy wins overall.
+    newest = max(reports, key=lambda r: r.time, default=None)
+    if newest is None:
+        return None
+    key = _packet_key(newest, getattr(newest, "raw", None))
+    if key != identity(adv.manufacturer_data):
+        return None
+    return newest.time, key, newest.rssi
 
 
 def _measurements(
@@ -119,33 +133,45 @@ def _measurements(
     """Newest (time, name, RSSI) per (beacon, receiver), across address changes."""
     from homeassistant.components import bluetooth
 
-    cutoff = monotonic() - MAX_AGE
-    timestamps: dict[str, Mapping[str, float]] = {}
+    now = monotonic()
+    cutoff = now - MAX_AGE
+    snapshots: dict[str, tuple[Mapping[str, float], Mapping[str, bytes | None]]] = {}
     latest: dict[tuple[str, str], tuple[float, str, int]] = {}
+    register = getattr(bluetooth, "async_register_advertisement_callback", None)
+    last = getattr(bluetooth, "async_last_service_info", None)
     for info in infos:
-        # Discovery selects a preferred signal. A weaker receiver may have heard it more recently.
-        for device in bluetooth.async_scanner_devices_by_address(hass, info.address, False):
-            adv = device.advertisement
-            key = identity(adv.manufacturer_data)
+        address = info.address
+        # The preferred advertisement may be stale or have no Apple data.
+        devices = bluetooth.async_scanner_devices_by_address(hass, address, False)
+        candidates = [
+            d
+            for d in devices
+            if (candidate := identity(d.advertisement.manufacturer_data)) and (wanted is None or candidate == wanted)
+        ]
+        if not candidates:
+            continue
+        watch = _observe(hass, address, register) if register else None
+        connected = last(hass, address, True) if last else None
+        for device in candidates:
+            scanner, adv = device.scanner, device.advertisement
+            source = scanner.source
+            if source not in snapshots:
+                snapshots[source] = _snapshot(scanner)
+            sample = _receiver_sample(info, connected, source, adv, *snapshots[source])
+            # Core 2026.10+ delivers even reports suppressed in both histories.
+            event = watch.samples.get(source) if watch else None
+            if event and (sample is None or event[0] >= sample[0]):
+                sample = event
+            if sample is None:
+                continue
+            stamp, key, rssi = sample
             if key is None or (wanted is not None and key != wanted):
                 continue
-            rssi = adv.rssi
-            if rssi is None or rssi <= -127:
-                continue
-            scanner = device.scanner
-            source = scanner.source
-            if source not in timestamps:
-                timestamps[source] = _timestamps(scanner)
-            times = timestamps[source]
-            heard = times.get(info.address)
-            # Local Bleak scanners can inherit an empty map. Discovery only dates its own source.
-            if not times and (sample := _undated(hass, info, source, key)):
-                heard, rssi = sample
-            if heard is None or heard < cutoff:
+            if not cutoff <= stamp <= now or rssi is None or rssi <= -127:
                 continue
             pair = (key, source)
-            if pair not in latest or heard > latest[pair][0]:
-                latest[pair] = (heard, scanner.name, rssi)
+            if pair not in latest or stamp > latest[pair][0]:
+                latest[pair] = (stamp, scanner.name, rssi)
     return latest
 
 

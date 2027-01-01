@@ -239,3 +239,151 @@ async def test_address_listener_expires_after_polling_stops(hass):
         expire()
         assert not active
         ibeacon.clear_watches(hass)
+
+
+RAW = bytes.fromhex("0201061aff4c00") + DATA[76]
+OTHER = bytes.fromhex("04ff060001")
+
+
+@pytest.mark.parametrize("modern", [False, True])
+@pytest.mark.parametrize("age, payload", [(0, DATA), (40, DATA), (0, {})])
+async def test_connectable_proxy_wins_both_histories(hass, modern, age, payload):
+    """Undated local data needs an independent report even when the proxy is unusable."""
+    preferred = report("phone", age, payload, "proxy")
+    preferred.rssi = -40
+    proxy = receiver("proxy", -40, payload)
+    proxy.scanner.discovered_device_timestamps = {"phone": preferred.time}
+    local = receiver("local", -82)
+    local.scanner.discovered_device_timestamps = {}
+    callbacks = {}
+
+    def register(host, receive, address):
+        callbacks[address] = receive
+        return lambda: callbacks.pop(address)
+
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [preferred],
+        async_last_service_info=lambda *_: preferred,
+        async_scanner_devices_by_address=lambda *_: [proxy, local],
+    )
+    if modern:
+        api.async_register_advertisement_callback = register
+
+    def check(expected):
+        assert ibeacon.readings(hass, KEY) == {s: (s, r) for s, r in expected.items()}
+        assert {b["id"]: b["rssi"] for b in ibeacon.choices(hass, [preferred])} == (
+            {KEY: max(expected.values())} if expected else {}
+        )
+
+    with patch("homeassistant.components.bluetooth", api, create=True):
+        try:
+            expected = {"proxy": -40} if payload and age == 0 else {}
+            check(expected)
+            if modern:
+                packet = report("phone")
+                packet.rssi = -82
+                callbacks["phone"](packet)
+                expected["local"] = -82
+            check(expected)
+        finally:
+            ibeacon.clear_watches(hass)
+        assert not callbacks
+
+
+@pytest.mark.parametrize("modern", [False, True])
+@pytest.mark.parametrize("raw", [OTHER, b"", RAW[:-1], bytes.fromhex("0416aafe01"), None, RAW])
+async def test_expired_apple_data_cannot_inherit_another_packets_rssi(hass, modern, raw):
+    info = report("phone", 40, source="proxy")
+    row = receiver("proxy", -70)
+    snapshot = SimpleNamespace(discovered_device_timestamps={"phone": info.time}, discovered_device_raw={"phone": RAW})
+    row.scanner.serialize_discovered_devices = lambda: snapshot
+    row.scanner.discovered_device_timestamps = snapshot.discovered_device_timestamps
+    handlers = {}
+
+    def register(host, receive, address):
+        handlers[address] = receive
+        return lambda: handlers.pop(address)
+
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [row],
+        async_register_advertisement_callback=register if modern else None,
+    )
+    with patch("homeassistant.components.bluetooth", api, create=True):
+        try:
+            assert ibeacon.readings(hass, KEY) == {}
+            info.time = snapshot.discovered_device_timestamps["phone"] = monotonic()
+            info.raw = snapshot.discovered_device_raw["phone"] = raw
+            info.manufacturer_data = row.advertisement.manufacturer_data = {**DATA, 6: b"x"}
+            info.rssi = row.advertisement.rssi = -51
+            if modern:
+                handlers["phone"](info)
+            assert ibeacon.readings(hass, KEY) == ({"proxy": ("proxy", -51)} if raw == RAW else {})
+            assert [b["rssi"] for b in ibeacon.choices(hass, [info])] == ([-51] if raw == RAW else [])
+        finally:
+            ibeacon.clear_watches(hass)
+
+
+async def test_callback_raw_overrides_merged_identity_and_blocks_older_history(hass):
+    info = report("phone", 2)
+    row = receiver("local", -60)
+    handlers = {}
+
+    def register(host, receive, address):
+        handlers[address] = receive
+        return lambda: handlers.pop(address)
+
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [row],
+        async_register_advertisement_callback=register,
+    )
+    with patch("homeassistant.components.bluetooth", api, create=True):
+        try:
+            assert ibeacon.readings(hass, KEY)
+            packet = report("phone", 1)
+            packet.raw = OTHER
+            handlers["phone"](packet)
+            handlers["phone"](info)
+            assert ibeacon.readings(hass, KEY) == {}
+            assert not ibeacon.choices(hass, [info])
+            packet.time = monotonic()
+            packet.raw = RAW
+            packet.rssi = -66
+            handlers["phone"](packet)
+            assert ibeacon.readings(hass, KEY) == {"local": ("local", -66)}
+        finally:
+            ibeacon.clear_watches(hass)
+
+
+@pytest.mark.parametrize("age, valid", [(30, True), (30.001, False), (-5, False)])
+async def test_packet_time_boundary_and_receiver_isolation(hass, age, valid):
+    info = report("phone", data={}, source="other")
+    info.raw = OTHER
+    info.time = 100 - age
+    row = receiver("local", -80)
+    row.scanner.discovered_device_timestamps = {"phone": info.time}
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [row],
+    )
+    with (
+        patch("homeassistant.components.bluetooth", api, create=True),
+        patch.object(ibeacon, "monotonic", return_value=100),
+    ):
+        assert bool(ibeacon.readings(hass, KEY)) == valid
+        info.source = "local"
+        assert not ibeacon.readings(hass, KEY)
+
+
+@pytest.mark.parametrize("field", ["service_data", "service_uuids"])
+async def test_ambiguous_decoded_updates_without_raw_bytes(hass, field):
+    row = receiver("proxy", -51)
+    row.scanner.discovered_device_timestamps = {"phone": monotonic()}
+    setattr(row.advertisement, field, {"other": b"x"} if field == "service_data" else ["other"])
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [report("phone")],
+        async_scanner_devices_by_address=lambda *_: [row],
+    )
+    with patch("homeassistant.components.bluetooth", api, create=True):
+        assert not ibeacon.readings(hass, KEY)

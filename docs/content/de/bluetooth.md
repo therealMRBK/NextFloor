@@ -29,7 +29,11 @@ Aktiviere in der Home Assistant Companion App den BLE-Transmitter. Verwende pro 
 
 Ein bekannter Sender kann auch ohne Empfang erscheinen. Erst wenn die Balken aktuelle Messwerte zeigen, kannst du Räume einlernen. Die Kennung bleibt bei einem Adresswechsel erhalten. Wenn du UUID, Major oder Minor änderst, gilt das Gerät als neuer Sender. Eine Kennung ist öffentlich empfangbar und kein Identitätsnachweis. Aktiviere den Sender möglichst nur zu Hause.
 
-Pro Empfänger zählt eine höchstens 30 Sekunden alte Messung. Manche lokalen Bluetooth-Adapter liefern keine eigenen Zeitstempel. NextFloor prüft beide Empfangslisten von Home Assistant (alle Scanner und verbindungsfähige Scanner). Wenn Home Assistant es unterstützt, wartet NextFloor zusätzlich auf die nächste Meldung dieser Adresse. Fehlt für den Empfänger eine verlässliche Zeitangabe, bleibt sein Balken ausgeblendet. Die Zeit eines anderen Scanners wird nie übernommen.
+**Grenzen des Empfangs.** NextFloor berücksichtigt Messungen bis zu einem Alter von 30 Sekunden. Bis einschließlich Core 2026.9 kann ein verbindungsfähiger Proxy beide Bluetooth-Abfragen dominieren. Ein schwächerer lokaler Adapter ohne eigene Zeitangabe wird dann ausgelassen. Ist der bevorzugte Messwert veraltet oder enthält er kein iBeacon, kann ein nur über Funk erkannter Sender aus der Auswahlliste verschwinden und der Raumortung fehlen. Ab Core 2026.10 hört NextFloor bei verfügbarer Einzelpaket-Schnittstelle auf weitere Pakete einer erkannten Adresse. Lade die Liste nach der nächsten Aussendung erneut. Die Zeit eines anderen Empfängers wird nie übernommen.
+
+Wenn Rohdaten vorliegen, bestimmt das einzelne Bluetooth-Paket die Kennung. Ohne Rohdaten verwirft NextFloor mehrdeutige Meldungen mit mehreren Herstellern, Dienstdaten oder Dienst-UUIDs. Ein einzelner Apple-Eintrag bleibt eine Näherung. Behält der Scanner ihn bei einer ansonsten leeren Aktualisierung bei, lässt sich die Herkunft über die Schnittstelle nicht sicher feststellen.
+
+**Vor einer Rückkehr zu einer älteren Version.** Bewahre eine Sicherung des Plans aus der Zeit vor dem ersten iBeacon auf. Zum Öffnen eines gespeicherten Plans mit iBeacon-Tag ist eine NextFloor-Version mit Unterstützung für diesen Eintrag im Planschema erforderlich.
 
 ## Einrichten
 

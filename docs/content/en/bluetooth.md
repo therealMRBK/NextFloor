@@ -29,7 +29,11 @@ Enable the BLE transmitter in the Home Assistant Companion App. Use a unique com
 
 Known transmitters can appear without reception. Wait for live scanner bars before learning rooms. Changing the Bluetooth address keeps the same tag. Changing UUID, major or minor creates a different identity. Broadcast identifiers are observable and do not authenticate a person. Consider transmitting only at home.
 
-Each receiver needs a report no more than 30 seconds old. Some local Bluetooth adapters supply no individual timestamps. NextFloor checks both Home Assistant discovery records (all scanners and connectable scanners). Where supported, it also listens for the next advertisement from that address. If Home Assistant cannot date a reading from that receiver, its bar stays hidden. Another scanner’s timestamp is never used.
+**Receiver limits.** NextFloor accepts readings up to 30 seconds old. Through Core 2026.9 a connectable proxy can win both Bluetooth discovery lookups. A weaker local adapter without its own timestamp is then omitted. If the preferred reading has expired or contains no iBeacon, a radio-only tag can disappear from the chooser and room tracking can lose the signal. From Core 2026.10, when the per-advertisement API is available, NextFloor listens for subsequent packets at a detected address. Refresh the chooser after the next transmission. No other receiver's time is used.
+
+Where available, the raw Bluetooth packet determines the identity. Without raw bytes, NextFloor ignores ambiguous reports with multiple manufacturers, service data or service UUIDs. A single Apple record is a best-effort fallback. If the scanner silently retains that record across an otherwise empty update, the API cannot prove which packet carried it.
+
+**Before downgrading.** Keep a backup of the plan made before adding the first iBeacon. Reopening a saved plan with an iBeacon tag requires a NextFloor version whose plan schema supports that tag.
 
 ## Set it up
 
