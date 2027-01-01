@@ -32,9 +32,23 @@ export function medianColor(px: PixelSource): string {
   return "#" + [0, 1, 2].map((c) => channel(c).toString(16).padStart(2, "0")).join("");
 }
 
-/** Keeps key presses to an open dialog, before any shortcut of the page hears them; what they do in the dialog itself stays. Returns the way back. */
-export function holdKeys(page: Pick<EventTarget, "addEventListener" | "removeEventListener">): () => void {
-  const hold = (e: Event) => e.stopImmediatePropagation();
+/** Where an arrow key moves the spot to, in small steps or (`far`, with Shift) large ones; null for any other key. */
+export function movedSpot(key: string, at: { x: number; y: number }, width: number, height: number, far = false): { x: number; y: number } | null {
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+  if (!way) return null;
+  const step = Math.max(1, Math.min(width, height) * (far ? 0.1 : 0.01));
+  return { x: Math.min(width - 1, Math.max(0, at.x + way[0]! * step)), y: Math.min(height - 1, Math.max(0, at.y + way[1]! * step)) };
+}
+
+/**
+ * Keeps key presses to an open dialog, before any shortcut of the page hears them; what they do in the dialog itself stays, and
+ * `onKeyDown` is told of them, since no listener in the dialog hears them either. Returns the way back.
+ */
+export function holdKeys(page: Pick<EventTarget, "addEventListener" | "removeEventListener">, onKeyDown?: (e: KeyboardEvent) => void): () => void {
+  const hold = (e: Event) => {
+    e.stopImmediatePropagation();
+    if (e.type === "keydown") onKeyDown?.(e as KeyboardEvent);
+  };
   const kinds = ["keydown", "keypress", "keyup"];
   for (const kind of kinds) page.addEventListener(kind, hold, { capture: true });
   return () => {
@@ -113,12 +127,18 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
   dialog.append(element("div", "font-size:17px;font-weight:700", texts.title), element("p", "margin:4px 0 12px", loaded ? texts.hint : texts.failed), ...(loaded ? [canvas] : []), row);
   if (!loaded) use.hidden = swatch.hidden = true;
 
+  // by keyboard: the picture takes the focus and the arrow keys move the spot
+  canvas.tabIndex = 0;
+  canvas.setAttribute("role", "application");
   let color: string | null = null;
+  let spot = { x: 0, y: 0 };
   const measure = (x: number, y: number) => {
+    spot = { x, y };
     const s = spotAt(photo.width, photo.height, x, y);
     color = medianColor(source.getImageData(s.x, s.y, s.w, s.h));
     g.drawImage(photo, 0, 0);
     swatch.style.background = color;
+    canvas.setAttribute("aria-label", `${texts.hint} ${color}`);
     const line = Math.max(2, canvas.width / 300);
     for (const [grow, ink] of [[line, "#000"], [0, "#fff"]] as const) {
       g.lineWidth = line;
@@ -139,7 +159,13 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
   });
   if (loaded) measure(canvas.width / 2, canvas.height / 2);
 
-  const release = holdKeys(window);
+  const release = holdKeys(window, (e) => {
+    if (document.activeElement !== canvas || e.ctrlKey || e.altKey || e.metaKey) return;
+    const next = movedSpot(e.key, spot, canvas.width, canvas.height, e.shiftKey);
+    if (!next) return;
+    e.preventDefault(); // the dialog does not scroll meanwhile
+    measure(next.x, next.y);
+  });
   document.body.append(dialog);
   dialog.showModal();
   return new Promise((resolve) => {

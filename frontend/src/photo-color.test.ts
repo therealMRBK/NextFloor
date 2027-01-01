@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { holdKeys, medianColor, spotAt } from "./photo-color.ts";
+import { holdKeys, medianColor, movedSpot, spotAt } from "./photo-color.ts";
 
 const pixels = (colors: number[][]) => ({ data: colors.flatMap((c) => [...c, 255]), width: colors.length, height: 1 });
 
@@ -32,4 +32,23 @@ test("shortcuts of the page hear no key while the dialog is open, and every key 
   release();
   press();
   assert.deepEqual(heard, ["keydown", "keyup"]);
+});
+
+test("arrow keys move the spot, further with Shift, and never off the picture", () => {
+  assert.deepEqual(movedSpot("ArrowRight", { x: 500, y: 250 }, 1000, 500), { x: 505, y: 250 });
+  assert.deepEqual(movedSpot("ArrowUp", { x: 500, y: 250 }, 1000, 500, true), { x: 500, y: 200 });
+  assert.deepEqual(movedSpot("ArrowLeft", { x: 2, y: 250 }, 1000, 500), { x: 0, y: 250 });
+  assert.deepEqual(movedSpot("ArrowDown", { x: 2, y: 498 }, 1000, 500, true), { x: 2, y: 499 });
+  assert.equal(movedSpot("Enter", { x: 2, y: 2 }, 1000, 500), null);
+});
+
+test("the dialog is told of a key the page does not hear", () => {
+  const page = new EventTarget();
+  const told: string[] = [];
+  const release = holdKeys(page, (e) => void told.push(e.type));
+  page.addEventListener("keydown", () => void told.push("page"));
+  for (const kind of ["keydown", "keyup"]) page.dispatchEvent(new Event(kind));
+  release();
+  page.dispatchEvent(new Event("keydown"));
+  assert.deepEqual(told, ["keydown", "page"]);
 });
