@@ -22,6 +22,8 @@ import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-clim
 import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
 import { controls, tokens } from "../styles.ts";
+import { browserStore } from "./editor/fold-memory.ts";
+import { dropIndex, groupLights, loadLightFolds, loadLightOrder, loadOpenGroups, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, saveOpenGroups, type LightOrders } from "./light-rows.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
 const COVER_SET_POSITION = 4;
@@ -57,6 +59,8 @@ const SHADE_FROM = 24;
 /** Minutes without anybody seen before lights on count as forgotten. */
 const EMPTY_MINUTES = 10;
 
+const ENDS = ["pointerup", "lostpointercapture"] as const;
+
 export class NfRoomPanel extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -68,6 +72,9 @@ export class NfRoomPanel extends LitElement {
     _showAll: { state: true },
     _said: { state: true },
     _folded: { state: true },
+    _lightFolds: { state: true },
+    _openGroups: { state: true },
+    _lightOrders: { state: true },
     _curve: { state: true },
     _moodName: { state: true },
     _undo: { state: true },
@@ -97,6 +104,16 @@ export class NfRoomPanel extends LitElement {
   private declare _showAll: boolean;
   /** Only the header shows (a small screen: the room stays in view, the devices are out of the way). Starts open for every room. */
   private declare _folded: boolean;
+  /** Lights folded to a single line (this browser). */
+  private declare _lightFolds: Set<string>;
+  /** Groups whose lights are shown (this browser). */
+  private declare _openGroups: Set<string>;
+  /** Ends a running drag of a light without moving it. */
+  private stopDrag: (() => void) | null = null;
+  /** Every light of the shown room, the hidden ones too. */
+  private roomLights: string[] = [];
+  /** The user's order of the lights, for the rooms it was asked for. */
+  private declare _lightOrders: LightOrders;
   private memo: { entities: HomeAssistant["entities"]; floor: Floor | null; room: Room; shown: string[]; more: string[] } | null = null;
   /** Every room of the plan (a mood can be carried over to another one). */
   declare rooms: Room[] | null;
@@ -128,6 +145,9 @@ export class NfRoomPanel extends LitElement {
     this._said = null;
     this._showAll = false;
     this._folded = false;
+    this._lightFolds = loadLightFolds(browserStore());
+    this._openGroups = loadOpenGroups(browserStore());
+    this._lightOrders = new Map();
     this._curve = null;
     this._moodName = null;
     this._undo = null;
@@ -340,11 +360,27 @@ export class NfRoomPanel extends LitElement {
     </div>`;
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopDrag?.();
+  }
+
   protected willUpdate(changed: Map<string, unknown>): void {
     const before = changed.get("room") as Room | null | undefined;
     if (changed.has("room") && before?.id !== this.room?.id) {
+      this.stopDrag?.();
       this._folded = this.startFolded;
       this._undo = null;
+    }
+    const key = this.lightKey;
+    if (this.hass && !this._lightOrders.has(key)) {
+      this._lightOrders = new Map(this._lightOrders).set(key, undefined);
+      // without a stored order (none yet, an old Home Assistant, the demo) the lights keep their usual one
+      Promise.resolve(this.hass)
+        .then((hass) => loadLightOrder(hass, key))
+        // a light moved in the meantime is newer than what was stored
+        .then((order) => !this._lightOrders.get(key) && (this._lightOrders = new Map(this._lightOrders).set(key, order)))
+        .catch(() => undefined);
     }
     if (this.room && this.hass && this.curveFor !== this.room.id) {
       this.curveFor = this.room.id;
@@ -463,7 +499,8 @@ export class NfRoomPanel extends LitElement {
     const hiddenCount = extra.length;
     const ids = this._showAll ? [...shown, ...extra] : shown;
     const by = (kinds: DeviceKind[]) => ids.filter((id) => kinds.includes(kindOf(id)!)).map((id) => this.hass.states[id]);
-    const lights = by(["light"]);
+    this.roomLights = [...shown, ...extra].filter((id) => kindOf(id) === "light");
+    const lights = orderLights(by(["light"]), this._lightOrders.get(this.lightKey));
     const covers = by(["cover"]);
     const climates = by(["climate"]);
     const media = by(["media"]);
@@ -516,7 +553,7 @@ export class NfRoomPanel extends LitElement {
         ${lights.length
           ? this.section(
               "panel_lights",
-              [...lights.map((st) => this.lightRow(st)), ...(room ? [this.renderMoods(room, lights)] : [])],
+              [...this.lightRows(lights), ...(room ? [this.renderMoods(room, lights)] : [])],
               html`${lightsOn.length < lights.length
                 ? html`<button class="nf-btn nf-rp-small" @click=${() => this.call("light", "turn_on", { entity_id: lights.filter((l) => !isUnavailable(l)).map((l) => l.entity_id) })}>
                     ${this.t("panel_all_on")}
@@ -689,7 +726,115 @@ export class NfRoomPanel extends LitElement {
     </div>`;
   }
 
-  private lightRow(st: HassEntity) {
+  /** Under which key the order of the shown lights is kept. */
+  private get lightKey(): string {
+    return orderKey(this.room?.id ?? null);
+  }
+
+  private moveLight(lights: HassEntity[], from: number, to: number): void {
+    if (to < 0 || to >= lights.length || to === from) return;
+    const key = this.lightKey;
+    const ids = mergeOrder(this._lightOrders.get(key), this.roomLights, moveEntry(lights, from, to).map((l) => l.entity_id));
+    this._lightOrders = new Map(this._lightOrders).set(key, ids);
+    saveLightOrder(this.hass, key, ids).catch((e: unknown) => console.warn("light order not saved", e));
+  }
+
+  /** Drags a light to another place in the list; near the edges the list scrolls along. */
+  private dragLight(down: PointerEvent, lights: HassEntity[]): void {
+    if (down.button || this.stopDrag) return;
+    down.preventDefault();
+    const grip = down.currentTarget as HTMLElement;
+    const row = grip.parentElement!;
+    const body = row.closest<HTMLElement>(".nf-rp-body")!;
+    const rows = [...row.parentElement!.querySelectorAll<HTMLElement>(":scope > .nf-rp-light")];
+    const boxes = rows.map((r) => ({ top: r.offsetTop, height: r.offsetHeight }));
+    const from = rows.indexOf(row);
+    const last = boxes.at(-1)!;
+    const scroll = body.scrollTop;
+    let y = down.clientY;
+    let to = from;
+    let frame = 0;
+    const place = () => {
+      const dy = Math.max(boxes[0].top - boxes[from].top, Math.min(last.top + last.height - boxes[from].top - boxes[from].height, y - down.clientY + body.scrollTop - scroll));
+      to = dropIndex(boxes, from, dy);
+      rows.forEach((r, i) => {
+        const shift = i === from ? dy : i > from && i <= to ? -boxes[from].height : i < from && i >= to ? boxes[from].height : 0;
+        r.style.transform = `translateY(${shift}px)`;
+      });
+    };
+    const roll = () => {
+      const box = body.getBoundingClientRect();
+      const step = y < box.top + 36 ? -7 : y > box.bottom - 36 ? 7 : 0;
+      if (step) {
+        body.scrollTop += step;
+        place();
+      }
+      frame = requestAnimationFrame(roll);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      y = e.clientY;
+      place();
+    };
+    const end = (e?: PointerEvent) => {
+      if (e && e.pointerId !== down.pointerId) return;
+      this.stopDrag = null;
+      cancelAnimationFrame(frame);
+      grip.removeEventListener("pointermove", move);
+      for (const name of ENDS) grip.removeEventListener(name, end);
+      row.classList.remove("nf-rp-lift");
+      for (const r of rows) r.style.transform = "";
+      if (e?.type === "pointerup") this.moveLight(lights, from, to);
+    };
+    this.stopDrag = end;
+    grip.setPointerCapture(down.pointerId);
+    row.classList.add("nf-rp-lift");
+    grip.addEventListener("pointermove", move);
+    for (const name of ENDS) grip.addEventListener(name, end);
+    roll();
+  }
+
+  private moveLightByKey(e: KeyboardEvent, lights: HassEntity[], at: number): void {
+    const to = at + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
+    if (to === at) return;
+    e.preventDefault();
+    const list = (e.currentTarget as HTMLElement).parentElement!.parentElement!;
+    this.moveLight(lights, at, to);
+    void this.updateComplete.then(() => list.querySelectorAll<HTMLElement>(":scope > .nf-rp-light > .nf-rp-grip")[to]?.focus());
+  }
+
+  private foldLight(id: string): void {
+    const folds = new Set(this._lightFolds);
+    if (!folds.delete(id)) folds.add(id);
+    this._lightFolds = folds;
+    saveLightFolds(browserStore(), folds);
+  }
+
+  private openGroup(id: string): void {
+    const open = new Set(this._openGroups);
+    if (!open.delete(id)) open.add(id);
+    this._openGroups = open;
+    saveOpenGroups(browserStore(), open);
+  }
+
+  /** The lights of a group are tucked away under it until it is opened. */
+  private lightRows(all: HassEntity[]) {
+    const under = groupLights(all);
+    const rows = (lights: HassEntity[]): TemplateResult[] => lights.map((st) => this.lightRow(st, lights, members(st.entity_id)));
+    const members = (id: string) => {
+      const lights = under.get(id);
+      if (!lights) return nothing;
+      const open = this._openGroups.has(id);
+      return html`<div class="nf-rp-members">
+        <button class="nf-rp-group" aria-expanded=${open} @click=${() => this.openGroup(id)}><span>▾</span> ${this.t("light_members", { n: lights.length })}</button>
+        ${open ? rows(lights) : nothing}
+      </div>`;
+    };
+    return rows(under.get(null)!);
+  }
+
+  /** `lights` are the ones it can change places with, `members` the lights of a group. */
+  private lightRow(st: HassEntity, lights: HassEntity[], members: TemplateResult | typeof nothing) {
     const a = st.attributes;
     const on = st.state === "on";
     const modes = (a.supported_color_modes as string[] | undefined) ?? [];
@@ -700,13 +845,15 @@ export class NfRoomPanel extends LitElement {
     const kMin = (a.min_color_temp_kelvin as number | undefined) ?? 2200;
     const kMax = (a.max_color_temp_kelvin as number | undefined) ?? 6500;
     const id = st.entity_id;
-    const simple = !!this.placedAs(id)?.simple;
-    return html`<div class="nf-rp-row">
+    const more = on && (dimmable || temp || color) && !this.placedAs(id)?.simple;
+    const open = more && !this._lightFolds.has(id);
+    const at = lights.indexOf(st);
+    return html`<div class="nf-rp-row nf-rp-light">
       <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(st) : ""}>${icon("light")}</span>
       ${this.nameButton(id)}
       <span class="nf-rp-state">${this.stateOf(st)}</span>
       ${this.toggle(st, on, () => this.call("light", "toggle", { entity_id: id }))}
-      ${on && dimmable && !simple
+      ${open && dimmable
         ? html`<label class="nf-rp-slider"
             ><span>${this.t("brightness")}</span>
             <input
@@ -717,7 +864,7 @@ export class NfRoomPanel extends LitElement {
               @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, brightness_pct: Number((e.target as HTMLInputElement).value) })}
           /></label>`
         : nothing}
-      ${on && temp && !simple
+      ${open && temp
         ? html`<label class="nf-rp-slider nf-rp-ct"
             ><span>${this.t("color_temp")}</span>
             <input
@@ -729,7 +876,7 @@ export class NfRoomPanel extends LitElement {
               @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
           /></label>`
         : nothing}
-      ${on && color && !simple
+      ${open && color
         ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("color")}>
             ${SWATCHES.map(
               (c) => html`<button
@@ -741,6 +888,20 @@ export class NfRoomPanel extends LitElement {
             )}
           </div>`
         : nothing}
+      ${more
+        ? html`<button class="nf-rp-tool nf-rp-fold" aria-expanded=${open} aria-label=${this.t("light_controls", { name: this.name(id) })} @click=${() => this.foldLight(id)}>▾</button>`
+        : nothing}
+      ${lights.length > 1
+        ? html`<button
+            class="nf-rp-tool nf-rp-grip"
+            aria-label=${this.t("light_move", { name: this.name(id) })}
+            @pointerdown=${(e: PointerEvent) => this.dragLight(e, lights)}
+            @keydown=${(e: KeyboardEvent) => this.moveLightByKey(e, lights, at)}
+          >
+            <svg viewBox="0 0 12 18" width="12" height="18" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3h0M9 3h0M3 9h0M9 9h0M3 15h0M9 15h0" /></svg>
+          </button>`
+        : nothing}
+      ${members}
     </div>`;
   }
 
@@ -1093,6 +1254,66 @@ export class NfRoomPanel extends LitElement {
       .nf-rp-row > :nth-child(n + 5),
       .nf-rp-row > .nf-rp-wide {
         grid-column: 2 / -1;
+      }
+      .nf-rp-light {
+        grid-template-columns: 16px 28px 1fr auto auto 26px;
+      }
+      .nf-rp-light > .nf-rp-icon {
+        grid-column: 2;
+      }
+      .nf-rp-light > :nth-child(n + 5) {
+        grid-column: 3 / -1;
+      }
+      .nf-rp-light > .nf-rp-tool {
+        grid-row: 1;
+        height: 40px;
+        margin: -6px -8px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--nf-muted);
+      }
+      .nf-rp-light > .nf-rp-fold {
+        grid-column: 6;
+        font-size: 22px;
+      }
+      .nf-rp-fold[aria-expanded="false"] {
+        transform: rotate(-90deg);
+      }
+      .nf-rp-light > .nf-rp-grip {
+        grid-column: 1;
+        cursor: grab;
+        touch-action: none;
+      }
+      .nf-rp-light > .nf-rp-members {
+        grid-column: 2 / -1;
+      }
+      .nf-rp-group {
+        padding: 6px 0;
+        border: 0;
+        background: none;
+        color: var(--nf-muted);
+        font: inherit;
+        font-size: 13px;
+      }
+      .nf-rp-light > .nf-rp-name {
+        white-space: normal;
+      }
+      .nf-rp-group > span {
+        display: inline-block;
+        width: 18px;
+        font-size: 18px;
+        line-height: 1;
+        vertical-align: middle;
+      }
+      .nf-rp-group[aria-expanded="false"] > span {
+        transform: rotate(-90deg);
+      }
+      .nf-rp-lift {
+        position: relative;
+        z-index: 1;
+        background: var(--nf-panel);
+        box-shadow: 0 6px 22px #0007;
       }
       .nf-rp-icon {
         display: grid;
