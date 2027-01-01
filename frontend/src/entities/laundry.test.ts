@@ -33,6 +33,18 @@ test("finished, idle and switched off are told apart", () => {
   assert.equal(now({ "switch.washer": "on", "sensor.washer_operation_state": "ready", "sensor.washer_phase": "spin" })?.stage, "on");
 });
 
+test("switched off wins over a phase and a power reading left over from before, in the plug and in the machine's own words", () => {
+  const left = { "sensor.washer_machine_state": "run", "sensor.washer_job_state": "spin", "sensor.washer_completion_time": ["12", { unit_of_measurement: "min" }] } as Parameters<typeof home>[0];
+  for (const drawing of [false, true]) {
+    assert.deepEqual(now({ "switch.washer_power": "off", ...left }, drawing), { stage: "off", minutes: null, part: null });
+    assert.equal(now({ "switch.washer_plug": "off" }, drawing)?.stage, "off");
+    for (const word of ["power_off", "Off", "Aus"]) assert.equal(now({ "sensor.washer_current_status": word, "sensor.washer_phase": "spin" }, drawing)?.stage, "off", word);
+  }
+  // a step that says "off" between programmes does not switch off a machine that is on
+  assert.equal(now({ "sensor.washer_machine_state": "run", "sensor.washer_phase": "off" })?.stage, "run");
+  assert.equal(now({ "sensor.washer_machine_state": "stop", "sensor.washer_phase": "off" })?.stage, "on");
+});
+
 test("a plug that only knows the power still shows running and off", () => {
   assert.equal(now({ "switch.washer_plug": "on" }, true)?.stage, "run");
   assert.equal(now({ "switch.washer_plug": "off" })?.stage, "off");
@@ -63,7 +75,7 @@ test("the name of the programme is no stage, and other states of the device are 
 test("the states of LG, Home Connect, Miele and Samsung", () => {
   const one = (id: string, word: string) => now({ [`sensor.washer_${id}`]: word })?.stage;
   const table: [string, Record<string, string>][] = [
-    ["current_status", { power_off: "on", initial: "on", detecting: "sense", running: "run", rinsing: "rinse", spinning: "spin", drying: "dry", end: "done", pause: "pause", reserved: "on", steam_softening: "run", refreshing: "run", cooling: "cool", error: "on" }],
+    ["current_status", { power_off: "off", initial: "on", detecting: "sense", running: "run", rinsing: "rinse", spinning: "spin", drying: "dry", end: "done", pause: "pause", reserved: "on", steam_softening: "run", refreshing: "run", cooling: "cool", error: "on" }],
     ["operation_state", { inactive: "on", ready: "on", delayedstart: "on", run: "run", pause: "pause", actionrequired: "pause", finished: "done", aborting: "on", "BSH.Common.EnumType.OperationState.Run": "run" }],
     ["job_state", { air_wash: "wash", ai_rinse: "rinse", delay_wash: "on", wrinkle_prevent: "run", freeze_protection: "run", dehumidifying: "dry", internal_care: "run", none: "on" }],
     ["status", { in_use: "run", program_ended: "done", program_interrupted: "pause", rinse_hold: "pause", waiting_to_start: "on", programmed: "on" }],

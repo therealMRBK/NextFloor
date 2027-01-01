@@ -4,8 +4,6 @@
 import { entityName, hasScreen, isActive, isUnavailable, openingState, type FurnitureLinks } from "../../devices.ts";
 import { readPower } from "../../energy.ts";
 import { DRYER_NAME } from "../../entities/furniture-links.ts";
-import { minutesText } from "../../entities/household.ts";
-import { laundryNow } from "../../entities/laundry.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { appColor, isLive, mediaNow, showsSomething, type MediaNow } from "../../live/media.ts";
 import { gameNow, gameOnScreen, screenDeviceOn } from "../../live/screen-sources.ts";
@@ -157,11 +155,9 @@ export function laundryInPlan(hass: HomeAssistant, building: Building, links: Re
       const machines = [link?.entity ?? link?.power, second].flatMap((entity, i) => (entity ? [{ entity, half: second ? (i as 0 | 1) : null }] : []));
       const watts = link?.power ? readPower(hass.states[link.power]) : null;
       for (const { entity, half } of machines) {
-        const now = laundryNow(hass, entity, half === null && (watts ?? 0) > 10);
-        if (!now) continue;
         const dryer = half === null && f.type !== "own_model" ? f.type === "dryer" : DRYER_NAME.test(`${entity} ${entityName(hass, entity)}`);
         const name = (half === null && f.name) || (dryer ? furnitureName(hass, "dryer") : translate(hass, "laundry_washer"));
-        out.push({ id: `${f.id}:${half ?? ""}`, furnitureId: f.id, floorId: floor.id, half, name, now, time: now.minutes === null ? "" : minutesText(now.minutes), dryer, door: f.laundry_sign !== "sign", sign: f.laundry_sign !== "door" });
+        out.push({ id: `${f.id}:${half ?? ""}`, furnitureId: f.id, floorId: floor.id, half, entity, draws: half === null && (watts ?? 0) > 10, name, dryer, door: f.laundry_sign !== "sign", sign: f.laundry_sign !== "door" });
       }
     }
   }

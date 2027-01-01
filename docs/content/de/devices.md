@@ -33,7 +33,7 @@ Möbel wie Fernseher, Kühlschrank oder Waschmaschine finden ihre Entity im selb
 
 - **Fernseher** zeigen Farbe und Titel der laufenden App. *Leuchten hinter dem TV* stellt das Ambilight ein oder aus.
 - Ein **Leistungssensor** zeigt die Watt. Jedes elektrische Stück zeigt seine Leistung neben dem Zustand, und seine Statuslichter leuchten, solange es läuft.
-- **Waschmaschine, Trockner, Spülmaschine:** Mit einem Restlaufzeit-Sensor steht am Pin „Noch 25 min“. *Stand der Maschine zeigen* bringt die Phase (Waschen, Spülen, Schleudern, Trocknen …), die Restzeit und einen Ring, der sich füllt, auf die Tür von Waschmaschine oder Trockner, auf ein Schild darüber oder auf beides. Maschinen, die beieinander stehen, teilen sich ein Schild. Ein eigenes Modell eines Turms nennt zusätzlich seine *Obere Maschine*.
+- **Waschmaschine, Trockner, Spülmaschine:** Mit einem Restlaufzeit-Sensor steht am Pin „Noch 25 min“. *Stand der Maschine zeigen* bringt die Phase (Waschen, Spülen, Schleudern, Trocknen …), die Restzeit und einen Ring, der sich füllt, auf die Tür von Waschmaschine oder Trockner, auf ein Schild darüber oder auf beides (der Ring ist dann auf der Tür). Maschinen, die beieinander stehen, teilen sich ein Schild. Ein eigenes Modell eines Turms nennt zusätzlich seine *Obere Maschine*.
 
 ## Rollläden
 

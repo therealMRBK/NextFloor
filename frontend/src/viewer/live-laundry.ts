@@ -3,7 +3,9 @@
  * fills), and a sign that floats above the machine. Machines that stand on or beside each other share one sign.
  */
 import { CanvasTexture, CircleGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
-import type { LaundryNow, LaundryStage } from "../entities/laundry.ts";
+import { minutesText } from "../entities/household.ts";
+import { laundryNow, underway, type LaundryNow, type LaundryStage } from "../entities/laundry.ts";
+import type { HomeAssistant } from "../types.ts";
 import type { FloorLift } from "./live-energy.ts";
 
 /** A machine as the plan knows it; the viewer finds its door. */
@@ -13,12 +15,23 @@ export interface LaundryInput {
   floorId: string;
   /** Which half of an own model the machine is: 0 the lower, 1 the upper, null = the piece is one machine. */
   half: 0 | 1 | null;
+  /** The entity it is linked to; the others of its device tell the rest. */
+  entity: string;
+  /** Its power sensor shows that it works. */
+  draws: boolean;
   name: string;
-  now: LaundryNow;
-  time: string;
   dryer: boolean;
   door: boolean;
   sign: boolean;
+}
+
+/** The machines that can be read right now, and whether one of them is in a programme (read them again as time goes by). */
+export function readLaundry(hass: HomeAssistant, list: readonly LaundryInput[], now = Date.now()): { machines: (LaundryInput & Pick<LaundryMachine, "now" | "time">)[]; running: boolean } {
+  const machines = list.flatMap((m) => {
+    const read = laundryNow(hass, m.entity, m.draws, now);
+    return read ? [{ ...m, now: read, time: read.minutes === null ? "" : minutesText(read.minutes) }] : [];
+  });
+  return { machines, running: machines.some((m) => underway(m.now)) };
 }
 
 export interface LaundryMachine {
@@ -175,19 +188,24 @@ function write(g: G, text: string, x: number, y: number, px: number, max: number
   g.fillText(text, x, y);
 }
 
+/** How much of the programme is done, as a ring that fills. */
+function progressRing(g: G, x: number, y: number, r: number, width: number, m: LaundryMachine): void {
+  g.lineWidth = width;
+  g.lineCap = "round";
+  for (const [part, stroke] of [[1, "#262c33"], [m.now.part ?? 0, colorOf(m)]] as const) {
+    if (part <= 0) continue;
+    g.strokeStyle = stroke;
+    g.beginPath();
+    g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part);
+    g.stroke();
+  }
+}
+
 function drawDoor(g: G, m: LaundryMachine): void {
   const [mid, r, color] = [SIZE / 2, SIZE * 0.45, colorOf(m)];
   g.fillStyle = BACK;
   g.fillRect(0, 0, SIZE, SIZE);
-  g.lineWidth = SIZE * 0.05;
-  g.lineCap = "round";
-  for (const [part, stroke] of [[1, "#262c33"], [m.now.part ?? 0, color]] as const) {
-    if (part <= 0) continue;
-    g.strokeStyle = stroke;
-    g.beginPath();
-    g.arc(mid, mid, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part);
-    g.stroke();
-  }
+  progressRing(g, mid, mid, r, SIZE * 0.05, m);
   symbol(g, m.now.stage, mid, SIZE * (m.time ? 0.41 : 0.5), SIZE * (m.time ? 0.46 : 0.54), color);
   g.textAlign = "center";
   g.textBaseline = "middle";
@@ -207,7 +225,10 @@ function drawSign(g: G, machines: LaundryMachine[]): void {
   g.textAlign = "left";
   machines.forEach((m, i) => {
     const y = ROW * (i + 0.5);
-    symbol(g, m.now.stage, 104, y, 142, colorOf(m));
+    // the door shows how far the programme is; a sign without one does it itself, around the symbol
+    const ringed = !m.door && m.now.part !== null && underway(m.now);
+    if (ringed) progressRing(g, 104, y, 82, 11, m);
+    symbol(g, m.now.stage, 104, y, ringed ? 104 : 142, colorOf(m));
     write(g, m.name, 204, y - (m.time ? 38 : 0), 56, SIZE - 226, "#dfe5ea");
     if (m.time) write(g, m.time, 204, y + 36, 82, SIZE - 226, "#ffffff");
   });
@@ -299,7 +320,7 @@ export class LaundryLayer {
   }
 
   private paint(p: Plate, machines: LaundryMachine[], draw: (g: G) => void): void {
-    const sig = JSON.stringify(machines.map((m) => [m.name, m.time, m.now, m.dryer]));
+    const sig = JSON.stringify(machines.map((m) => [m.name, m.time, m.now, m.dryer, m.door]));
     if (sig === p.sig) return;
     p.sig = sig;
     draw(p.canvas.getContext("2d")!);

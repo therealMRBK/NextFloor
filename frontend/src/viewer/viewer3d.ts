@@ -102,7 +102,8 @@ import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
-import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
+import type { HomeAssistant } from "../types.ts";
+import { LaundryLayer, readLaundry, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -1339,10 +1340,11 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
-  /** Washing machines and dryers with a display on the door or a sign above them. */
-  setLaundry(list: LaundryInput[]): void {
+  /** Washing machines and dryers with a display on the door or a sign above them. True while one is in a programme. */
+  setLaundry(hass: HomeAssistant, list: LaundryInput[]): boolean {
+    const { machines, running } = readLaundry(hass, list);
     const out: LaundryMachine[] = [];
-    for (const { furnitureId, floorId, half, ...m } of list) {
+    for (const { furnitureId, floorId, half, ...m } of machines) {
       const floor = this.building?.floors.find((f) => f.id === floorId);
       const f = floor?.furniture.find((x) => x.id === furnitureId);
       if (!f || !floor) continue;
@@ -1355,6 +1357,7 @@ export class NextFloorViewer {
     }
     this.laundryLayer.set(out);
     this.invalidate();
+    return running;
   }
 
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */

@@ -32,11 +32,15 @@ const SILENT = 15 * 60_000;
 
 type Word = LaundryStage | "idle";
 
+/** Whether a programme is under way: then the time left, and whether the machine is still heard, change with the clock alone. */
+export const underway = (now: LaundryNow | null): boolean => !!now && !["off", "on", "done"].includes(now.stage);
+
 /** The first match wins: "weight_sensing" is no wash, "rinse_spin" is a rinse, "delay_wash" still waits. */
 const WORDS: [RegExp, Word][] = [
   [/paus|hold|interrupt|action_?required/, "pause"],
   [/^(finish|complete|done|end)|_ended|_complete|fertig|beendet/, "done"],
-  [/not_running|delay|reserved|ready|waiting|^(power_?off|off|idle|none|stop|stopped|standby|inactive|initial|sleep|abort(ing|ed)|error|failure|aus|bereit|programmed)$/, "idle"],
+  [/not_running|delay|reserved|ready|waiting|^(idle|none|stop|stopped|standby|inactive|initial|sleep|abort(ing|ed)|error|failure|bereit|programmed)$/, "idle"],
+  [/^(power_?off|off|aus)$/, "off"],
   [/sens|weigh|detect|detergent_amount/, "sense"],
   [/rins|spül|spuel/, "rinse"],
   [/spin|schleuder/, "spin"],
@@ -54,7 +58,7 @@ const wordOf = (state: string): Word | null => {
 };
 
 /** Words that name a step of the programme. */
-const isStep = (word: Word | null | undefined): word is LaundryStage => !!word && !["idle", "on", "run", "pause", "done"].includes(word);
+const isStep = (word: Word | null | undefined): word is LaundryStage => !!word && !["idle", "off", "on", "run", "pause", "done"].includes(word);
 
 /**
  * The machine's stage from the entity it is linked to and its device's other sensors; null when none of them can be reached. What the
@@ -78,7 +82,7 @@ export function laundryNow(hass: HomeAssistant, entity: string, running = false,
         const word = wordOf(st.state);
         if (!word || (isStep(word) && PROGRAM_NAME.test(id) && !/phase|stage|stat/i.test(id))) continue;
         // a second sensor that says "none" does not take back what the first one said
-        if (STEP_NAME.test(id)) step = isStep(step) || (step && word === "idle") ? step : word;
+        if (STEP_NAME.test(id)) step = isStep(step) || (step && (word === "idle" || word === "off")) ? step : word;
         else machine.push([id === entity ? 0 : MACHINE_NAME.test(id) ? 1 : 2, word]);
       }
     } else if (id.startsWith("binary_sensor.") && st.attributes.device_class === "running") machine.push([1, st.state === "on" ? "run" : "idle"]);
@@ -86,9 +90,10 @@ export function laundryNow(hass: HomeAssistant, entity: string, running = false,
   }
   let whole = machine.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
   if (!whole && !step && power === null && !running) return null;
-  if (power === "off" && !running) return { stage: "off", minutes: null, part: null };
+  // switched off is off, whatever the last programme or a power reading that comes late still says
+  if (power === "off" || whole === "off" || (!whole && step === "off" && !running)) return { stage: "off", minutes: null, part: null };
   // a machine that only says "on" runs unless its step says otherwise; without a word about the whole the step decides
-  if (whole === "on") whole = step === "idle" || step === "done" ? "idle" : "run";
+  if (whole === "on") whole = step === "idle" || step === "off" || step === "done" ? "idle" : "run";
   whole ??= step ?? (running ? "run" : "idle");
   if (whole === "done" || (whole === "idle" && step === "done")) return { stage: "done", minutes: null, part: 1 };
   if (whole === "idle") return { stage: "on", minutes: null, part: null };

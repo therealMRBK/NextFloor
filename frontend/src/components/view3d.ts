@@ -393,6 +393,7 @@ export class NfView3d extends LitElement {
   private alertTimer: ReturnType<typeof setInterval> | undefined;
   /** Looks again at contacts that went unavailable, until their grace time has passed. */
   private contactTimer: ReturnType<typeof setInterval> | undefined;
+  private laundryTimer: ReturnType<typeof setTimeout> | undefined;
   private seenAlerts = new Set<string>();
   /** A room briefly lit up after a double tap switched its lights. */
   private roomFlash: { roomId: string; until: number } | null = null;
@@ -635,6 +636,7 @@ export class NfView3d extends LitElement {
     this.alertTimer = undefined;
     clearInterval(this.contactTimer);
     this.contactTimer = undefined;
+    clearTimeout(this.laundryTimer);
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     clearTimeout(this.pipCloseTimer);
@@ -1252,7 +1254,13 @@ export class NfView3d extends LitElement {
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
-    v.setLaundry(this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks));
+    // while a programme runs its time left, here and on the pins, changes with the clock alone: look again without a new state
+    clearTimeout(this.laundryTimer);
+    if (v.setLaundry(hass, this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks)))
+      this.laundryTimer = setTimeout(() => {
+        this.shownStates.clear();
+        this.syncDevices(false);
+      }, 20_000);
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
     v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
     const persons = SHOW_PRESENCE ? personsInRooms(hass, b) : [];

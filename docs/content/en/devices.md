@@ -33,7 +33,7 @@ Furniture such as a TV, a fridge or a washer finds its entity in the same area b
 
 - **TVs** show the colour and title of the running app. *Glow behind the TV* sets or switches off the ambilight.
 - A **power sensor** shows the watts. Every electric piece shows its draw beside its state, and its status lights glow while it runs.
-- **Washer, dryer, dishwasher:** with a remaining-time sensor, the pin says "25 min left". *Show what the machine does* puts the stage (washing, rinsing, spinning, drying …), the time left and a ring that fills on the washer's or dryer's door, on a sign that floats above it, or both. Machines that stand together share one sign. An own model of a tower names its *Upper machine* as well.
+- **Washer, dryer, dishwasher:** with a remaining-time sensor, the pin says "25 min left". *Show what the machine does* puts the stage (washing, rinsing, spinning, drying …), the time left and a ring that fills on the washer's or dryer's door, on a sign that floats above it, or both (the ring is then on the door). Machines that stand together share one sign. An own model of a tower names its *Upper machine* as well.
 
 ## Blinds
 
