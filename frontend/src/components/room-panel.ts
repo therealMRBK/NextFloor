@@ -21,6 +21,7 @@ import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
 import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
+import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
 import { controls, tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
@@ -725,9 +726,13 @@ export class NfRoomPanel extends LitElement {
               min=${kMin}
               max=${kMax}
               step="50"
-              .value=${String((a.color_temp_kelvin as number | undefined) ?? kMin)}
+              .value=${reported(String((a.color_temp_kelvin as number | undefined) ?? kMin))}
+              @pointerdown=${pressKelvin}
+              @input=${showKelvin}
               @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
-          /></label>`
+            />
+            <output .value=${reported(kelvinText(a.color_temp_kelvin))}></output
+          ></label>`
         : nothing}
       ${on && color && !simple
         ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("color")}>
@@ -1196,6 +1201,14 @@ export class NfRoomPanel extends LitElement {
       .nf-rp-slider input {
         width: 100%;
         accent-color: var(--nf-accent);
+      }
+      .nf-rp-ct {
+        grid-template-columns: 110px 1fr 6ch;
+      }
+      .nf-rp-ct output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
       }
       .nf-rp-ct input {
         accent-color: var(--nf-warm);
