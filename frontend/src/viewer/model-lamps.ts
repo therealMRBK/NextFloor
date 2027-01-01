@@ -23,7 +23,8 @@ interface LampPart {
   glow: Pick<MeshStandardMaterial, "emissiveMap" | "envMapIntensity"> & { emissive: Color; kept: unknown };
   key: string;
   texture: DataTexture | null;
-  /** The geometry copy with coordinates along the two lamps. */
+  /** The model's own geometry while the part shows a copy with coordinates along its two lamps, and where those are. */
+  shared: BufferGeometry | null;
   span: string;
 }
 
@@ -78,9 +79,10 @@ function partsOf(group: Object3D): LampPart[] {
     parts = [];
     group.traverse((o) => {
       const mesh = o as LampPart["mesh"];
-      if (!mesh.isMesh || !LAMP.test(mesh.material.name ?? "")) return;
+      // (a material without light of its own, as three.js makes of an unlit one, always looks the way it was made)
+      if (!mesh.isMesh || !LAMP.test(mesh.material.name ?? "") || !mesh.material.emissive) return;
       const { color, emissive, emissiveMap, envMapIntensity, userData } = mesh.material;
-      parts!.push({ mesh, own: color.clone(), glow: { emissive: emissive.clone(), emissiveMap, envMapIntensity, kept: userData.nfEmissive }, key: "", texture: null, span: "" });
+      parts!.push({ mesh, own: color.clone(), glow: { emissive: emissive.clone(), emissiveMap, envMapIntensity, kept: userData.nfEmissive }, key: "", texture: null, shared: null, span: "" });
     });
     group.userData.lampParts = parts;
   }
@@ -93,14 +95,17 @@ export function lightModel(group: Object3D, lamps: readonly ModelLamp[], own: Mo
   if (!parts.length) return false;
   group.updateWorldMatrix(true, true);
   const model = new Box3().setFromObject(group);
+  // a lamp without a light is no reason to leave out the light the model itself is linked to
+  const working = own ? lamps.filter((l) => l.entity || l.shine) : lamps;
   let any = false;
   for (const part of parts) {
     const { mesh } = part;
-    const found = lampsOf(new Box3().setFromObject(mesh), model, lamps);
+    const found = lampsOf(new Box3().setFromObject(mesh), model, working);
     const list = found.length ? found : own ? [own] : [];
     mesh.userData.lamps = list;
     any ||= list.length > 0;
-    const key = list.length && JSON.stringify(list.map((l) => l.shine && [l.shine.level, ...l.shine.color].map((v) => Math.round(v * 200))));
+    const places = list.length === 2 ? list.map((l) => [l.at[0], l.at[2]].map((v) => Math.round(v * 1000))) : [];
+    const key = list.length && JSON.stringify([places, list.map((l) => l.shine && [l.shine.level, ...l.shine.color].map((v) => Math.round(v * 200)))]);
     if ((key || "") !== part.key) {
       part.key = key || "";
       if (key) paint(part, list);
@@ -111,7 +116,9 @@ export function lightModel(group: Object3D, lamps: readonly ModelLamp[], own: Mo
 }
 
 /** A part that only happens to be called "Lamp", or whose light is gone, looks the way the model was made. */
-function release({ mesh, own, glow }: LampPart): void {
+function release(part: LampPart): void {
+  const { mesh, own, glow } = part;
+  unstretch(part);
   const mat = mesh.material;
   mat.color.copy(own);
   mat.emissive.copy(glow.emissive);
@@ -129,20 +136,21 @@ function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
   mat.color.copy(part.own).multiplyScalar(lit ? 0.06 : 1);
   mat.envMapIntensity = lit ? 0.1 : part.glow.envMapIntensity;
   if (lamps.length === 2) {
-    stretch(part, lamps[0].at, lamps[1].at);
+    const channel = stretch(part, lamps[0].at, lamps[1].at);
     const strip = blendStrip(lamps[0].shine, lamps[1].shine);
     if (!part.texture) {
       part.texture = new DataTexture(strip, strip.length / 4, 1);
       part.texture.colorSpace = SRGBColorSpace;
       part.texture.minFilter = part.texture.magFilter = LinearFilter;
-      part.texture.channel = 1;
     } else part.texture.image.data!.set(strip);
     part.texture.needsUpdate = true;
-    if (mat.emissiveMap !== part.texture) mat.needsUpdate = true;
+    if (mat.emissiveMap !== part.texture || part.texture.channel !== channel) mat.needsUpdate = true;
+    part.texture.channel = channel;
     mat.emissiveMap = part.texture;
     mat.emissive.setScalar(lit ? 1 : 0);
   } else {
     const shine = lamps[0].shine;
+    unstretch(part);
     if (mat.emissiveMap) {
       mat.emissiveMap = null;
       mat.needsUpdate = true;
@@ -154,12 +162,20 @@ function paint(part: LampPart, lamps: readonly ModelLamp[]): void {
   mat.userData.nfLamp = true;
 }
 
-/** Texture coordinates along the line between two lamps; the geometry belongs to the shared model, so the part gets a copy. */
-function stretch(part: LampPart, a: Rgb, b: Rgb): void {
-  const key = `${a},${b}`;
-  if (key === part.span) return;
+/**
+ * Texture coordinates along the line between two lamps, in a set the model does not use itself (the last one when it uses all four). The
+ * geometry belongs to the shared model, so the part gets a copy. Returns the number of the set.
+ */
+function stretch(part: LampPart, a: Rgb, b: Rgb): number {
   const { mesh } = part;
-  if (!part.span) mesh.geometry = mesh.geometry.clone();
+  const made = part.shared ?? mesh.geometry;
+  const channel = [1, 2, 3].find((n) => !made.getAttribute(`uv${n}`)) ?? 3;
+  const key = `${a},${b}`;
+  if (key === part.span) return channel;
+  if (!part.shared) {
+    part.shared = mesh.geometry;
+    mesh.geometry = mesh.geometry.clone();
+  }
   part.span = key;
   const position = mesh.geometry.getAttribute("position");
   const uv = new Float32Array(position.count * 2);
@@ -170,7 +186,23 @@ function stretch(part: LampPart, a: Rgb, b: Rgb): void {
     uv[i * 2] = ((p.x - a[0]) * dx + (p.z - a[2]) * dz) / (dx * dx + dz * dz || 1);
     uv[i * 2 + 1] = 0.5;
   }
-  mesh.geometry.setAttribute("uv1", new Float32BufferAttribute(uv, 2));
+  mesh.geometry.setAttribute(`uv${channel}`, new Float32BufferAttribute(uv, 2));
+  return channel;
+}
+
+/** Back to the model's own geometry, with the texture coordinates it was made with. */
+function unstretch(part: LampPart): void {
+  if (!part.shared) return;
+  part.mesh.geometry.dispose();
+  part.mesh.geometry = part.shared;
+  part.shared = null;
+  part.span = "";
+}
+
+/** Whether an object is in the picture: a lamp hidden above cut walls is still found by a ray. */
+export function drawn(o: Object3D | null): boolean {
+  for (let at = o; at; at = at.parent) if (!at.visible) return false;
+  return true;
 }
 
 /** The light under a tap on a lamp part: of two, the nearer one. */
@@ -183,6 +215,6 @@ export function tappedLamp(o: Object3D, point: Vector3): string | null {
 export function disposeLampParts(group: Object3D): void {
   for (const part of (group.userData.lampParts ?? []) as LampPart[]) {
     part.texture?.dispose();
-    if (part.span) part.mesh.geometry.dispose();
+    unstretch(part);
   }
 }

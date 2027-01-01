@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import { blendStrip, lightModel, shadeLevel, tappedLamp, type ModelLamp } from "./model-lamps.ts";
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
+import { blendStrip, disposeLampParts, drawn, lightModel, shadeLevel, tappedLamp, type ModelLamp } from "./model-lamps.ts";
 
 const lamp = (entity: string, x: number, shine: ModelLamp["shine"], z = 0): ModelLamp => ({ entity, at: [x, 2, z], shine });
 const red = { color: [1, 0, 0] as [number, number, number], level: 1 };
@@ -106,4 +106,70 @@ test("lamps that hang above two shades on one stand each light their own shade o
   lightModel(group, [at("light.high", 0, 1.93, red), at("light.low", 0.19, 1.26, null)], null);
   assert.equal(low.material.color.r, own, "off, it keeps its own colour");
   assert.ok(glow(low).r === 0 && glow(high).r > 0.9);
+});
+
+/** One wide glass over two lamps, with a second set of texture coordinates of its own. */
+function wideGlass(): { group: Group; glass: Mesh<BoxGeometry, MeshStandardMaterial>; made: BoxGeometry } {
+  const group = new Group();
+  const made = new BoxGeometry(1, 0.2, 0.2);
+  made.setAttribute("uv1", new Float32BufferAttribute(new Float32Array(made.getAttribute("position").count * 2).fill(0.25), 2));
+  const glass = new Mesh(made, Object.assign(new MeshStandardMaterial(), { name: "Lamp" }));
+  glass.position.y = 2;
+  group.add(glass);
+  return { group, glass, made };
+}
+
+test("a model keeps its own texture coordinates while two lamps light it, and gets its geometry back after them", () => {
+  const { group, glass, made } = wideGlass();
+  const two = [lamp("light.a", -0.3, red), lamp("light.b", 0.3, blue)];
+  lightModel(group, two, null);
+  assert.ok([...glass.geometry.getAttribute("uv1").array].every((v) => v === 0.25));
+  assert.equal(glass.material.emissiveMap!.channel, 2);
+  assert.ok(glass.geometry.getAttribute("uv2"));
+  lightModel(group, [two[0]], null);
+  assert.equal(glass.geometry, made, "with one lamp left");
+  lightModel(group, two, null);
+  lightModel(group, [], null);
+  assert.equal(glass.geometry, made, "with none");
+  lightModel(group, two, null);
+  disposeLampParts(group);
+  assert.equal(glass.geometry, made);
+  assert.equal(made.getAttribute("uv2"), undefined);
+});
+
+test("the colours follow lamps that are moved, also when nothing else changes", () => {
+  const { group, glass } = wideGlass();
+  lightModel(group, [lamp("light.a", -0.3, red), lamp("light.b", 0.3, blue)], null);
+  const before = [...glass.geometry.getAttribute("uv2").array];
+  lightModel(group, [lamp("light.a", -0.1, red), lamp("light.b", 0.4, blue)], null);
+  assert.notDeepEqual([...glass.geometry.getAttribute("uv2").array], before);
+});
+
+test("an unlit material that is called a lamp stays as it was made", () => {
+  const { group, left } = model();
+  const flat = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), Object.assign(new MeshBasicMaterial({ color: 0x336699 }), { name: "Lamp unlit" }));
+  flat.position.set(-0.4, 2, 0);
+  group.add(flat);
+  assert.equal(lightModel(group, [lamp("light.a", -0.4, red)], null), true);
+  assert.equal(flat.material.color.getHex(), 0x336699);
+  assert.ok(glow(left).r > 0.9);
+});
+
+test("a fixture without a light in the same place leaves the model its own light", () => {
+  const { group, left } = model();
+  const dead: ModelLamp = { entity: null, at: [-0.4, 2, 0], shine: null };
+  lightModel(group, [dead], lamp("light.own", 0, red));
+  assert.ok(glow(left).r > 0.9);
+  assert.equal(tappedLamp(left, new Vector3(-0.4, 2, 0)), "light.own");
+  lightModel(group, [lamp("light.a", -0.4, blue)], lamp("light.own", 0, red));
+  assert.equal(glow(left).r, 0, "a lamp with a light goes first");
+  lightModel(group, [dead], null);
+  assert.equal(tappedLamp(left, new Vector3(-0.4, 2, 0)), null, "without any light the tap is the model's");
+});
+
+test("a shade that is hidden takes no tap", () => {
+  const { group, left } = model();
+  assert.equal(drawn(left), true);
+  group.visible = false;
+  assert.equal(drawn(left), false);
 });

@@ -101,7 +101,7 @@ import { SoundLayer, type SoundSpot } from "./live-sound.ts";
 import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
-import { disposeLampParts, lightModel, shadeLevel, tappedLamp, type ModelLamp, type Shine } from "./model-lamps.ts";
+import { disposeLampParts, drawn, lightModel, shadeLevel, tappedLamp, type ModelLamp, type Shine } from "./model-lamps.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
@@ -2919,7 +2919,7 @@ export class NextFloorViewer {
     }
     // an owned 3D model that stands for a device: a tap on it is a tap on the device
     if (devices && this.meshes.length) {
-      const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true)[0];
+      const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true).find((h) => drawn(h.object));
       if (hit) {
         const lamp = tappedLamp(hit.object, hit.point);
         if (lamp) return { entity: lamp };
