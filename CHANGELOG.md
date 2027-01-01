@@ -6,11 +6,16 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **iBeacon room tracking** recognises phones by UUID, Major and Minor even when the Bluetooth address changes (#475).
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 
 ### Changed
 
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+### Fixed
+
+- **iBeacon receiver readings** use raw packets when available to avoid reviving an expired beacon with a different manufacturer’s signal (#475).
 
 ## [0.39.14] - 2027-01-01
 

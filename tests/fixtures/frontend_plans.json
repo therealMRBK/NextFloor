@@ -85,6 +85,26 @@
      "target": "/energy"
     }
    ],
+   "ble": {
+    "tags": [
+     {
+      "id": "ble_phone",
+      "name": "Phone",
+      "ibeacon": "12345678-1234-4abc-8123-123456789abc_100_40004",
+      "prints": [
+       {
+        "room": "wohnen",
+        "rssi": {
+         "proxy": -67
+        }
+       }
+      ],
+      "scanners": {
+       "proxy": "Hall"
+      }
+     }
+    ]
+   },
    "door_color": "#ffffff",
    "roof_color": "#8a3b2a",
    "own_look": {

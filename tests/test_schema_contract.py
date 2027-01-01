@@ -21,3 +21,11 @@ def test_the_base_plan_is_accepted() -> None:
 def test_every_roof_shape_with_overhang_per_side_and_a_dormer_is_accepted(shape: str) -> None:
     plan = {**PLANS["base"], "settings": {**PLANS["base"]["settings"], "roof": PLANS["roofs"][shape]}}
     BUILDING_SCHEMA(plan)
+
+
+def test_editor_ibeacon_survives_validation() -> None:
+    plan = BUILDING_SCHEMA(PLANS["base"])
+    tag = next(t for t in plan["settings"]["ble"]["tags"] if t["id"] == "ble_phone")
+    assert tag["ibeacon"] == "12345678-1234-4abc-8123-123456789abc_100_40004"
+    assert tag["prints"] == [{"room": plan["floors"][0]["rooms"][0]["id"], "rssi": {"proxy": -67}}]
+    assert tag["scanners"] == {"proxy": "Hall"}

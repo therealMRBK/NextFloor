@@ -23,6 +23,18 @@ The tag can be:
 - a **Bluetooth tag with a fixed address** (key fobs, many fitness bands, an ESP32 beacon),
 - a **phone or watch** through Home Assistant's [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) integration. Phones and watches change their Bluetooth address all the time; Private BLE Device follows them with their *identity resolving key*. NextFloor then asks that integration for the current address. Getting the key from an iPhone takes some effort, and the integration's page explains how.
 
+## Android phone as an iBeacon
+
+Enable the BLE transmitter in the Home Assistant Companion App. Use a unique combination of UUID, major and minor for each phone. In the editor, open **Bluetooth locating**, refresh the list and use **Select iBeacon**. Leave the fixed address field empty. Optionally enter a name and add the tag.
+
+Known transmitters can appear without reception. Wait for live scanner bars before learning rooms. Changing the Bluetooth address keeps the same tag. Changing UUID, major or minor creates a different identity. Broadcast identifiers are observable and do not authenticate a person. Consider transmitting only at home.
+
+**Receiver limits.** NextFloor accepts readings up to 30 seconds old. Through Core 2026.9 a connectable proxy can win both Bluetooth discovery lookups. A weaker local adapter without its own timestamp is then omitted. If the preferred reading has expired or contains no iBeacon, a radio-only tag can disappear from the chooser and room tracking can lose the signal. From Core 2026.10, when the per-advertisement API is available, NextFloor listens for subsequent packets at a detected address. Refresh the chooser after the next transmission. No other receiver's time is used.
+
+Where available, the raw Bluetooth packet determines the identity. Without raw bytes, NextFloor ignores ambiguous reports with multiple manufacturers, service data or service UUIDs. A single Apple record is a best-effort fallback. If the scanner silently retains that record across an otherwise empty update, the API cannot prove which packet carried it.
+
+**Before downgrading.** Keep a backup of the plan made before adding the first iBeacon. Reopening a saved plan with an iBeacon tag requires a NextFloor version whose plan schema supports that tag.
+
 ## Set it up
 
 1. In the editor, open **Settings → Bluetooth locating**.

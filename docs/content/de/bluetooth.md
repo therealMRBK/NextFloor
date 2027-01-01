@@ -23,6 +23,18 @@ Der Tag kann sein:
 - ein **Bluetooth-Tag mit fester Adresse** (Schlüsselanhänger, viele Fitnessarmbänder, ein ESP32-Beacon),
 - ein **Handy oder eine Uhr** über die Integration [Private BLE Device](https://www.home-assistant.io/integrations/private_ble_device/) von Home Assistant. Handys und Uhren wechseln ihre Bluetooth-Adresse ständig; Private BLE Device folgt ihnen mit ihrem *Identity Resolving Key*. NextFloor fragt dann diese Integration nach der aktuellen Adresse. Den Schlüssel von einem iPhone zu bekommen ist etwas Arbeit, die Seite der Integration erklärt es.
 
+## Android-Handy als iBeacon
+
+Aktiviere in der Home Assistant Companion App den BLE-Transmitter. Verwende pro Handy eine eigene Kombination aus UUID, Major und Minor. Im Editor unter **Bluetooth-Ortung** auf **Liste neu laden** drücken und im Feld **iBeacon auswählen** den Sender wählen. Das Feld für eine feste Adresse bleibt leer. Gib bei Bedarf einen Namen ein und drücke **Hinzufügen**.
+
+Ein bekannter Sender kann auch ohne Empfang erscheinen. Erst wenn die Balken aktuelle Messwerte zeigen, kannst du Räume einlernen. Die Kennung bleibt bei einem Adresswechsel erhalten. Wenn du UUID, Major oder Minor änderst, gilt das Gerät als neuer Sender. Eine Kennung ist öffentlich empfangbar und kein Identitätsnachweis. Aktiviere den Sender möglichst nur zu Hause.
+
+**Grenzen des Empfangs.** NextFloor berücksichtigt Messungen bis zu einem Alter von 30 Sekunden. Bis einschließlich Core 2026.9 kann ein verbindungsfähiger Proxy beide Bluetooth-Abfragen dominieren. Ein schwächerer lokaler Adapter ohne eigene Zeitangabe wird dann ausgelassen. Ist der bevorzugte Messwert veraltet oder enthält er kein iBeacon, kann ein nur über Funk erkannter Sender aus der Auswahlliste verschwinden und der Raumortung fehlen. Ab Core 2026.10 hört NextFloor bei verfügbarer Einzelpaket-Schnittstelle auf weitere Pakete einer erkannten Adresse. Lade die Liste nach der nächsten Aussendung erneut. Die Zeit eines anderen Empfängers wird nie übernommen.
+
+Wenn Rohdaten vorliegen, bestimmt das einzelne Bluetooth-Paket die Kennung. Ohne Rohdaten verwirft NextFloor mehrdeutige Meldungen mit mehreren Herstellern, Dienstdaten oder Dienst-UUIDs. Ein einzelner Apple-Eintrag bleibt eine Näherung. Behält der Scanner ihn bei einer ansonsten leeren Aktualisierung bei, lässt sich die Herkunft über die Schnittstelle nicht sicher feststellen.
+
+**Vor einer Rückkehr zu einer älteren Version.** Bewahre eine Sicherung des Plans aus der Zeit vor dem ersten iBeacon auf. Zum Öffnen eines gespeicherten Plans mit iBeacon-Tag ist eine NextFloor-Version mit Unterstützung für diesen Eintrag im Planschema erforderlich.
+
 ## Einrichten
 
 1. Im Editor **Einstellungen → Bluetooth-Ortung** öffnen.
