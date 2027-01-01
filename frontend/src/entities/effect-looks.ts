@@ -1,6 +1,7 @@
 // How a light looks while it plays an effect, read from the effect's name. Many lights report only that name and keep the colour from
 // before the effect, so their reported colour is no guide.
 
+import type { HassEntity } from "../types.ts";
 import type { Rgb } from "./kinds.ts";
 
 /** Plain warm white, for an effect whose name says nothing about its colours. */
@@ -34,6 +35,13 @@ const COLORS: [RegExp, Rgb][] = [
 /** "Blue-Red", "effect_colorloop" and "MyFire" as plain lower-case words. */
 const plain = (effect: unknown): string =>
   typeof effect === "string" ? effect.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2").replace(/[\s_\-:()]+/g, " ").trim().toLowerCase() : "";
+
+/** The name of the effect a lit light plays, or null: then the colour or white tone it reports is what it shows. */
+export function playingEffect(st: HassEntity): string | null {
+  const { effect } = st.attributes;
+  const name = plain(effect);
+  return st.state === "on" && name && !STEADY.test(name) ? (effect as string) : null;
+}
 
 /**
  * The colour (channels 0..1) an effect gives a light, or null when the light's own colour stands: without an effect, and with one that

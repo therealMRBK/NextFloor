@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { effectColor, effectMotion, EFFECT_WHITE } from "./effect-looks.ts";
+import { EFFECT_WHITE, effectColor, effectMotion, playingEffect } from "./effect-looks.ts";
 import { fixtureGlow, lightGlow, reportedColor } from "./kinds.ts";
 
 const FIRE = [1, 0.44, 0.1];
@@ -32,4 +32,12 @@ test("an effect mapped by hand keeps the colour the light reports, for a lamp an
   assert.deepEqual(lightGlow(st, undefined, { "My Fire": "pulse" })?.color, [0, 1, 1]);
   assert.deepEqual(fixtureGlow(st, [], undefined, { "My Fire": "pulse" })?.color, [0, 1, 1]);
   assert.deepEqual(fixtureGlow(st, [], undefined, { Ocean: "pulse" })?.color, FIRE);
+});
+
+test("an effect plays only on a lit light, and one that holds the colour is none", () => {
+  const light = (state: string, effect: unknown) => playingEffect({ entity_id: "light.a", state, attributes: { effect } } as never);
+  assert.equal(light("on", "My Fire"), "My Fire");
+  assert.equal(light("on", "Breathe"), "Breathe");
+  for (const none of ["off", "None", "Solid", "", null, undefined]) assert.equal(light("on", none), null);
+  assert.equal(light("off", "My Fire"), null);
 });
