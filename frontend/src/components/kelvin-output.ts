@@ -28,7 +28,7 @@ function settle(slider: EventTarget): void {
       moving.delete(slider);
       for (const el of [slider, (slider as HTMLInputElement).nextElementSibling] as (HTMLInputElement | HTMLOutputElement | null)[]) {
         const value = el && latest.get(el);
-        if (el && value !== undefined) el.value = value;
+        if (el && value != null) el.value = value;
       }
     }, CHANGE_AFTER_RELEASE_MS),
   );
