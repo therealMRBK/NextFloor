@@ -725,7 +725,7 @@ export class NfRoomPanel extends LitElement {
               min=${kMin}
               max=${kMax}
               step="50"
-              .value=${String((a.color_temp_kelvin as number | undefined) ?? kMin)}
+              .value=${String((a.color_temp_kelvin as number | undefined) ?? (kMin + kMax) / 2)}
               @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
           /></label>`
         : nothing}

@@ -2,6 +2,7 @@
 // up/stop/down for blinds, on/off for switches, with a slider and a way to the full details.
 
 import { css, html, LitElement, nothing } from "lit";
+import { effectColor, playingEffect } from "../entities/effect-looks.ts";
 import { assumedCover, type CarState, entityName, isUnavailable, kindOf } from "../devices.ts";
 import { translate, type I18nKey } from "../i18n.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
@@ -95,9 +96,12 @@ export class NfQuickMenu extends LitElement {
     const can = lightAbilities(st);
     const on = st.state === "on";
     const pct = on && typeof st.attributes.brightness === "number" ? Math.round((st.attributes.brightness as number) / 2.55) : on ? 100 : 0;
-    const rgb = Array.isArray(st.attributes.rgb_color) ? (st.attributes.rgb_color as number[]).slice(0, 3) : null;
+    // while an effect plays, its colour counts, like in the 3D view: many lights keep reporting the colour from before
+    const effect = playingEffect(st);
+    const played = effect && effectColor(effect)?.map((v) => Math.round(v * 255));
+    const rgb = played || (Array.isArray(st.attributes.rgb_color) ? (st.attributes.rgb_color as number[]).slice(0, 3) : null);
     const hexNow = rgb ? `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}` : "#ffb547";
-    const nearRgb = (c: [number, number, number]) => !!rgb && Math.abs(rgb[0] - c[0]) + Math.abs(rgb[1] - c[1]) + Math.abs(rgb[2] - c[2]) < 45;
+    const nearRgb = (c: [number, number, number]) => !effect && !!rgb && Math.abs(rgb[0] - c[0]) + Math.abs(rgb[1] - c[1]) + Math.abs(rgb[2] - c[2]) < 45;
     const swatches = can.color
       ? COLORS.map(
           (c) => html`<button class="qm-swatch ${nearRgb(c) ? "qm-swatch-on" : ""}" style="background:rgb(${c.join(",")});color:rgb(${c.join(",")})" aria-label=${`RGB ${c.join(", ")}`} @click=${() => this.call("light", "turn_on", { rgb_color: c })}></button>`,
@@ -304,6 +308,7 @@ export class NfQuickMenu extends LitElement {
             : this.renderToggle(st);
     return html`<div class="qm" role="dialog" aria-label=${entityName(this.hass, this.entity)}>
       <div class="qm-title">${entityName(this.hass, this.entity)}</div>
+      ${kind === "light" && playingEffect(st) ? html`<div class="qm-effect">✨ ${playingEffect(st)}</div>` : nothing}
       ${body}
       <button class="qm-details" @click=${() => this.details()}>${this.t("details")} …</button>
     </div>`;
@@ -366,6 +371,10 @@ export class NfQuickMenu extends LitElement {
           opacity: 0;
           transform: scale(0.85);
         }
+      }
+      .qm-effect {
+        font-size: 12.5px;
+        overflow-wrap: anywhere;
       }
       .qm-title {
         font: 700 14.5px var(--nf-title-font);
