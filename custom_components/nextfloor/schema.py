@@ -401,6 +401,10 @@ FURNITURE_SCHEMA = vol.Schema(
         ),
         # screens: strength of the glow on the wall behind a TV that plays (None = full, 0 = off)
         vol.Optional("ambilight", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=1.5))),
+        # washing machine, dryer, own model: the stage and time left on the door, on a sign above it, or both;
+        # an own model of two stacked machines names the upper one as well
+        vol.Optional("laundry_sign"): vol.Any(None, vol.In(["door", "sign", "both"])),
+        vol.Optional("laundry_second"): vol.Any(None, vol.All(str, vol.Length(max=255))),
         # speakers: size of the sound rings while the linked media player plays (None = full, 0 = none)
         vol.Optional("sound_rings", default=None): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=1.5))),
         # screens: the device on it (dark while it is off) and the game accounts whose game it shows

@@ -11,6 +11,7 @@ import { areaEntities, roomEntities, entityAreaId, isPower, powerSensorsOf, prim
 
 const TV_NAME = /\b(tv|fernseh|television|fire ?tv|apple ?tv|chromecast|shield)/i;
 const COOLING_NAME = /(kühl|fridge|gefrier|freezer)/i;
+export const DRYER_NAME = /(trockner|dryer)/i;
 const DISHWASHER_NAME = /(spülmaschine|geschirrspül|dishwasher)/i;
 const HOB_NAME = /(kochfeld|herd|induktion|cooktop)/i;
 
@@ -26,7 +27,7 @@ const FURNITURE_NAMES: Record<string, RegExp> = {
   kitchen_tall: /(backofen|oven|ofen)/i,
   dishwasher: DISHWASHER_NAME,
   washer: /(waschmaschine|washer|washing)/i,
-  dryer: /(trockner|dryer)/i,
+  dryer: DRYER_NAME,
   kitchen: /(kaffee|coffee|wasserkocher|kettle)/i,
   island: HOB_NAME,
   sink: DISHWASHER_NAME,

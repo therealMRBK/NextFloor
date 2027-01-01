@@ -590,7 +590,9 @@
       "on_color": "#3b82f6",
       "on_effect": "pulse",
       "light_kelvin": 2700,
-      "readout_entity": "sensor.furniture_readout"
+      "readout_entity": "sensor.furniture_readout",
+      "laundry_sign": "both",
+      "laundry_second": "sensor.dryer_state"
      },
      {
       "id": "m2",

@@ -262,6 +262,10 @@ export interface Furniture extends LightEffectConfig {
   light_kelvin?: number | null;
   /** Screens: how strongly the glow behind a playing TV shines, 0 to 1.5 (null = 1, 0 = off). */
   ambilight?: number | null;
+  /** Washing machine, dryer, own model: where the running stage and the time left show (null = nowhere). */
+  laundry_sign?: "door" | "sign" | "both" | null;
+  /** An own model of both machines on top of each other: an entity of the upper one (the linked device is the lower). */
+  laundry_second?: string | null;
   /** Speakers (a linked media player): size of the sound rings while it plays, 0 to 1.5 (null = 1, 0 = none) – #94. */
   sound_rings?: number | null;
   /** Screens: the device on it (a games console); the screen stays dark while it is off. */

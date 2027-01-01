@@ -47,6 +47,8 @@ function furnitureIds(inputs: WatchInputs): MaybeId[] {
     ...pieces.flatMap((m) => [m.state_entity, m.state_entity2, m.color_entity, ...(m.gang_entities ?? []), ...(m.extra_lights ?? []), m.cover_entity, m.care_entity, m.readout_entity, m.room_sensor, m.show_when?.entity, m.picture && /^[a-z_]+\.[a-z0-9_]+$/.test(m.picture) ? m.picture : null]),
     // a washer's, dryer's or dishwasher's time left comes from a sensor next to its switch
     ...pieces.filter((m) => m.type === "washer" || m.type === "dryer" || m.type === "dishwasher").flatMap((m) => deviceSiblings(hass, furnitureLinks.get(m.id)?.entity ?? furnitureLinks.get(m.id)?.power).filter((id) => id.startsWith("sensor."))),
+    // a machine that shows its stage: every entity of its device
+    ...pieces.filter((m) => m.laundry_sign).flatMap((m) => [furnitureLinks.get(m.id)?.entity ?? furnitureLinks.get(m.id)?.power, m.laundry_second].flatMap((id) => [id, ...deviceSiblings(hass, id)])),
     ...pieces.flatMap((m) => screenWatched(hass, m)),
     ...pieces.map(tapStatusEntity).filter(real),
     ...pieces.flatMap((m) => [m.height_entity, m.door_left, m.door_right, m.soc, m.status, m.charge, m.export, m.temp_entity, m.temp_entity2, ...(m.temps ?? []).map((x) => x.entity)]),
