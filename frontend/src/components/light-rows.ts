@@ -72,34 +72,12 @@ export async function loadLightOrder(hass: CallWS, key: string): Promise<string[
   return Array.isArray(saved?.value) ? saved.value.filter((id): id is string => typeof id === "string") : undefined;
 }
 
-/** The write that is under way for each key, and the order that waits behind it. */
-const writing = new Map<string, { next: string[] | null; done: Promise<void> }>();
+/** The last write for each key. */
+const writes = new Map<string, Promise<unknown>>();
 
-/** Stores a room's order. One write at a time: of several quick moves the last one is stored last, and those it overtakes are skipped. */
-export function saveLightOrder(hass: CallWS, key: string, ids: string[]): Promise<void> {
-  const busy = writing.get(key);
-  if (busy) {
-    busy.next = ids;
-    return busy.done;
-  }
-  const job: { next: string[] | null; done: Promise<void> } = { next: ids, done: Promise.resolve() };
-  const run = async () => {
-    try {
-      while (job.next) {
-        const value = job.next;
-        job.next = null;
-        try {
-          await hass.callWS({ type: "frontend/set_user_data", key, value });
-        } catch (e) {
-          // a newer order still gets its turn; only when none waits the failure is the result
-          if (!job.next) throw e;
-        }
-      }
-    } finally {
-      writing.delete(key);
-    }
-  };
-  writing.set(key, job);
-  job.done = run();
-  return job.done;
+/** Stores a room's order, after the writes before it: of several quick moves the last one is stored last. */
+export function saveLightOrder(hass: CallWS, key: string, value: string[]): Promise<unknown> {
+  const write = (writes.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => hass.callWS({ type: "frontend/set_user_data", key, value }));
+  writes.set(key, write);
+  return write;
 }

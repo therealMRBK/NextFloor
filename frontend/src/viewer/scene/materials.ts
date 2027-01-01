@@ -81,12 +81,14 @@ const overlay = (extra: ConstructorParameters<typeof MeshBasicMaterial>[0] = {})
 export function makeFloorMaterials({ mask, look, theme, own, textures }: MaterialInputs): FloorMaterials {
   const solid = (extra: ConstructorParameters<typeof MeshBasicMaterial>[0] = {}) => new MeshBasicMaterial({ vertexColors: true, ...extra });
   const foldable = <T extends Material>(m: T, glass?: "solid" | "glass") => makeFoldable(m as never, mask, glass) as unknown as T;
+  // walls step back a hair: their edge lines and panels set against them lie in the same plane and would flicker from far away
+  const back = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 };
   return {
     floor: themed(solid(), look, false, false, "floor"),
     pattern: patternMaterial(textures.pattern, look),
-    wall: themed(foldable(solid(), "solid"), look, false, false, "wall"),
+    wall: themed(foldable(solid(back), "solid"), look, false, false, "wall"),
     // in the realistic look the glass walls are the walls themselves, with the outside / inside colours and materials (#308)
-    glassWall: themed(foldable(solid({ transparent: true, depthWrite: false }), "glass"), look, false, false, "wall", true),
+    glassWall: themed(foldable(solid({ ...back, transparent: true, depthWrite: false }), "glass"), look, false, false, "wall", true),
     // the result is the floor colour times the vertex colour: white leaves the floor as it is
     shadow: deepenedShadow(solid({ blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }), look),
     lines: themed(foldable(new LineBasicMaterial({ vertexColors: true, transparent: true, blending: lineBlending(theme, own), depthWrite: false })), look, true),

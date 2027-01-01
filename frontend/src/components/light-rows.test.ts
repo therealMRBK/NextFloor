@@ -75,10 +75,9 @@ test("quick moves in one room are written one after another, the last one last",
   const key = orderKey("living");
   const all = [["1"], ["2"], ["3"]].map((ids) => saveLightOrder(s.hass, key, ids));
   await s.tick();
-  await s.release();
-  await s.release();
+  for (const _ of all) await s.release();
   await Promise.all(all);
-  assert.deepEqual(s.written, [["1"], ["3"]], "the one in between was overtaken");
+  assert.deepEqual(s.written, [["1"], ["2"], ["3"]]);
   assert.deepEqual(s.kept.get(key), ["3"]);
 });
 
@@ -86,7 +85,7 @@ test("a failed write does not hold up the next one", async () => {
   const s = storage(true);
   const key = orderKey("living");
   s.failing(true);
-  const first = saveLightOrder(s.hass, key, ["1"]);
+  const first = assert.rejects(saveLightOrder(s.hass, key, ["1"]));
   await s.tick();
   const second = saveLightOrder(s.hass, key, ["2"]);
   await s.release();
@@ -94,18 +93,6 @@ test("a failed write does not hold up the next one", async () => {
   await s.release();
   await Promise.all([first, second]);
   assert.deepEqual(s.kept.get(key), ["2"]);
-  s.failing(true);
-  const third = saveLightOrder(s.hass, key, ["3"]);
-  const failed = assert.rejects(third);
-  await s.tick();
-  await s.release();
-  await failed;
-  s.failing(false);
-  const fourth = saveLightOrder(s.hass, key, ["4"]);
-  await s.tick();
-  await s.release();
-  await fourth;
-  assert.deepEqual(s.kept.get(key), ["4"]);
 });
 
 test("any room id works, and a room called outside is not the outside", async () => {
