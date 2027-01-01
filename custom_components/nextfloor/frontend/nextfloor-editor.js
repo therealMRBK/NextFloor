@@ -2224,7 +2224,7 @@ ${i}`}else o=Xf(s)}}catch(s){let a=s.message,c={not_json:"import_error_not_json"
         ${n.floor_direction!=null?F(t,o("floor_direction_angle"),n.floor_direction,p=>r.patch({floor_direction:Math.round((p%360+360)%360*1e3)/1e3}),1):y}
       `:y}
       ${D(t,o("wall_material_room"),n.wall_material??"",h,p=>r.patch({wall_material:p||null}),{wide:!0})}
-      ${de(t,o("wall_paint_room"),n.wall_paint,t.doc.settings.wall_paint_inside??wi,p=>r.patch({wall_paint:p}),{floor:t.floor.id,room:n.id})}
+      ${de(t,o("wall_paint_room"),n.wall_paint,t.doc.settings.wall_paint_inside??wi,p=>r.patch({wall_paint:p}),{floor:t.floor?.id??"",room:n.id})}
       ${t.floor?p$(t,n,t.floor,r):y}
       ${F(t,o("room_floor_offset"),n.floor_offset??0,p=>r.patch({floor_offset:Math.abs(p)<.005?null:Math.max(-2,Math.min(2,Math.round(p*1e3)/1e3))}),.01)}
       ${R(o("room_floor_offset_hint"),"nf-wide")}
