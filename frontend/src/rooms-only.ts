@@ -23,18 +23,19 @@ export function roomViewStairPieces(building: Building): Furniture[] {
 }
 
 /** Retain openings in a shared wall even when their owning room is hidden. */
-function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settings"]): Opening[] {
+function visibleOpenings(floor: Floor, rooms: Room[], freeWalls: ReadonlySet<string>, settings: Building["settings"]): Opening[] {
   const keep = new Set(rooms.map((r) => r.id));
   const walls = floorWalls(floor, settings);
   return floor.openings.flatMap((o): Opening[] => {
+    // A free wall is the host even when room_id contains the wall ID.
+    if (o.wall) return freeWalls.has(o.wall) ? [o] : [];
     const owned = keep.has(o.room_id);
-    if (owned && (o.type !== "door" || o.style)) return [o];
-    if (!owned && o.wall) return [];
+    if (owned && o.type !== "door") return [o];
     const host = openingHost(o, floor.rooms, floor.walls ?? []);
     const hit = host && locateOpening(walls, o, host);
     // Removing a neighbour turns the shared wall into an exterior wall. Resolve
     // automatic door styles before that happens, whichever side remains visible.
-    const opening = hit && o.type === "door" && !o.style ? { ...o, style: openingStyle(o, hit.wall.exterior) } : o;
+    const opening = hit && o.type === "door" ? { ...o, style: openingStyle(o, hit.wall.exterior) } : o;
     if (owned) return [opening];
     if (!host || !hit) return [];
     const half = o.width / 2;
@@ -72,16 +73,17 @@ export function roomsOnly(building: Building, ids: readonly string[]): Building 
     const rooms: Room[] = floor.rooms.filter((r) => wanted.has(r.id));
     if (!rooms.length) continue;
     const inside = (x: number, z: number) => rooms.some((r) => r.points.length >= 3 && pointInPolygon([x, z], r.points));
+    const walls = (floor.walls ?? []).filter((w) => inside((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2));
     const reduced: Floor = {
       ...floor,
       rooms,
-      openings: visibleOpenings(floor, rooms, building.settings),
+      openings: visibleOpenings(floor, rooms, new Set(walls.map((w) => w.id)), building.settings),
       furniture: floor.furniture.filter((f: Furniture) =>
         isStairContextPiece(f.type)
           ? rooms.some((r) => r.points.length >= 3 && !!holePartInRoom(furnitureFootprint(f), r.points))
           : inside(f.x, f.z)),
       placements: floor.placements.filter((p: Placement) => inside(p.x, p.z)),
-      walls: (floor.walls ?? []).filter((w) => inside((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2)),
+      walls,
       notes: floor.notes?.filter((note) => inside(note.x, note.z)),
       outdoor: [],
     };

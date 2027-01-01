@@ -204,25 +204,53 @@ test("a shared window keeps its original blind and contact without displacing th
   }
 });
 
-test("automatic door styles survive isolation from either side without changing the saved door", () => {
+test("free-wall openings follow the retained wall even when room_id names the wall or another room", () => {
   const b = house();
   const floor = b.floors[0];
+  floor.walls = [{ id: "partition", a: [2, 0.5], b: [2, 3.5] }];
+  const contact = "binary_sensor.partition";
   floor.openings = [
-    opening("shared", "a", "door", { edge: 1, offset: 2, sill: 0 }),
-    opening("outside", "a", "door", { sill: 0 }),
-    opening("explicit", "b", "door", { style: "glass", sill: 0 }),
+    opening("door", "partition", "door", { wall: "partition", edge: 0, offset: 0.75, sill: 0, contact }),
+    opening("window", "b", "window", { wall: "partition", edge: 0, offset: 2.25 }),
   ];
+  const hass = hassOf([entity(contact, "off", { device_class: "door" })]);
   const original = JSON.stringify(b);
-  const styles = (f: typeof floor) => {
+  const a = roomsOnly(b, ["a"]).floors[0];
+  const other = roomsOnly(b, ["b"]).floors[0];
+  for (const f of [floor, a]) {
     const walls = floorWalls(f, b.settings);
     const { openings } = placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits());
-    return Object.fromEntries(openings.map(({ opening, exterior }) => [opening.id, openingStyle(opening, exterior)]));
-  };
-  assert.deepEqual(styles(floor), { shared: "interior", outside: "front", explicit: "glass" });
-  assert.deepEqual(styles(roomsOnly(b, ["a"]).floors[0]), { shared: "interior", outside: "front" });
-  assert.deepEqual(styles(roomsOnly(b, ["b"]).floors[0]), { shared: "interior", explicit: "glass" });
+    assert.deepEqual(openings.map(({ opening }) => opening.id), ["door", "window"]);
+    assert.equal(openingEntities(hass, [f]).get("door")?.contact, contact);
+  }
+  assert.deepEqual(a.openings, floor.openings);
+  assert.deepEqual(other.walls, []);
+  assert.deepEqual(other.openings, []);
+  assert.equal(openingEntities(hass, [other]).has("door"), false);
   assert.equal(JSON.stringify(b), original);
 });
+
+for (const style of [undefined, "standard"] as const) {
+  test(`automatic door style (${style ?? "unset"}) survives isolation from either side without changing the saved door`, () => {
+    const b = house();
+    const floor = b.floors[0];
+    floor.openings = [
+      opening("shared", "a", "door", { edge: 1, offset: 2, sill: 0, style }),
+      opening("outside", "a", "door", { sill: 0 }),
+      opening("explicit", "b", "door", { style: "glass", sill: 0 }),
+    ];
+    const original = JSON.stringify(b);
+    const styles = (f: typeof floor) => {
+      const walls = floorWalls(f, b.settings);
+      const { openings } = placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits());
+      return Object.fromEntries(openings.map(({ opening, exterior }) => [opening.id, openingStyle(opening, exterior)]));
+    };
+    assert.deepEqual(styles(floor), { shared: "interior", outside: "front", explicit: "glass" });
+    assert.deepEqual(styles(roomsOnly(b, ["a"]).floors[0]), { shared: "interior", outside: "front" });
+    assert.deepEqual(styles(roomsOnly(b, ["b"]).floors[0]), { shared: "interior", explicit: "glass" });
+    assert.equal(JSON.stringify(b), original);
+  });
+}
 
 test("only notes inside the selected rooms reach the viewer and the full plan retains all notes", () => {
   const b = house();
