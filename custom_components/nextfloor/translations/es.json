@@ -44,6 +44,16 @@
           "description": "En lugar del elegido en el plano, o el primero."
         }
       }
+    },
+    "reload_screens": {
+      "name": "Recargar pantallas",
+      "description": "Hace que las pantallas de NextFloor abiertas carguen su página otra vez, con unos segundos de diferencia, por ejemplo tras una actualización.",
+      "fields": {
+        "template": {
+          "name": "Plantilla de tarjeta",
+          "description": "Solo las pantallas cuya tarjeta usa esta plantilla. Vacío: todas las pantallas abiertas."
+        }
+      }
     }
   },
   "exceptions": {

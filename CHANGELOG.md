@@ -6,7 +6,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Wall colour from a photo**: *From a photo* beside a wall colour opens a picture, and a tap on the wall in it takes exactly that colour. The photo stays in the browser.
+
+### Changed
+
+- **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+## [0.39.14] - 2027-01-01
+
+### Added
+
+- **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
 
 ### Changed
 
@@ -15,6 +26,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
+- **Less flicker on walls seen from far away**: the edge lines on the walls, and panels set against a wall, lie in exactly the wall's plane. The walls are now drawn a hair behind them.
+- **Device names in the room panel** (#450): show the entity’s own Home Assistant name when available, so lights on a shared actuator can appear as “Ceiling light” without the actuator prefix. Names set on the plan still take precedence.
 
 ## [0.39.13] - 2026-12-31
 
@@ -457,6 +470,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **View only** (thanks @tfischer84, #156): a new switch in the panel's view options and on the card (`view_only: true`) shows everything but sends nothing to Home Assistant, so a touch on a wall tablet can no longer switch things by accident. Home Assistant's own details dialog stays usable.
 - **Thermostats show their wish** (thanks @Jkazama6, #205): the marker of a radiator or thermostat reads "19,4 °C → 19 °C" with a flame while it heats and a snowflake while it cools.
 - **Roomba+ position tracking** (thanks @cwar36, #210): a `device_tracker` with `map_x_mm` and `map_y_mm` attributes is found as the position source of a robot vacuum and moves it whenever either coordinate changes. The usual two-place calibration ties it to the plan.
+
 
 ## [0.31.5]
 
@@ -1342,7 +1356,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.14...main
+[0.39.14]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...v0.39.14
 [0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
