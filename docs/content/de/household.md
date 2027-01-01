@@ -39,7 +39,7 @@ Haustiere (Pack Haustiere: Katze, Hund, Kaninchen) laufen in ihrem Raum um die M
 
 ## Personen
 
-Personen erscheinen in ihren Räumen über die [Anwesenheit](devices.md#anwesenheit-personen-in-ihren-raeumen).
+Personen erscheinen in ihren Räumen über die [Anwesenheit](devices.md#anwesenheit-personen-in-ihren-raeumen). Mit *Personen und Kameras als Teil des Raums* in den [Einstellungen](outside.md) werden ihre Zeichen und die der Kameras mit dem Raum kleiner, und Personen stehen frei neben den Möbeln und verschwinden hinter Wänden. Was eine Kamera gerade erkennt, behält seine volle Größe.
 
 ## Weiter
 

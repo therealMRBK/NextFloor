@@ -61,7 +61,7 @@ interface Span {
 }
 
 /** The areas of doors and windows on a wall: along it (s from wall.a) and in height. */
-function openingSpans(wall: Wall, along: Vec2, length: number, openings: OpeningInfo[]): Span[] {
+export function openingSpans(wall: Wall, along: Vec2, length: number, openings: OpeningInfo[]): Span[] {
   const spans: Span[] = [];
   for (const o of openings.filter((candidate) => standsOn(wall, candidate))) {
     const s = (o.start[0] - wall.a[0]) * along[0] + (o.start[1] - wall.a[1]) * along[1];

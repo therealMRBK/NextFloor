@@ -4,7 +4,7 @@ import { box, entity, floorWith, hassOf } from "../../entities/fixtures.ts";
 import type { Building, Furniture } from "../../model.ts";
 import { gameNow, screenWatched } from "../../live/screen-sources.ts";
 import { renderLhCards } from "../../live/cards.ts";
-import { liveScreens, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./live-inputs.ts";
+import { liveScreens, mediaInPlan, readSun, roofWindowStates, roomReadings, skyLightness } from "./live-inputs.ts";
 
 const tv = (extra: Partial<Furniture> = {}): Furniture => ({ id: "tv", type: "tv_board", x: 2, z: 2, rotation: 0, w: 1.4, d: 0.4, h: 0.5, variant: null, ...extra });
 const house = (furniture: Furniture[], placements: { entity_id: string; x: number; z: number; y: null }[] = [], roofWindows: unknown[] = []): Building =>
@@ -205,4 +205,15 @@ test("the sky is dark at night, full by day, and clouds take part of it", () => 
   assert.equal(skyLightness(30, 0), 1);
   assert.equal(skyLightness(30, 1), 0.55);
   assert.equal(skyLightness(4, 0), 0.5);
+});
+
+test("beside a wall card a room keeps its CO2 value and the hint to air, which the card does not tell", () => {
+  const value = (id: string, state: string, unit: string, device_class: string) => entity(id, state, { unit_of_measurement: unit, device_class });
+  const hass = hassOf([value("sensor.t", "21", "°C", "temperature"), value("sensor.h", "45", "%", "humidity"), value("sensor.c", "1400", "ppm", "carbon_dioxide")]);
+  const room = { ...box("r", 0, 0, 5, 5), climate: { temperature: "sensor.t", humidity: "sensor.h", co2: "sensor.c" } } as never;
+  const values = roomReadings(hass, floorWith([room]), room);
+  assert.match(values.all, /21.*45.*1.?400 ppm · 💨/);
+  assert.match(values.besideCard, /^1.?400 ppm · 💨/);
+  const calm = { ...box("r", 0, 0, 5, 5), climate: { temperature: "sensor.t", humidity: "sensor.h" } } as never;
+  assert.equal(roomReadings(hass, floorWith([calm]), calm).besideCard, "", "nothing beside the card");
 });

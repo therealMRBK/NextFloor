@@ -192,6 +192,7 @@ export function renderRoomForm(host: EditorHost, state: SideState, room: Room, a
         ${room.floor_direction != null ? numberField(host, t("floor_direction_angle"), room.floor_direction, (v) => actions.patch({ floor_direction: Math.round(((v % 360 + 360) % 360) * 1000) / 1000 }), 1) : nothing}
       ` : nothing}
       ${selectField(host, t("wall_material_room"), room.wall_material ?? "", wallMaterials, (v) => actions.patch({ wall_material: v || null }), { wide: true })}
+      ${host.doc.settings.wall_climate ? checkField(host, t("climate_card"), room.climate_card !== false, (on) => actions.patch({ climate_card: on ? undefined : false })) : nothing}
       ${colorField(host, t("wall_paint_room"), room.wall_paint, host.doc.settings.wall_paint_inside ?? DEFAULT_PAINT_INSIDE, (wall_paint) => actions.patch({ wall_paint }))}
       ${host.floor ? ceilingField(host, room, host.floor, actions) : nothing}
       ${numberField(host, t("room_floor_offset"), room.floor_offset ?? 0, (v) => actions.patch({ floor_offset: Math.abs(v) < 0.005 ? null : Math.max(-2, Math.min(2, Math.round(v * 1000) / 1000)) }), 0.01)}
