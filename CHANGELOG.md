@@ -10,6 +10,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
+- **White tones in the quick menu of a colour light:** its ring now starts with 2700 K and 3000 K, so everyday warm white is one tap away instead of a mixed orange. White dots show their Kelvin number, the one in use is marked, and a light is only offered tones it can reach.
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
 ## [0.39.14] - 2027-01-01
