@@ -7,7 +7,7 @@ description: Bewegen, Geräte schalten, das Raum-Fenster und das Zentralmenü be
 
 ## Bewegen
 
-- **Ziehen** dreht, das **Mausrad** zoomt, die **rechte Taste** oder **zwei Finger** verschieben.
+- **Ziehen** dreht, das **Mausrad** zoomt, die **rechte Taste** oder **zwei Finger** verschieben. Auf dem Trackpad verschieben zwei Finger seitwärts, auf und ab zoomen sie.
 - Die Etagen- und Raumknöpfe oben fliegen die Kamera hin. *Zurück* oder Esc geht eine Ebene hoch. Auf Wunsch geht auch ein kurzer Rechtsklick zurück (Einstellung der Ansicht oder die Karten-Option `right_back`).
 - **Nur Grundriss** blendet die Möbel aus, für eine saubere Planansicht.
 
