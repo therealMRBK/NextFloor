@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
+from . import ibeacon
 from .announce import async_register_announce
 from .card_resource import async_remove_card_resource, async_schedule_card_resource
 from .const import (
@@ -105,6 +106,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     frontend.remove_extra_js_url(hass, await _async_main_url(hass))
+    ibeacon.clear_watches(hass)
     hass.data.pop(DOMAIN, None)
     return True
 

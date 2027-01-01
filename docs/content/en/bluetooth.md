@@ -29,6 +29,8 @@ Enable the BLE transmitter in the Home Assistant Companion App. Use a unique com
 
 Known transmitters can appear without reception. Wait for live scanner bars before learning rooms. Changing the Bluetooth address keeps the same tag. Changing UUID, major or minor creates a different identity. Broadcast identifiers are observable and do not authenticate a person. Consider transmitting only at home.
 
+Each receiver needs a report no more than 30 seconds old. Some local Bluetooth adapters supply no individual timestamps. NextFloor checks both Home Assistant discovery records (all scanners and connectable scanners). Where supported, it also listens for the next advertisement from that address. If Home Assistant cannot date a reading from that receiver, its bar stays hidden. Another scanner’s timestamp is never used.
+
 ## Set it up
 
 1. In the editor, open **Settings → Bluetooth locating**.

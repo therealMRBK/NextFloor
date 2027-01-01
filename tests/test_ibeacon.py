@@ -56,6 +56,7 @@ async def test_rotation_and_stale_reports(hass):
         for row in rows:
             row.scanner.discovered_device_timestamps = {i.address: i.time for i in infos}
     devices["expired"] = [receiver("local", -45)]
+    devices["other"] = []
     with (
         patch("homeassistant.components.bluetooth", bluetooth, create=True),
         patch.object(bluetooth, "async_discovered_service_info", return_value=infos, create=True),
@@ -147,3 +148,94 @@ async def test_stale_preferred_address_does_not_hide_fresh_proxy(hass):
         weak.scanner.discovered_device_timestamps["phone"] -= 40
         assert ibeacon.readings(hass, KEY) == {}
         assert ibeacon.choices(hass, [info]) == []
+
+
+@pytest.mark.parametrize("preferred_data", [DATA, {}, {76: DATA[76][:-3] + bytes.fromhex("0001c5")}])
+async def test_weaker_local_scanner_uses_its_own_identity_and_connectable_report(hass, preferred_data):
+    info = report("phone", data=preferred_data, source="proxy")
+    info.rssi = -40
+    local = report("phone")
+    local.rssi = -82
+    adapter = receiver("local", -82)
+    adapter.scanner.discovered_device_timestamps = {}
+    proxy = receiver("proxy", -40, preferred_data)
+    proxy.scanner.discovered_device_timestamps = {"phone": info.time}
+    bluetooth = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_last_service_info=lambda h, address, connectable: local if connectable else info,
+        async_scanner_devices_by_address=lambda *_: [proxy, adapter],
+    )
+    with patch("homeassistant.components.bluetooth", bluetooth, create=True):
+        expected = {"proxy": ("proxy", -40)} if preferred_data == DATA else {}
+        assert ibeacon.readings(hass, KEY) == {**expected, "local": ("local", -82)}
+        choices = {row["id"]: row["rssi"] for row in ibeacon.choices(hass, [info])}
+        assert choices[KEY] == (-40 if expected else -82)
+        if preferred_data and not expected:
+            assert choices[f"{UUID_TEXT}_100_1"] == -40
+        local.time -= 40
+        assert ibeacon.readings(hass, KEY) == expected
+        local.time = monotonic()
+        local.manufacturer_data = {}
+        assert ibeacon.readings(hass, KEY) == expected
+
+
+async def test_undated_adapter_waits_for_own_packet_and_releases_listener(hass):
+    info = report("phone", data={}, source="proxy")
+    callbacks = {}
+
+    def register(host, receive, address):
+        assert address not in callbacks
+        callbacks[address] = receive
+        return lambda: callbacks.pop(address)
+
+    bluetooth = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_last_service_info=lambda *_: info,
+        async_scanner_devices_by_address=lambda *_: [receiver("local", -82)],
+        async_register_advertisement_callback=register,
+    )
+    with patch("homeassistant.components.bluetooth", bluetooth, create=True):
+        try:
+            assert ibeacon.readings(hass, KEY) == {}
+            receive = callbacks["phone"]
+            receive(report("different"))
+            receive(report("phone", source="proxy"))
+            assert ibeacon.readings(hass, KEY) == {}
+            packet = report("phone")
+            packet.rssi = -83
+            receive(packet)
+            receive(report("phone", 9))
+            assert ibeacon.readings(hass, KEY) == {"local": ("local", -83)}
+            with patch.object(ibeacon, "monotonic", return_value=packet.time + 31):
+                assert ibeacon.readings(hass, KEY) == {}
+            receive(report("phone", data={}))
+            assert ibeacon.readings(hass, KEY) == {}
+        finally:
+            ibeacon.clear_watches(hass)
+        assert not callbacks
+
+
+async def test_address_listener_expires_after_polling_stops(hass):
+    info = report("phone")
+    active = {}
+
+    def register(host, receive, address):
+        active[address] = receive
+        return lambda: active.pop(address)
+
+    bluetooth = SimpleNamespace(
+        async_discovered_service_info=lambda *_: [info],
+        async_scanner_devices_by_address=lambda *_: [receiver("other", -82)],
+        async_register_advertisement_callback=register,
+    )
+    with (
+        patch("homeassistant.components.bluetooth", bluetooth, create=True),
+        patch.object(hass.loop, "call_later") as later,
+    ):
+        assert ibeacon.readings(hass, KEY) == {}
+        assert "phone" in active
+        seconds, expire = later.call_args.args
+        assert seconds == ibeacon.MAX_AGE
+        expire()
+        assert not active
+        ibeacon.clear_watches(hass)

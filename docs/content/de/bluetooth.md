@@ -29,6 +29,8 @@ Aktiviere in der Home Assistant Companion App den BLE-Transmitter. Verwende pro 
 
 Ein bekannter Sender kann auch ohne Empfang erscheinen. Erst wenn die Balken aktuelle Messwerte zeigen, kannst du Räume einlernen. Die Kennung bleibt bei einem Adresswechsel erhalten. Wenn du UUID, Major oder Minor änderst, gilt das Gerät als neuer Sender. Eine Kennung ist öffentlich empfangbar und kein Identitätsnachweis. Aktiviere den Sender möglichst nur zu Hause.
 
+Pro Empfänger zählt eine höchstens 30 Sekunden alte Messung. Manche lokalen Bluetooth-Adapter liefern keine eigenen Zeitstempel. NextFloor prüft beide Empfangslisten von Home Assistant (alle Scanner und verbindungsfähige Scanner). Wenn Home Assistant es unterstützt, wartet NextFloor zusätzlich auf die nächste Meldung dieser Adresse. Fehlt für den Empfänger eine verlässliche Zeitangabe, bleibt sein Balken ausgeblendet. Die Zeit eines anderen Scanners wird nie übernommen.
+
 ## Einrichten
 
 1. Im Editor **Einstellungen → Bluetooth-Ortung** öffnen.

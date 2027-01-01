@@ -27,6 +27,11 @@ function plans() {
   // what 0.31.2 writes: walls drawn by a face and joined (#125), a gate moved by a relay (#134), the own look's glass (D#82),
   // reversed solar sensors, a pipe that branches off another (D#118)
   const ground = base.floors[0];
+  // A Companion App tag after recording a room in the Bluetooth editor (#475).
+  base.settings.ble = { tags: [...(base.settings.ble?.tags ?? []), {
+    id: "ble_phone", name: "Phone", ibeacon: "12345678-1234-4abc-8123-123456789abc_100_40004",
+    prints: [{ room: ground.rooms[0].id, rssi: { proxy: -67 } }], scanners: { proxy: "Hall" },
+  }] };
   // a device that glows in its own colour with an effect while on (#229)
   if (ground.furniture[0]) Object.assign(ground.furniture[0], { state_entity: "binary_sensor.laeuft", on_color: "#3b82f6", on_effect: "pulse", light_kelvin: 2700, readout_entity: "sensor.furniture_readout" });
   // a piece with its own tap, double tap and hold actions (#206)
