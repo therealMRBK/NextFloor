@@ -11,7 +11,7 @@ Drücke im Editor `?` für das Tastenblatt. Diese Seite listet, was die Dokument
 |---|---|---|
 | Drehen | ziehen | ziehen |
 | Zoomen | Mausrad | Zusammenziehen |
-| Verschieben | rechte Taste, ziehen | zwei Finger |
+| Verschieben | rechte Taste, ziehen; zwei Finger seitwärts auf dem Trackpad | zwei Finger |
 | Lampe schalten | Pin anklicken | Pin antippen |
 | Dimmen | | auf dem Pin wischen |
 | Schnellmenü mit Farben | langer Druck | langer Druck |

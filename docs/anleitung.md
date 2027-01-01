@@ -145,7 +145,7 @@ In den **Einstellungen**:
 
 ## Die 3D-Ansicht benutzen
 
-- **Bewegen:** Ziehen dreht, das Mausrad zoomt, rechte Taste oder zwei Finger verschieben. Etagen- und Raumknöpfe oben fliegen die Kamera hin; *Zurück* oder Esc geht eine Ebene hoch.
+- **Bewegen:** Ziehen dreht, das Mausrad zoomt, rechte Taste oder zwei Finger verschieben. Auf dem Trackpad verschieben zwei Finger seitwärts, auf und ab zoomen sie. Etagen- und Raumknöpfe oben fliegen die Kamera hin; *Zurück* oder Esc geht eine Ebene hoch.
 - **Aussehen:** Qualität *Auto / Tablet / Hoch*; Themen *Neon / Blueprint / Tag* mit Akzentfarbe; Symbole *Keine / Wichtige / Alle*.
 - **Schalter unten:** *Wände hoch / Schnitt / Schräg*, *Massiv*, *Auseinander / Gestapelt*, *Dach bleibt*, Heatmap (*Temp., Feuchte, CO₂, Werte*), *Raumnamen*, *Wetter*, *Stromfluss*, *Karten*.
 - **Karten:** Neben Temperatur, Feuchte und CO₂ gibt es **Schimmel** (das Risiko an der kältesten Wand jedes Raums), **Werte** (mit Lüftungshinweisen) und **WLAN** (Reichweite jedes Access Points, seine Geräte, die Netzwerkgeräte, die offline sind). Die Temperatur-Skala ist von Mai bis September eine Sommer-Skala.

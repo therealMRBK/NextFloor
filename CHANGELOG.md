@@ -7,11 +7,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
+- **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
+
+### Changed
+
+- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
 
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
 - **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
+- **Less flicker on walls seen from far away**: the edge lines on the walls, and panels set against a wall, lie in exactly the wall's plane. The walls are now drawn a hair behind them.
+- **Device names in the room panel** (#450): show the entity’s own Home Assistant name when available, so lights on a shared actuator can appear as “Ceiling light” without the actuator prefix. Names set on the plan still take precedence.
 
 ## [0.39.13] - 2026-12-31
 
