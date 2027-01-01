@@ -101,6 +101,7 @@ import { SoundLayer, type SoundSpot } from "./live-sound.ts";
 import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
+import { disposeLampParts, drawn, flameLevel, lightModel, shadeLevel, tappedLamp, type ModelLamp, type Shine } from "./model-lamps.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
@@ -268,6 +269,7 @@ export class NextFloorViewer {
   private roofWindows = new Map<string, RoofWindowState>();
   private roofWindowsKey = "";
   private persons: PersonPin[] = [];
+  private modelLights = new Map<string, { entity: string; shine: Shine | null; effect?: string }>();
   private readonly personPins = new Map<string, HTMLDivElement>();
   private floorInfo = new Map<string, string>();
   /** Text behind the room names (the "values" heat mode: temperature, humidity, CO₂ per room). */
@@ -873,6 +875,7 @@ export class NextFloorViewer {
     this.wallMode = mode;
     // ceiling lamps would float above cut walls
     for (const fv of this.floors) this.buildLamps(fv);
+    this.lightModels();
     this.invalidate();
   }
 
@@ -975,6 +978,7 @@ export class NextFloorViewer {
       this.buildGlow(fv);
       this.buildLamps(fv);
     }
+    if (this.meshes?.length) this.lightModels();
     this.invalidate();
   }
 
@@ -1413,12 +1417,50 @@ export class NextFloorViewer {
       const lit = face && st?.effect && !pulsing ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
       const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH * (pulsing ? tintPulse(this.effectTime) : 1) : 0;
       for (const mat of (m.group.userData.own ?? []) as MeshStandardMaterial[]) {
-        if (!mat.emissive) continue;
+        // the glass of a lamp shows its bulb alone (model-lamps.ts)
+        if (!mat.emissive || mat.userData.nfLamp) continue;
         const own = ((mat.userData.nfEmissive as Color | undefined) ??= mat.emissive.clone());
         mat.emissive.copy(own);
         if (lit) mat.emissive.add(new Color(lit.color[0] * k, lit.color[1] * k, lit.color[2] * k));
       }
     }
+    this.lightModels();
+  }
+
+  /** Lights of own 3D models that are linked to a light themselves (by furniture id). */
+  setModelLights(lights: Map<string, { entity: string; shine: Shine | null; effect?: string }>): void {
+    this.modelLights = lights;
+    this.lightModels();
+    this.invalidate();
+  }
+
+  /** Glass and shades of owned models shine like the lamps in them (model-lamps.ts); hanging ones hide with the lamps above cut walls. */
+  private lightModels(): void {
+    for (const fv of this.floors) {
+      const placed = this.meshes.filter((m) => m.group.parent === fv.group);
+      if (!placed.length) continue;
+      const base = fv.group.getWorldPosition(new Vector3());
+      const lamps: ModelLamp[] = this.devices
+        .filter((d) => d.floorId === fv.floor.id && d.lamp)
+        .map((d) => {
+          const glow = this.glowOf(d);
+          const shine = glow && { color: glow.color, level: this.trueLevel(d, glow.level) };
+          return { entity: d.pickable === false ? null : d.id, at: [base.x + d.x, base.y + (d.lightY ?? d.y), base.z + d.z], shine };
+        });
+      for (const { group, furnitureId } of placed) {
+        const own = this.modelLights.get(furnitureId);
+        let shine = own ? animateGlow(own.shine, own.effect, this.effectTime) : null;
+        if (shine && own?.shine && own.effect === "flicker") shine = { ...shine, level: flameLevel(own.shine.level, shine.level) };
+        const hasLamps = lightModel(group, lamps, own ? { entity: own.entity, at: [base.x + group.position.x, base.y + group.position.y, base.z + group.position.z], shine } : null);
+        if (hasLamps) group.visible = !this.lowered || group.position.y <= fv.floor.cut_height;
+      }
+    }
+  }
+
+  /** A bulb's own brightness, without the factor that only makes its glow in the room stronger or weaker. */
+  private trueLevel(d: DeviceMarker, level: number): number {
+    const bright = (l: number) => Math.min(1, d.glow && d.bright ? (l * d.bright) / d.glow.level : l);
+    return d.effect === "flicker" && d.glow ? flameLevel(bright(d.glow.level), bright(level)) : bright(level);
   }
 
   /** The room name, with a line of values below it when there is one. */
@@ -1756,6 +1798,7 @@ export class NextFloorViewer {
     // owned models are shared: only their own materials go
     for (const m of this.meshes) {
       m.group.removeFromParent();
+      disposeLampParts(m.group);
       disposeMeshInstance(m.group);
     }
     this.meshes = [];
@@ -2161,6 +2204,7 @@ export class NextFloorViewer {
     this.sunShadow?.markDirty();
     for (const m of this.meshes) {
       m.group.removeFromParent();
+      disposeLampParts(m.group);
       disposeMeshInstance(m.group);
     }
     this.meshes = [];
@@ -2411,7 +2455,9 @@ export class NextFloorViewer {
       lamps.map((d) => `${d.id},${d.lamp},${d.variant},${d.x},${d.z},${d.y},${d.rotation ?? 0},${d.tiltX ?? 0},${d.tiltZ ?? 0},${d.roll ?? 0},${d.upright ? 1 : 0},${d.rise ?? 0},${d.size?.join("/")},${d.base ?? 0},${d.pack ?? ""},${d.mirror ? 1 : 0},${d.ceiling ?? ""},${this.fanPhase(d)}`).join(";");
     const glows = lamps.map((d) => this.glowOf(d));
     const wedges = this.devices.filter((d) => d.floorId === fv.floor.id && d.wedge);
+    const trueLamps = !!this.building?.settings.true_lamps;
     const colorSig =
+      (trueLamps ? "T" : "") +
       lamps.map((d, i) => `${flash(d.id)},${glows[i] ? `${glows[i]!.level.toFixed(3)},${glows[i]!.color.map((c) => c.toFixed(3)).join("/")}` : "off"}`).join(";") +
       "|" +
       wedges.map((d) => `${d.id},${d.x},${d.z},${d.rotation ?? 0},${JSON.stringify(d.wedge)}`).join(";");
@@ -2457,14 +2503,15 @@ export class NextFloorViewer {
       if (!range) return;
       const glow = glows[i];
       // a lit shade glows in the light's colour, brighter with more brightness; a tap flashes it white
-      const k = glow ? 0.55 + 0.45 * glow.level : 0;
-      const shadeC = glow ? new Color(...(glow.color.map((c) => Math.min(1, c * k)) as [number, number, number])) : new Color(LAMP_SHADE);
+      const k = glow ? (trueLamps ? shadeLevel(this.trueLevel(d, glow.level)) : 0.55 + 0.45 * glow.level) : 0;
+      const shown = glow?.color.map((c) => Math.min(1, c * k)) as [number, number, number] | undefined;
+      const shadeC = !shown ? new Color(LAMP_SHADE) : trueLamps ? new Color().setRGB(...shown, SRGBColorSpace) : new Color(...shown);
       const f = flash(d.id);
       if (f > 0) shadeC.lerp(new Color(1, 1, 1), 0.7 * f);
       // the model's colours come from hex values: convert the same way (colour management)
       const c = new Color(shadeC.getHex());
       recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
-      markLit(lit.array as Float32Array, fv.lampShade, range, !!glow);
+      markLit(lit.array as Float32Array, fv.lampShade, range, glow ? (trueLamps ? 2 : 1) : 0);
     });
     attr.needsUpdate = true;
     lit.needsUpdate = true;
@@ -2875,8 +2922,10 @@ export class NextFloorViewer {
     }
     // an owned 3D model that stands for a device: a tap on it is a tap on the device
     if (devices && this.meshes.length) {
-      const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true)[0];
+      const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true).find((h) => drawn(h.object));
       if (hit) {
+        const lamp = tappedLamp(hit.object, hit.point);
+        if (lamp) return { entity: lamp };
         let o: Object3D | null = hit.object;
         while (o && !this.meshes.some((m) => m.group === o)) o = o.parent;
         const entity = o ? this.pickFurniture.get(this.meshes.find((m) => m.group === o)!.furnitureId) : undefined;

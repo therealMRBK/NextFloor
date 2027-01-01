@@ -31,6 +31,8 @@ test("a lit lamp marks its shade only, and switching it off clears the mark", ()
   const lit = new Float32Array(6);
   markLit(lit, factors, { start: 0, end: 1 }, true);
   assert.deepEqual([...lit], [1, 1, 0, 0, 0, 0]);
+  markLit(lit, factors, { start: 0, end: 1 }, 2);
+  assert.equal(Math.max(...lit), 2, "as bright as its bulb: the looks leave it alone");
   markLit(lit, factors, { start: 0, end: 1 }, false);
   assert.deepEqual([...lit], [0, 0, 0, 0, 0, 0]);
 });

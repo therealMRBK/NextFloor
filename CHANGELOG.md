@@ -7,6 +7,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+- **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
+- **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades follow the brightness that was set, from almost dark at 1 % to full, instead of only its upper half.
 
 ### Changed
 

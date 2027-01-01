@@ -162,3 +162,11 @@ test("the shades of lit lamps keep their colour, blue and white tones included",
     assert.ok(branch.indexOf("nfOwnColour(c, saturation)") > 0 && branch.indexOf("nfOwnColour(c, saturation)") < branch.indexOf(ramp), `look ${look}`);
   }
 });
+
+test("shades that are as bright as their bulbs are not lifted by the realistic and architectural looks", () => {
+  const material = themed(new MeshBasicMaterial(), { value: 4 }, false, false, "", false, true);
+  const shader = { uniforms: {}, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+  material.onBeforeCompile(shader as never, null as never);
+  const themedCode = shader.fragmentShader.slice(shader.fragmentShader.indexOf("vec3 nfThemed("));
+  assert.ok(themedCode.indexOf("nfTrueShade()") > 0 && themedCode.indexOf("nfTrueShade()") < themedCode.indexOf("float strongest"));
+});
