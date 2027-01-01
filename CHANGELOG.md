@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. Folding is kept per browser, the order per Home Assistant user.
+- **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. The lights of a group stand under the group, tucked away until it is opened. Folding is kept per browser, the order per Home Assistant user.
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 
 ### Changed

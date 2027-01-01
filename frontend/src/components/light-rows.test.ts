@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropIndex, loadLightFolds, loadLightOrder, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder } from "./light-rows.ts";
+import { dropIndex, groupLights, loadLightFolds, loadLightOrder, loadOpenGroups, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, saveOpenGroups } from "./light-rows.ts";
 
 const lights = ["light.a", "light.b", "light.c"].map((entity_id) => ({ entity_id }));
 const ids = (list: { entity_id: string }[]) => list.map((l) => l.entity_id.slice(-1)).join("");
@@ -17,6 +17,26 @@ test("hidden lights keep their place when the shown ones are reordered", () => {
   assert.deepEqual(mergeOrder(["a", "hidden", "b"], ["a", "b", "hidden"], ["b", "a"]), ["b", "hidden", "a"]);
   assert.deepEqual(mergeOrder(["a", "away", "b"], ["a", "b", "new"], ["b", "a"]), ["b", "away", "a", "new"]);
   assert.deepEqual(mergeOrder([], ["a", "b", "hidden"], ["b", "a"]), ["b", "a", "hidden"]);
+});
+
+test("the lights of a group stand under it, in the smallest group they belong to", () => {
+  const light = (id: string, ...members: string[]) => ({ entity_id: id, attributes: members.length ? { entity_id: members } : {} });
+  const tree = (list: ReturnType<typeof light>[]) => Object.fromEntries([...groupLights(list)].map(([k, v]) => [k ?? "top", v.map((l) => l.entity_id).join("")]));
+  assert.deepEqual(tree([light("a"), light("b")]), { top: "ab" });
+  assert.deepEqual(tree([light("b"), light("x"), light("G", "a", "b", "elsewhere"), light("a")]), { top: "xG", G: "ba" });
+  assert.deepEqual(tree([light("H", "G", "a", "b", "c"), light("G", "a", "b"), light("a"), light("b"), light("c")]), { top: "H", H: "Gc", G: "ab" });
+  // a light whose group is not in this room, and groups that hold themselves or each other, stay visible
+  assert.deepEqual(tree([light("a"), light("G", "G", "a")]), { top: "G", G: "a" });
+  assert.deepEqual(tree([light("G", "H", "a"), light("H", "G"), light("a")]), { top: "GH", G: "a" });
+});
+
+test("opened groups are remembered apart from the folded lights", () => {
+  const kept = new Map<string, string>();
+  const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  saveOpenGroups(store, new Set(["light.g"]));
+  saveLightFolds(store, new Set(["light.a"]));
+  assert.deepEqual([...loadOpenGroups(store)], ["light.g"]);
+  assert.deepEqual([...loadLightFolds(store)], ["light.a"]);
 });
 
 test("a dragged row lands where its edge passes the middle of a neighbour", () => {

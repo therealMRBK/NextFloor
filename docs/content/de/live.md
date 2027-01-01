@@ -73,7 +73,7 @@ Die Station ist der Anker: Der Plan weiß, wo sie steht, die Kamera weiß, wo si
 
 ## Lichter im Raum
 
-Im Raumpanel klappt der Pfeil neben einem Licht dessen Regler und Farben weg. Am Griff davor lässt sich die Reihenfolge durch Ziehen ändern, mit der Tastatur mit ↑ und ↓. Das Einklappen merkt sich dieser Browser, die Reihenfolge gehört zu deinem Home-Assistant-Benutzer.
+Im Raumpanel klappt der Pfeil neben einem Licht dessen Regler und Farben weg. Am Griff davor lässt sich die Reihenfolge durch Ziehen ändern, mit der Tastatur mit ↑ und ↓. Ist eine Lichtgruppe im Raum, stehen ihre Lichter darunter und sind zugeklappt, bis du die Gruppe öffnest. Das Einklappen merkt sich dieser Browser, die Reihenfolge gehört zu deinem Home-Assistant-Benutzer.
 
 ## Alles aus
 

@@ -23,7 +23,7 @@ import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
 import { controls, tokens } from "../styles.ts";
 import { browserStore } from "./editor/fold-memory.ts";
-import { dropIndex, loadLightFolds, loadLightOrder, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, type LightOrders } from "./light-rows.ts";
+import { dropIndex, groupLights, loadLightFolds, loadLightOrder, loadOpenGroups, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, saveOpenGroups, type LightOrders } from "./light-rows.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
 const COVER_SET_POSITION = 4;
@@ -73,6 +73,7 @@ export class NfRoomPanel extends LitElement {
     _said: { state: true },
     _folded: { state: true },
     _lightFolds: { state: true },
+    _openGroups: { state: true },
     _lightOrders: { state: true },
     _curve: { state: true },
     _moodName: { state: true },
@@ -105,6 +106,8 @@ export class NfRoomPanel extends LitElement {
   private declare _folded: boolean;
   /** Lights folded to a single line (this browser). */
   private declare _lightFolds: Set<string>;
+  /** Groups whose lights are shown (this browser). */
+  private declare _openGroups: Set<string>;
   /** Ends a running drag of a light without moving it. */
   private stopDrag: (() => void) | null = null;
   /** Every light of the shown room, the hidden ones too. */
@@ -143,6 +146,7 @@ export class NfRoomPanel extends LitElement {
     this._showAll = false;
     this._folded = false;
     this._lightFolds = loadLightFolds(browserStore());
+    this._openGroups = loadOpenGroups(browserStore());
     this._lightOrders = new Map();
     this._curve = null;
     this._moodName = null;
@@ -549,7 +553,7 @@ export class NfRoomPanel extends LitElement {
         ${lights.length
           ? this.section(
               "panel_lights",
-              [...lights.map((st) => this.lightRow(st, lights)), ...(room ? [this.renderMoods(room, lights)] : [])],
+              [...this.lightRows(lights), ...(room ? [this.renderMoods(room, lights)] : [])],
               html`${lightsOn.length < lights.length
                 ? html`<button class="nf-btn nf-rp-small" @click=${() => this.call("light", "turn_on", { entity_id: lights.filter((l) => !isUnavailable(l)).map((l) => l.entity_id) })}>
                     ${this.t("panel_all_on")}
@@ -794,8 +798,9 @@ export class NfRoomPanel extends LitElement {
     const to = at + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
     if (to === at) return;
     e.preventDefault();
+    const list = (e.currentTarget as HTMLElement).parentElement!.parentElement!;
     this.moveLight(lights, at, to);
-    void this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>(".nf-rp-grip")[to]?.focus());
+    void this.updateComplete.then(() => list.querySelectorAll<HTMLElement>(":scope > .nf-rp-light > .nf-rp-grip")[to]?.focus());
   }
 
   private foldLight(id: string): void {
@@ -805,7 +810,31 @@ export class NfRoomPanel extends LitElement {
     saveLightFolds(browserStore(), folds);
   }
 
-  private lightRow(st: HassEntity, lights: HassEntity[]) {
+  private openGroup(id: string): void {
+    const open = new Set(this._openGroups);
+    if (!open.delete(id)) open.add(id);
+    this._openGroups = open;
+    saveOpenGroups(browserStore(), open);
+  }
+
+  /** The lights of a group are tucked away under it until it is opened. */
+  private lightRows(all: HassEntity[]) {
+    const under = groupLights(all);
+    const rows = (lights: HassEntity[]): TemplateResult[] => lights.map((st) => this.lightRow(st, lights, members(st.entity_id)));
+    const members = (id: string) => {
+      const lights = under.get(id);
+      if (!lights) return nothing;
+      const open = this._openGroups.has(id);
+      return html`<div class="nf-rp-members">
+        <button class="nf-rp-group" aria-expanded=${open} @click=${() => this.openGroup(id)}><span>▾</span> ${this.t("light_members", { n: lights.length })}</button>
+        ${open ? rows(lights) : nothing}
+      </div>`;
+    };
+    return rows(under.get(null)!);
+  }
+
+  /** `lights` are the ones it can change places with, `members` the lights of a group. */
+  private lightRow(st: HassEntity, lights: HassEntity[], members: TemplateResult | typeof nothing) {
     const a = st.attributes;
     const on = st.state === "on";
     const modes = (a.supported_color_modes as string[] | undefined) ?? [];
@@ -872,6 +901,7 @@ export class NfRoomPanel extends LitElement {
             <svg viewBox="0 0 12 18" width="12" height="18" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3h0M9 3h0M3 9h0M9 9h0M3 15h0M9 15h0" /></svg>
           </button>`
         : nothing}
+      ${members}
     </div>`;
   }
 
@@ -1254,6 +1284,20 @@ export class NfRoomPanel extends LitElement {
         grid-column: 1;
         cursor: grab;
         touch-action: none;
+      }
+      .nf-rp-group {
+        padding: 6px 0;
+        border: 0;
+        background: none;
+        color: var(--nf-muted);
+        font: inherit;
+      }
+      .nf-rp-group > span {
+        display: inline-block;
+        width: 16px;
+      }
+      .nf-rp-group[aria-expanded="false"] > span {
+        transform: rotate(-90deg);
       }
       .nf-rp-lift {
         position: relative;

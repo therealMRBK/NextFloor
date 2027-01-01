@@ -73,7 +73,7 @@ The dock is the anchor: the plan knows where it stands, and the camera knows whe
 
 ## Lights in a room
 
-In the room panel the arrow beside a light folds its sliders and colours away. Drag the grip in front of a light to change the order, or focus it and press ↑ or ↓. The folding stays in this browser, the order belongs to your Home Assistant user.
+In the room panel the arrow beside a light folds its sliders and colours away. Drag the grip in front of a light to change the order, or focus it and press ↑ or ↓. If a light group is in the room, its lights stand under it, tucked away until you open the group. The folding stays in this browser, the order belongs to your Home Assistant user.
 
 ## Everything off
 
