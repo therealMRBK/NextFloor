@@ -12,6 +12,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
+### Fixed
+
+- **Dragging the 3D view no longer selects it**: a drag could be taken for marking text, which lays the selection colour over the whole picture.
+
 ## [0.39.14] - 2027-01-01
 
 ### Added
