@@ -618,6 +618,7 @@ export class NextFloorPanel extends LitElement {
           class="nf-body"
           ?floor-tabs=${building.floors.length > 1 && (!p.clean || building.settings.tablet_ui?.show_nav_in_kiosk)}
           .hass=${controlHass(this.hass, p.viewOnly)}
+          .alertBuilding=${building}
           .building=${this.roomView.plan(building, room?.id, p.isolateRoom, this._mode, this._outside, this._furnish)}
           .packs=${this.data.packs}
           .floorStack=${p.floorStack}

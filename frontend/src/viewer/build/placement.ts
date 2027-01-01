@@ -2,6 +2,7 @@
 
 import { collinearRun, crossesTees, locateOpening, openingHost, runSpanOn, wallsAcross, type Wall } from "../../geometry/walls.ts";
 import { pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
+import { roomViewSource } from "../../rooms-only.ts";
 import { SECTORS } from "./look.ts";
 import { unit } from "./outline.ts";
 import type { OpeningInfo, Span } from "./types.ts";
@@ -142,7 +143,10 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const roomOnLeft = o.type === "window" && o.swing === "out" ? !drawnLeft : drawnLeft;
     const toRoom: Vec2 = roomOnLeft ? leftNormal : [-leftNormal[0], -leftNormal[1]];
     // sill and top count from the floor of the opening's room, which may lie on its own level (#57)
-    const level = roomOffset(floor.rooms.find((r) => r.id === o.room_id));
+    // Free walls retain their original room reference. Shared room edges already
+    // have a sill relative to the visible room after reattachment.
+    const rooms = (o.wall && roomViewSource(floor)?.floor.rooms) || floor.rooms;
+    const level = roomOffset(rooms.find((r) => r.id === o.room_id));
     const runTops = run.map((r) => ({ r, tops: wallTops(r.wall, floor.height, limits) }));
     /** The wall of the run at a point along it (the first one reaching it), with its tops. */
     const topsAt = (u: number) => runTops.find(({ r }) => runSpanOn(r, u - 1e-6, u + 1e-6) !== null) ?? runTops[0];

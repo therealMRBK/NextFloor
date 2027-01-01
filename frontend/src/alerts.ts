@@ -2,7 +2,7 @@
 // went off, a power outage, a window left open in the rain, and a door or window contact that stopped answering.
 // A room with a warning pulses in the warning's colour.
 
-import { entityAreaId, entityName, openingState, type OpeningEntities, roomEntities } from "./devices.ts";
+import { entityAreaId, entityName, openingEntities, openingState, type OpeningEntities, roomEntities } from "./devices.ts";
 import { translate } from "./i18n.ts";
 import { pointInPolygon, type Building, type Opening, type OwnAlert } from "./model.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -124,6 +124,12 @@ export function alertSources(hass: HomeAssistant, building: Building, weatherId?
       ? building.floors.flatMap((f) => f.openings.filter((o) => o.lock && o.lock !== "none").map((o) => ({ entity: o.lock!, roomId: o.room_id, floorId: f.id })))
       : [],
   };
+}
+
+/** The panel may isolate geometry while monitoring the whole house. Cards keep their own scope. */
+export function alertScope(hass: HomeAssistant, view: Building, visibleLinks: Map<string, OpeningEntities>, weatherId?: string | null, building = view) {
+  const links = building === view ? visibleLinks : openingEntities(hass, building.floors);
+  return { building, links, sources: alertSources(hass, building, weatherId, links) };
 }
 
 /** Every entity whose change can raise or clear a warning. */

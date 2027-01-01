@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Single room** in the panel shows just the selected room while keeping room navigation available. Close the room to see the full plan again (#474).
+- **Single room** in the panel shows just the selected room while keeping room navigation available. Warnings still cover the whole building. Close the room to see the full plan again (#474).
 - **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
 
 ### Changed

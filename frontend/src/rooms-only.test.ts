@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { alertScope, findAlerts } from "./alerts.ts";
 import { entity, hassOf, opening } from "./entities/fixtures.ts";
 import { openingEntities } from "./entities/openings.ts";
 import { RoomView } from "./panel/room-view.ts";
@@ -262,4 +263,67 @@ test("only notes inside the selected rooms reach the viewer and the full plan re
   assert.deepEqual(select("b"), [notes[1]]);
   assert.deepEqual(roomsOnly(b, ["a", "b"]).floors[0].notes, notes.slice(0, 2));
   assert.equal(select(), notes);
+});
+
+test("free-wall openings keep their original sill and head even when the room setting their level is hidden", () => {
+  for (const floor_offset of [0.4, -0.4, 0]) {
+    const b = house();
+    const floor = b.floors[0];
+    floor.rooms[1].floor_offset = floor_offset;
+    floor.walls = [{ id: "partition", a: [2, 0.5], b: [2, 3.5] }];
+    floor.openings = [
+      opening("window", "b", "window", { wall: "partition", offset: 0.75, sill: 0.7, height: 1 }),
+      opening("door", "b", "door", { wall: "partition", offset: 2.25, sill: 0, height: 2 }),
+    ];
+    const original = JSON.stringify(b);
+    for (const f of [floor, roomsOnly(b, ["a"]).floors[0]]) {
+      const walls = floorWalls(f, b.settings);
+      const { openings } = placeOpenings(f, walls, bucketWalls(walls).wallBucket, roofLimits());
+      assert.equal(openings.length, 2);
+      for (const { opening, sill, top } of openings) {
+        const expected = floor_offset + (opening.id === "window" ? 0.7 : 0);
+        assert.equal(sill, expected);
+        assert.ok(Math.abs(top - expected - opening.height) < 1e-6);
+      }
+    }
+    assert.equal(JSON.stringify(b), original);
+  }
+});
+
+test("panel isolation keeps alarms on the same and other floors live without widening a room card", () => {
+  const b = house();
+  const smoke = "binary_sensor.smoke";
+  const water = "binary_sensor.water";
+  const window = "binary_sensor.window";
+  b.floors[0].rooms[1].area_id = "kitchen";
+  b.floors[1].rooms[0].area_id = "bath";
+  b.floors[1].openings = [opening("hidden", "d", "window", { contact: window })];
+  b.settings.rain_sensor = "binary_sensor.rain";
+  b.settings.contact_warning = false;
+  const hass = hassOf([
+    entity(smoke, "off", { device_class: "smoke" }),
+    entity(water, "off", { device_class: "moisture" }),
+    entity(window, "off", { device_class: "window" }),
+    entity("binary_sensor.rain", "on"),
+  ], { [smoke]: { area_id: "kitchen" }, [water]: { area_id: "bath" } });
+  const plan = new RoomView().plan(b, "a", true, "view", false, false);
+  const links = openingEntities(hass, plan.floors);
+  const panel = alertScope(hass, plan, links, null, b);
+  const card = alertScope(hass, plan, links);
+  const watched = (scope: typeof panel) => watchedEntities({
+    hass, building: plan, openingLinks: scope.links, furnitureLinks: new Map(),
+    needsRoomSensors: false, alertSources: scope.sources, weatherEntityId: null,
+  });
+  const warnings = (scope: typeof panel) => findAlerts(hass, scope.building, scope.sources, scope.links);
+  assert.equal(links.has("hidden"), false);
+  assert.deepEqual(warnings(panel), []);
+  for (const id of [smoke, water, window]) {
+    assert.ok(watched(panel).includes(id));
+    assert.ok(!watched(card).includes(id));
+    hass.states[id] = { ...hass.states[id], state: "on" };
+  }
+  assert.deepEqual(warnings(panel).map((a) => [a.kind, a.roomId]), [["smoke", "b"], ["water", "d"], ["window_rain", "d"]]);
+  assert.deepEqual(warnings(card), []);
+  for (const id of [smoke, water, window]) hass.states[id] = { ...hass.states[id], state: "off" };
+  assert.deepEqual(warnings(panel), []);
 });
