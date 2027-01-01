@@ -49,6 +49,8 @@ const SIZE = 512;
 const TOGETHER = 0.9;
 /** Width of the sign in metres, large enough to read from across the floor. */
 const SIGN = 0.94;
+/** How much nearer to the camera than the machine the sign is drawn (m), less than to the far side of a wall. */
+const NEARER = 0.4;
 const FONT = "Figtree, Roboto, sans-serif";
 const BACK = "#07090c";
 const [GREEN, GREY, AMBER] = ["#5fd38a", "#9aa3ab", "#ffd24a"];
@@ -83,7 +85,14 @@ const SYMBOLS: Record<LaundryStage, (g: G) => boolean | void> = {
     power(g, 36);
     line(g, -40, -40, 40, 40);
   },
-  on: (g) => power(g, 36),
+  // a lit button
+  on(g) {
+    ring(g, 46);
+    g.fill();
+    g.beginPath();
+    g.strokeStyle = BACK;
+    power(g, 24);
+  },
   run(g) {
     for (const from of [0.35, Math.PI + 0.35]) {
       const to = from + 2.4;
@@ -105,7 +114,14 @@ const SYMBOLS: Record<LaundryStage, (g: G) => boolean | void> = {
   rinse(g) {
     tub(g, 0);
     wave(g, 16, 36);
-    for (const [x, y] of [[-22, -20], [0, -32], [22, -20]]) line(g, x, y - 9, x, y + 3);
+    g.stroke();
+    g.beginPath();
+    for (const [x, y] of [[-22, -18], [0, -28], [22, -18]]) {
+      g.moveTo(x, y - 16);
+      g.quadraticCurveTo(x + 12, y, x, y + 8);
+      g.quadraticCurveTo(x - 12, y, x, y - 16);
+    }
+    return true;
   },
   spin(g) {
     for (let i = 0; i <= 90; i++) {
@@ -114,7 +130,8 @@ const SYMBOLS: Record<LaundryStage, (g: G) => boolean | void> = {
     }
   },
   dry(g) {
-    g.rect(-42, -42, 84, 84);
+    g.lineWidth = 7;
+    g.roundRect(-42, -42, 84, 84, 8);
     ring(g, 31);
     for (const x of [-12, 0, 12]) {
       g.moveTo(x, 14);
@@ -171,10 +188,10 @@ function drawDoor(g: G, m: LaundryMachine): void {
     g.arc(mid, mid, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part);
     g.stroke();
   }
-  symbol(g, m.now.stage, mid, SIZE * (m.time ? 0.4 : 0.5), SIZE * (m.time ? 0.42 : 0.5), color);
+  symbol(g, m.now.stage, mid, SIZE * (m.time ? 0.41 : 0.5), SIZE * (m.time ? 0.46 : 0.54), color);
   g.textAlign = "center";
   g.textBaseline = "middle";
-  if (m.time) write(g, m.time, mid, SIZE * 0.75, SIZE * 0.15, SIZE * 0.56, "#ffffff");
+  if (m.time) write(g, m.time, mid, SIZE * 0.76, SIZE * 0.15, SIZE * 0.56, "#ffffff");
 }
 
 const ROW = 190;
@@ -190,9 +207,9 @@ function drawSign(g: G, machines: LaundryMachine[]): void {
   g.textAlign = "left";
   machines.forEach((m, i) => {
     const y = ROW * (i + 0.5);
-    symbol(g, m.now.stage, 100, y, 126, colorOf(m));
-    write(g, m.name, 196, y - (m.time ? 36 : 0), 56, SIZE - 220, "#dfe5ea");
-    if (m.time) write(g, m.time, 196, y + 36, 76, SIZE - 220, "#ffffff");
+    symbol(g, m.now.stage, 104, y, 142, colorOf(m));
+    write(g, m.name, 204, y - (m.time ? 38 : 0), 56, SIZE - 226, "#dfe5ea");
+    if (m.time) write(g, m.time, 204, y + 36, 82, SIZE - 226, "#ffffff");
   });
 }
 
@@ -248,7 +265,7 @@ export class LaundryLayer {
       const middle = (key: "mx" | "mz") => rows.reduce((sum, m) => sum + m[key], 0) / rows.length;
       p.mesh.position.set(middle("mx"), 0, middle("mz"));
       p.mesh.scale.set(SIGN, height, 1);
-      Object.assign(p, { floorId: rows[0].floorId, y: Math.max(...rows.map((m) => m.top)) + height / 2 + 0.12 });
+      Object.assign(p, { floorId: rows[0].floorId, y: Math.max(...rows.map((m) => m.top)) + height / 2 + 0.04 });
     }
     for (const [key, p] of this.plates) if (!keep.has(key)) this.drop(key, p);
     this.step();
@@ -268,6 +285,12 @@ export class LaundryLayer {
         ? new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false, fog: false }))
         : new Mesh(new CircleGeometry(1, 48), new MeshBasicMaterial({ map: texture, toneMapped: false, fog: false }));
       mesh.renderOrder = sign ? 60 : 6;
+      // the sign turns with the camera and would stick in a wall beside the machine: it is drawn a step nearer, at the same size in the picture
+      if (sign)
+        mesh.onBeforeRender = (_r, _s, camera) => {
+          const k = Math.max(0.5, 1 - NEARER / (camera.position.distanceTo(mesh.position) || 1));
+          mesh.matrixWorld.makeScale(mesh.scale.x * k, mesh.scale.y * k, 1).setPosition(camera.position.clone().lerp(mesh.position, k));
+        };
       this.group.add(mesh);
       p = { mesh, canvas, texture, sig: "", floorId: "", y: 0 };
       this.plates.set(key, p);

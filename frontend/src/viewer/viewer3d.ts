@@ -1349,9 +1349,9 @@ export class NextFloorViewer {
       const a = (f.rotation * Math.PI) / 180;
       const base = mountBase(floor, f);
       const front = f.d / 2 + 0.012;
-      // a tower of one piece: a door in each half; the built-in machine has its door below the control panel (furniture/kitchen.ts)
-      const [y, h] = half === null ? [(f.h - 0.14) / 2 + 0.04, f.h] : [f.h * (half + 0.5) / 2, f.h / 2];
-      out.push({ ...m, floorId, x: f.x - front * Math.sin(a), z: f.z + front * Math.cos(a), y: base + y, rotation: f.rotation, radius: Math.min(f.w * 0.34, (h - 0.2) * 0.4), top: base + f.h, mx: f.x, mz: f.z });
+      // a tower of one piece has its panel between the doors; the built-in machine has its door below the panel (furniture/kitchen.ts)
+      const [y, radius] = half === null ? [(f.h - 0.14) / 2 + 0.04, Math.min(f.w * 0.34, (f.h - 0.2) * 0.4)] : [f.h * (half ? 0.784 : 0.271), Math.min(f.w * 0.28, f.h * 0.15)];
+      out.push({ ...m, floorId, x: f.x - front * Math.sin(a), z: f.z + front * Math.cos(a), y: base + y, rotation: f.rotation, radius, top: base + f.h, mx: f.x, mz: f.z });
     }
     this.laundryLayer.set(out);
     this.invalidate();
