@@ -40,11 +40,20 @@ test("natural themes nordic and minimal are light stages while warm_evening is d
 test("the editor's 3D view starts solid and realistic once a wall is painted, for the building, a floor or a room", () => {
   const glass = { theme: "neon", solid: false, walls: "cut" };
   const solid = { theme: "real", solid: true, walls: "auto" };
-  const house = (settings: object, floor: object = {}, room: object = {}) => ({ settings, floors: [{ rooms: [room], ...floor }] }) as unknown as Parameters<typeof editorLook>[0];
+  const house = (settings: object, floor: object = {}, room: object = {}) => ({ settings, floors: [{ rooms: [{ points: [[0, 0], [4, 0], [4, 3]], ...room }], ...floor }] }) as unknown as Parameters<typeof editorLook>[0];
   assert.deepEqual(editorLook(null), glass);
   assert.deepEqual(editorLook(house({ wall_paint_inside: null }, { wall_paint_outside: null }, { wall_paint: null })), glass);
   assert.deepEqual(editorLook(house({ wall_paint_inside: "#8f0019" })), solid);
   assert.deepEqual(editorLook(house({ wall_paint_outside: "#d4cec0" })), solid);
   assert.deepEqual(editorLook(house({}, { wall_paint_outside: "#d4cec0" })), solid);
   assert.deepEqual(editorLook(house({}, {}, { wall_paint: "#859f6c" })), solid);
+  // what the walls do not show as paint changes nothing either
+  for (const bad of ["red", "#fff", "", "  "]) assert.deepEqual(editorLook(house({ wall_paint_inside: bad }, { wall_paint_outside: bad }, { wall_paint: bad })), glass, bad);
+  assert.deepEqual(editorLook(house({}, {}, { wall_paint: "#859f6c", points: [] })), glass, "a room that is not drawn yet has no walls");
+});
+
+test("the roof and energy tools keep their glass house, painted walls or not", () => {
+  const painted = { settings: { wall_paint_inside: "#8f0019" }, floors: [] } as unknown as Parameters<typeof editorLook>[0];
+  assert.deepEqual(editorLook(painted, true), editorLook(null));
+  assert.equal(editorLook(painted).theme, "real");
 });
