@@ -128,6 +128,7 @@ export class OrbitControls {
     listen("pointercancel", (e) => this.onUp(e));
     listen("wheel", (e) => this.onWheel(e), { passive: false });
     listen("contextmenu", (e) => e.preventDefault());
+    listen("selectstart", (e) => e.preventDefault());
     // keys walk while walking (not while typing into a field)
     const key = (down: boolean) => (e: KeyboardEvent) => {
       if (!this.walk || (e.target as HTMLElement | null)?.closest?.("input, textarea, select")) return;
@@ -338,7 +339,9 @@ export class OrbitControls {
       return;
     }
     this.flight = null;
-    this.zoom(Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)));
+    // two fingers sideways on a trackpad slide the view along, up and down zoom; only the stronger direction counts, a pinch (Ctrl) always zooms
+    if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) panView(this.view, -e.deltaX * (e.deltaMode === 1 ? 33 : 1), 0, this.el.clientHeight, this.camera.fov);
+    else this.zoom(Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)));
     this.events.change();
   }
 
