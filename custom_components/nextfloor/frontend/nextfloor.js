@@ -731,9 +731,15 @@ A plugin runs with the same rights as NextFloor in your browser. The file has be
         font: inherit;
         font-size: 13px;
       }
+      .nf-rp-light > .nf-rp-name {
+        white-space: normal;
+      }
       .nf-rp-group > span {
         display: inline-block;
-        width: 16px;
+        width: 18px;
+        font-size: 18px;
+        line-height: 1;
+        vertical-align: middle;
       }
       .nf-rp-group[aria-expanded="false"] > span {
         transform: rotate(-90deg);
