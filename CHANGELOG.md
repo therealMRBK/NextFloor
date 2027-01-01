@@ -10,6 +10,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
+- **Lights that play an effect look like it**: a light's effect gives it a colour and a motion in the 3D view by the effect's name, in English and German: "My Fire" flickers orange, "Ocean" is blue, "Rainbow" cycles. Many lights keep reporting the colour from before the effect, so the lamp stayed in that colour. A name that says nothing about colours shows warm white, and a plain pulse keeps the light's own colour. Effects you mapped yourself look as before.
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
 ## [0.39.14] - 2027-01-01

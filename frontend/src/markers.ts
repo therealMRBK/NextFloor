@@ -185,7 +185,7 @@ function markerFor(hass: HomeAssistant, floor: Floor, placed: Placement): Device
     text: stateText(hass, st),
     active: isActive(st),
     unavailable: isUnavailable(st),
-    glow: kind === "light" ? scaleGlow(tintGlow(lightGlow(st), placed.light_kelvin), placed.glow_scale) : null,
+    glow: kind === "light" ? scaleGlow(tintGlow(lightGlow(st, undefined, placed.effect_animations), placed.light_kelvin), placed.glow_scale) : null,
     effect: kind === "light" ? lightAnimation(placed, st) : undefined,
     // any other device: its pin's own colour and animation while it is on (a light shows its own colour)
     ...(kind !== "light" ? { accent: hexColor(placed.on_color), accentEffect: pinEffect(placed.on_effect) } : {}),

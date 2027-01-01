@@ -94,9 +94,12 @@ und Leerzeichen zählen). „Nicht zugeordnet“ entfernt eine Zuordnung. Der Sc
 aus, ohne die Zuordnungen zu löschen. Auch zwei Leuchten mit derselben Entity dürfen
 unterschiedliche Zuordnungen haben.
 
-**Nach dem Update bleiben bestehende Pläne ohne Zuordnung statisch.** Ein HA-Effekt
-ist nur ein Programmname und bedeutet nicht automatisch einen Regenbogen. Unbekannte
-Effekte oder Animationskennungen zeigen weiter die HA-Farbe und -Helligkeit. Bei einem
+**Ohne Zuordnung richtet sich die Darstellung nach dem Namen des Effekts**, auf Deutsch
+und Englisch: „My Fire“ flackert orange, „Ocean“ leuchtet blau, „Rainbow“ läuft durch die
+Farben. Sagt der Name nichts über die Farbe („Showdown“), leuchtet die Lampe warmweiß,
+denn viele Leuchten melden während eines Effekts nur noch die Farbe von davor. Ein reiner
+Puls („Atmen“) behält die HA-Farbe. Eine Zuordnung geht immer vor und behält die HA-Farbe;
+unbekannte Animationskennungen zeigen sie ohne Bewegung. Bei einem
 Effektwechsel wird die Zuordnung neu ausgewertet. Ausgeschaltete, unbekannte oder nicht
 verfügbare Leuchten erzeugen keine Animation und kein Licht.
 

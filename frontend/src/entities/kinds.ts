@@ -1,6 +1,7 @@
 // What kind of device an entity is, whether it is "on", how a light glows, and a few unit helpers.
 // Pure functions: no Lit, no three.js.
 
+import { effectColor } from "./effect-looks.ts";
 import type { LampMount } from "../model.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
@@ -118,10 +119,13 @@ export function kelvinToRgb(kelvin: number): Rgb {
 }
 
 /**
- * The colour (channels 0..1) a light reports for the mode it is in, or null without one. In a white mode an rgb_color can be left over
- * from an earlier colour, so there the colour temperature counts.
+ * The colour (channels 0..1) a light shows, or null without one. While it plays an effect, the effect's name counts: many lights keep
+ * reporting the colour from before. In a white mode an rgb_color can be left over from an earlier colour, so there the colour
+ * temperature counts. Effects in `mapped` were set up by hand for this lamp and keep the colour the light reports.
  */
-export function reportedColor(attributes: HassEntity["attributes"]): Rgb | null {
+export function reportedColor(attributes: HassEntity["attributes"], mapped?: Record<string, string>): Rgb | null {
+  const byName = mapped && Object.prototype.hasOwnProperty.call(mapped, String(attributes.effect)) ? null : effectColor(attributes.effect);
+  if (byName) return byName;
   const rgb = attributes.rgb_color as Rgb | undefined;
   const whiteModes = ["color_temp", "brightness", "onoff"];
   if (rgb && !whiteModes.includes(String(attributes.color_mode))) return [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
@@ -132,12 +136,12 @@ export function reportedColor(attributes: HassEntity["attributes"]): Rgb | null 
  * Colour (channels 0..1) and strength (0..1) of a lit lamp, or null when it is off. `colorFrom` is the bulb itself
  * when a relay switches the light and only the bulb knows its colour and brightness.
  */
-export function lightGlow(st: HassEntity | undefined, colorFrom?: HassEntity): { color: Rgb; level: number } | null {
+export function lightGlow(st: HassEntity | undefined, colorFrom?: HassEntity, mapped?: Record<string, string>): { color: Rgb; level: number } | null {
   if (!st || st.state !== "on") return null;
   const source = colorFrom && !["unavailable", "unknown"].includes(colorFrom.state) ? colorFrom.attributes : st.attributes;
   // perceptual curve: a lamp at 10 % still looks on (about 0.45), full brightness is 1
   const level = typeof source.brightness === "number" ? 0.2 + 0.8 * Math.sqrt(clamp01(source.brightness / 255)) : 1;
-  return { color: reportedColor(source) ?? [1, 0.71, 0.28], level }; // else the default warm amber
+  return { color: reportedColor(source, mapped) ?? [1, 0.71, 0.28], level }; // else the default warm amber
 }
 
 /**
@@ -156,8 +160,8 @@ export function shinesAsLamp(st: HassEntity | undefined): boolean {
  * A fixture with several bulbs (a main light, a night light, an ambient ring): it glows with its main light, and while that is off
  * with the first other light that is on, a little dimmer.
  */
-export function fixtureGlow(main: HassEntity | undefined, others: (HassEntity | undefined)[], colorFrom?: HassEntity): { color: Rgb; level: number } | null {
-  const own = lightGlow(main, colorFrom);
+export function fixtureGlow(main: HassEntity | undefined, others: (HassEntity | undefined)[], colorFrom?: HassEntity, mapped?: Record<string, string>): { color: Rgb; level: number } | null {
+  const own = lightGlow(main, colorFrom, mapped);
   if (own) return own;
   for (const st of others) {
     const glow = lightGlow(st);

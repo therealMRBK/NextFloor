@@ -1,4 +1,5 @@
 import type { HassEntity, HomeAssistant } from "./types.ts";
+import { effectMotion } from "./entities/effect-looks.ts";
 import { animateWithPlugin, hasPluginAnimation } from "./plugins/registry.ts";
 
 /** The explicit colour entity also owns effects; the primary entity still controls on/off. */
@@ -14,14 +15,15 @@ export interface LightEffectConfig {
   effect_animations?: Record<string, string>;
 }
 
-/** HA effect names are opaque, case-sensitive program names, never colour instructions. */
 /** A built-in animation name or one a plugin registered. */
 export type AnimationName = Exclude<LightAnimation, "none"> | (string & {});
 
+/** What is mapped by hand for this exact effect name counts; without that, the effect's name gives the closest built-in animation. */
 export function lightAnimation(config: LightEffectConfig, state: HassEntity | undefined): AnimationName | undefined {
   if (config.animations_enabled === false || state?.state !== "on") return undefined;
   const effect = state.attributes.effect;
-  if (typeof effect !== "string" || !config.effect_animations || !Object.prototype.hasOwnProperty.call(config.effect_animations, effect)) return undefined;
+  if (typeof effect !== "string") return undefined;
+  if (!config.effect_animations || !Object.prototype.hasOwnProperty.call(config.effect_animations, effect)) return effectMotion(effect);
   const animation = config.effect_animations[effect];
   if (animation === "rainbow" || animation === "pulse" || animation === "flicker") return animation;
   return hasPluginAnimation(animation) ? animation : undefined;

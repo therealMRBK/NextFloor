@@ -19,15 +19,19 @@ test("furniture lamps resolve explicit mappings just like placed device lamps", 
   assert.doesNotMatch(code, /none\|off\|solid\|static\|normal/);
 });
 
-test("effect changes, disabled animations and invalid identifiers fall back without guessing", () => {
+test("effect changes, disabled animations and invalid identifiers fall back to no motion", () => {
   const st = { entity_id: "light.demo", state: "on", attributes: { effect: "White" } };
   const config = { effect_animations: { White: "none", Rainbow: "rainbow", Future: "future" } };
-  for (const name of ["White", "white", " Rainbow", "Future", "toString", "__proto__", "unknown"]) {
+  for (const name of ["White", "white", "Future", "toString", "__proto__", "unknown"]) {
     st.attributes.effect = name;
     assert.equal(lightAnimation(config, st), undefined);
   }
   st.attributes.effect = "Rainbow";
   assert.equal(lightAnimation(config, st), "rainbow");
+  st.attributes.effect = "My Fire";
+  assert.equal(lightAnimation(config, st), "flicker", "by its name");
+  assert.equal(lightAnimation({ effect_animations: { "My Fire": "none" } }, st), undefined, "what is mapped by hand wins");
+  assert.equal(lightAnimation({ animations_enabled: false }, st), undefined);
   assert.equal(lightAnimation({ ...config, animations_enabled: false }, st), undefined);
   for (const state of ["off", "unknown", "unavailable"]) assert.equal(lightAnimation(config, { ...st, state }), undefined);
 });
@@ -38,7 +42,7 @@ test("exact per-placement effect mappings are independent for a shared entity", 
   floor.placements = [
     { entity_id: "light.demo", x: 1, z: 1, y: null, mount: null, effect_animations: { Regenbogen: "rainbow" } },
     { entity_id: "light.demo", x: 2, z: 1, y: null, mount: null, effect_animations: { Regenbogen: "pulse" } },
-    { entity_id: "light.demo", x: 3, z: 1, y: null, mount: null },
+    { entity_id: "light.demo", x: 3, z: 1, y: null, mount: null, effect_animations: { Regenbogen: "none" } },
   ];
   building.floors = [floor];
   const hass = { states: { "light.demo": { entity_id: "light.demo", state: "on", attributes: { effect: "Regenbogen" } } } } as unknown as HomeAssistant;
