@@ -22,6 +22,10 @@ Die Temperatur-Skala ist von Mai bis September eine Sommer-Skala, sonst eine Win
 > [!NOTE]
 > Die **Sonnenstunden** werden aus dem Plan selbst berechnet: seinen Fenstern, dem Kompass und dem Weg der Sonne. Stelle den [Kompass](outside.md#kompass-und-karte) ein, bevor du ihnen traust.
 
+## An den Wänden
+
+Mit *Temperatur und Feuchte an den Wänden* in den [Einstellungen](outside.md) zeigt jeder Raum mit Sensor seine Werte auf einer Karte an einer seiner Wände. Die Karte sucht sich einen freien Platz neben Türen, Fenstern und Schränken und wechselt an eine andere Wand, wenn du die Ansicht drehst. Die Karten brauchen *Hohe Wände*: Bei *Schnitt* und *Schräg* ist kein Platz für sie. Ist ein Raum geöffnet, zeigt nur er seine Karte. In seinem Formular kann ein Raum die Karte weglassen.
+
 ## Im Raum-Fenster
 
 - Die **Temperatur des Raums der letzten 24 Stunden** und wann gelüftet werden sollte.

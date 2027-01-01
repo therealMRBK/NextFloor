@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its name and values on a large card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see, first of all one inside the picture. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out. With *Values* on, what the card does not say (CO₂, the hint to air) stays at the floor. During Time Travel the cards are hidden.
 
 ### Changed
 

@@ -42,6 +42,8 @@ export interface Room {
   floor_direction?: number | null;
   /** Paint of the room's walls on its inside in the solid wall view ("#rrggbb"; null = the building's inside colour). */
   wall_paint?: string | null;
+  /** False: no card with temperature and humidity on this room's walls (see the house setting wall_climate). */
+  climate_card?: boolean;
   /** Material of the room's inside walls (null = the building's inside material / plaster). */
   wall_material?: string | null;
   /** Entities shown in the room's panel although they are not in the plan. */
@@ -889,6 +891,8 @@ export interface BuildingSettings {
   rain_warning?: boolean;
   /** Sunlight falls through the windows as patches on the floor (default on, #266). */
   sun_patches?: boolean;
+  /** Every room shows its temperature and humidity on a card at one of its walls (default off). */
+  wall_climate?: boolean;
   /** The sun's path of today as an arc over the plot, with a compass ring (default off). */
   sun_arc?: boolean;
   /** Dashboard card options set up once in the editor, by name; a card with `template: name` uses them. */

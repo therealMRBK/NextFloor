@@ -102,6 +102,8 @@ import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
+import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
+import { lentWalls, obstaclesOf, wallSpots } from "./wall-spots.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -152,6 +154,16 @@ const REST_AFTER_MS = 30000;
 const FAN_BLADES = 5;
 const FAN_SPACING = 360 / FAN_BLADES;
 
+
+/** The label of a room: its name, and values behind it. */
+interface RoomPin {
+  pin: HTMLButtonElement;
+  room: Room;
+  cx: number;
+  cz: number;
+  /** The room's wall card shows, so the label leaves out what the card says. */
+  carded: boolean;
+}
 
 interface FloorView {
   floor: Floor;
@@ -209,7 +221,7 @@ interface FloorView {
   lampRanges: Map<string, { start: number; end: number }>;
   /** Room box and room labels with their centres, so labels are placed without recomputing them. */
   bbox: { x0: number; x1: number; z0: number; z1: number } | null;
-  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number }[];
+  roomPins: RoomPin[];
   /** The floor's notes as pins; a tap opens the whole text. */
   notePins: { pin: HTMLButtonElement; note: PlanNote }[];
   /** Size of the floor label, measured once per text (reading it every frame forces a layout). */
@@ -272,6 +284,8 @@ export class NextFloorViewer {
   private floorInfo = new Map<string, string>();
   /** Text behind the room names (the "values" heat mode: temperature, humidity, CO₂ per room). */
   private roomInfo = new Map<string, string>();
+  /** The part of it that the room's wall card does not say. */
+  private roomInfoBesideCard = new Map<string, string>();
   /** Ground grid texture, made when the ground first shows (the tablet level never shows it). */
   private groundTexture: CanvasTexture | null = null;
   private devices: DeviceMarker[] = [];
@@ -460,6 +474,13 @@ export class NextFloorViewer {
   private readonly screenLayer: ScreenLayer;
   /** Own photos in picture frames (live-pictures.ts). */
   private readonly pictureLayer: PictureLayer;
+  /** Temperature and humidity on the walls of the rooms (live-climate.ts), and the free places for them. */
+  private readonly climateLayer: ClimateLayer;
+  private climateOn = false;
+  /** The rooms with a card: another set of them shares out the walls anew. */
+  private climateRooms = "";
+  private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
+  private readonly climatePoint = new Vector3();
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -501,6 +522,7 @@ export class NextFloorViewer {
     this.screenLayer.onChange = () => this.invalidate();
     this.pictureLayer = new PictureLayer(this.scene, this.liftOf);
     this.pictureLayer.onChange = () => this.invalidate();
+    this.climateLayer = new ClimateLayer(this.scene, this.liftOf);
     this.weatherLayer.onFlash = (on) => this.host.classList.toggle("live-flash", on);
     this.controls = this.makeControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1335,6 +1357,42 @@ export class NextFloorViewer {
     this.invalidate();
   }
 
+  /** Temperature and humidity of the rooms, shown on their walls (none: no cards). */
+  setRoomClimate(values: ReadonlyMap<string, RoomClimate>): void {
+    this.climateLayer.set(values);
+    const rooms = [...values.keys()].join();
+    if (this.climateRooms !== rooms) {
+      this.climateRooms = rooms;
+      this.climateOn = values.size > 0;
+      this.findClimateSpots();
+    }
+    this.invalidate();
+  }
+
+  private findClimateSpots(): void {
+    this.climateSpots = new Map(
+      this.climateOn
+        ? this.floors.map((fv) => {
+            const { walls2d, wallBuckets, openings, openRooms, roofUnder } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer), roofUnder), things: obstaclesOf(fv.floor, walls2d, wallBuckets, openings, roofUnder) }];
+          })
+        : [],
+    );
+  }
+
+  private stepClimate(now: number): boolean {
+    if (!this.climateOn) return false;
+    const floors = this.floors.flatMap((fv) => {
+      const found = this.climateSpots.get(fv.floor.id);
+      return found && !this.houseView && floorShowsMarkers(fv, this.otherFloor(fv)) ? [{ ...found, id: fv.floor.id, standing: this.wallMode === "auto" ? fv.mask.standing.value : 0, glass: fv.mask.glass.value }] : [];
+    });
+    const inView = (x: number, y: number, z: number): boolean => {
+      const p = this.climatePoint.set(x, y, z).project(this.camera);
+      return p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
+    };
+    return this.climateLayer.step(now, this.camera.position, inView, floors, this.controls.walk ? null : this.roomId);
+  }
+
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
   setPictures(list: LivePictureInput[]): void {
     const out: LivePicture[] = [];
@@ -1434,12 +1492,27 @@ export class NextFloorViewer {
     } else pin.classList.remove("nf-pin-info");
   }
 
-  /** Values behind the room names (the "values" heat mode); an empty map clears them. */
-  setRoomInfo(info: Map<string, string>): void {
-    const same = info.size === this.roomInfo.size && [...info].every(([k, v]) => this.roomInfo.get(k) === v);
-    if (same) return;
+  /**
+   * Values behind the room names (the "values" heat mode); an empty map clears them. While a room's wall card shows, the card tells its
+   * name, temperature and humidity, and the pin only what is in `besideCard`.
+   */
+  setRoomInfo(info: Map<string, string>, besideCard = new Map<string, string>()): void {
+    const same = (a: Map<string, string>, b: Map<string, string>) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+    if (same(info, this.roomInfo) && same(besideCard, this.roomInfoBesideCard)) return;
     this.roomInfo = info;
-    for (const fv of this.floors) for (const rp of fv.roomPins) this.fillRoomPin(rp.pin, rp.room.name, info.get(rp.room.id));
+    this.roomInfoBesideCard = besideCard;
+    for (const fv of this.floors) for (const rp of fv.roomPins) this.labelRoom(rp, rp.carded);
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
+  private labelRoom(rp: RoomPin, carded: boolean): void {
+    rp.carded = carded;
+    // the values alone do not say which room a tap opens
+    if (carded && rp.room.name) rp.pin.setAttribute("aria-label", rp.room.name);
+    else rp.pin.removeAttribute("aria-label");
+    if (carded) this.fillRoomPin(rp.pin, "", this.roomInfoBesideCard.get(rp.room.id));
+    else this.fillRoomPin(rp.pin, rp.room.name, this.roomInfo.get(rp.room.id));
   }
 
   /** Text under the floor names in the house view, e.g. "5 rooms · 3 lights on · 1 open". */
@@ -1608,6 +1681,7 @@ export class NextFloorViewer {
     this.waterLayer.dispose();
     this.screenLayer.dispose();
     this.pictureLayer.dispose();
+    this.climateLayer.dispose();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -2014,7 +2088,7 @@ export class NextFloorViewer {
         pin.addEventListener("click", () => this.options.onRoomTap?.(floor.id, room.id));
         this.labels.append(pin);
         const [cx, cz] = centroid(room.points);
-        roomPins.push({ pin, room, cx, cz });
+        roomPins.push({ pin, room, cx, cz, carded: false });
         for (const [x, z] of room.points) {
           bbox ??= { x0: x, x1: x, z0: z, z1: z };
           bbox.x0 = Math.min(bbox.x0, x);
@@ -2148,6 +2222,7 @@ export class NextFloorViewer {
       this.buildLightSurface(fv);
       this.buildSun(fv);
     }
+    this.findClimateSpots();
     this.applyTargets(previous.size === 0);
     this.applyHighlight();
     this.applyTierFlags();
@@ -3605,8 +3680,10 @@ export class NextFloorViewer {
     const robotsMoving = this.stepRobots(now);
     // NextFloor's layers: each one steps every frame (no short-circuit), any of them moving keeps the frames coming
     this.pictureLayer.step();
+    const cardsMoving = this.stepClimate(now);
+    if (cardsMoving) this.labelsDirty = true; // a room is named by its card or by its label, never by both
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
-    const weatherMoving = liveMoving.some(Boolean);
+    const weatherMoving = liveMoving.some(Boolean) || cardsMoving;
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;
     const busy: string[] = [];
     if (cameraMoving) busy.push("camera");
@@ -3799,7 +3876,9 @@ export class NextFloorViewer {
       const hide = fv.to < 0.99 || fv.o < 0.9 || house || this.roomId !== null || this.otherFloor(fv);
       const y = fv.floor.elevation + fv.y + 0.05;
       for (const roomPin of fv.roomPins) {
-        const spot = hide ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
+        const carded = this.climateLayer.shows(roomPin.room.id);
+        if (carded !== roomPin.carded) this.labelRoom(roomPin, carded);
+        const spot = hide || (carded && !this.roomInfoBesideCard.has(roomPin.room.id)) ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
         this.labelPlacer.place(roomPin.pin, spot && !spot.off ? centredAt(spot) : null);
       }
       // notes stand on their floor's views (and in a room), not in the house view

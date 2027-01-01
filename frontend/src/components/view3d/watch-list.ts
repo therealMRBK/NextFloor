@@ -69,7 +69,10 @@ export function watchedEntities(inputs: WatchInputs): string[] {
   const placed = placedEntities(b);
   const energy = b.energy;
   const lightsOfRooms = roomsOf(b).flatMap((r) => roomEntities(hass, r).filter((id) => kindOf(id) === "light"));
-  const sensorsOfRooms = inputs.needsRoomSensors ? roomsOf(b).flatMap((r) => roomEntities(hass, r).filter((id) => id.startsWith("sensor.") || id.startsWith("climate."))) : [];
+  // the sensors of a room's area, and those chosen for it by hand, wherever they belong and whether or not they report now
+  const sensorsOfRooms = inputs.needsRoomSensors
+    ? roomsOf(b).flatMap((r) => [...roomEntities(hass, r).filter((id) => id.startsWith("sensor.") || id.startsWith("climate.")), ...[r.climate?.temperature, r.climate?.humidity, r.climate?.co2].flat().filter(real)])
+    : [];
   const pluginData = new Map(b.floors.flatMap((f) => f.placements.map((p) => [p.entity_id, p.plugin] as const)));
   const ids: MaybeId[] = [
     ...placed,

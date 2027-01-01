@@ -915,6 +915,9 @@ const DE = {
   weather_effect_lightning: "Blitze bei Gewitter",
   weather_effect_sky: "Sonne und Mond am Himmel",
   rain_warning: "Warnung: Fenster offen bei Regen",
+  wall_climate: "Temperatur und Feuchte an den Wänden",
+  wall_climate_hint: "Jeder Raum zeigt seine Werte auf einer Karte an einer freien Wand. Dreht sich die Ansicht, wechselt die Karte an eine Wand, die man sieht. Nur mit hohen Wänden, nicht bei Schnitt und Schräg.",
+  climate_card: "Karte mit Temperatur und Feuchte an der Wand",
   sun_patches: "Sonnenlicht und Schatten",
   sun_patches_hint: "Mit eingestellter Nordrichtung fällt das Sonnenlicht aus sun.sun als helle Flecken durch die Fenster auf den Boden, und das Haus wirft seinen Schatten auf das Grundstück. Ohne Haken bleiben Boden und Grundstück ohne Sonnenflecken und Schatten.",
   sun_arc: "Sonnenbogen und Kompass",
@@ -3284,6 +3287,9 @@ const EN: Record<Key, string> = {
   card_weather_density: "Amount of rain and snow",
   card_weather_density_hint: "Fewer drops and flakes than the weather reports; clouds, fog and lightning stay",
   rain_warning: "Warning: window open while it rains",
+  wall_climate: "Temperature and humidity on the walls",
+  wall_climate_hint: "Every room shows its values on a card at a free wall. When the view turns, the card moves to a wall you can see. With tall walls only, not with Cut and Sloped.",
+  climate_card: "Card with temperature and humidity on the wall",
   sun_patches: "Sunlight and shadows",
   sun_patches_hint: "With north set, the sunlight from sun.sun falls through the windows as bright patches on the floor, and the house throws its shadow on the plot. Untick it to keep floor and plot free of sun patches and shadows.",
   sun_arc: "Sun arc and compass",
@@ -4822,6 +4828,9 @@ export function translate(hass: HomeAssistant | undefined, key: Key, vars: Recor
   for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
 }
+
+/** A share of 100 the way the language writes it: "35%", in German "35 %". */
+export const formatPercent = (hass: HomeAssistant | undefined, value: number): string => (value / 100).toLocaleString(hass?.language ?? undefined, { style: "percent", maximumFractionDigits: 0 });
 
 export function formatNumber(hass: HomeAssistant | undefined, value: number, digits = 2, minimumDigits = 0): string {
   return value.toLocaleString(hass?.language ?? undefined, { minimumFractionDigits: minimumDigits, maximumFractionDigits: digits });
