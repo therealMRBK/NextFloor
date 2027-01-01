@@ -414,7 +414,7 @@ export class NextFloorViewer {
       if (d && !this.deviceInReach(d.floorId, d.roomId)) return this.options.onRoomTap?.(d.floorId, d.roomId);
       this.options.onDeviceTap?.(id, x, y);
     },
-    hold: (id, x, y, keyboard) => this.options.onDeviceHold?.(id, x, y, keyboard),
+    hold: (id, x, y, pointerId) => void this.options.onDeviceHold?.(id, x, y, pointerId),
   };
   /** A tap switches devices only in the opened room (outside any room: once their floor is open). */
   private tapInRoom = false;
@@ -1679,7 +1679,7 @@ export class NextFloorViewer {
     return new OrbitControls(this.renderer.domElement, this.camera, {
       change: () => this.wake(),
       tap: (x, y) => this.onTap(x, y),
-      hold: (x, y) => this.onHold(x, y),
+      hold: (x, y, pointerId) => this.onHold(x, y, pointerId),
       swipeStart: (x, y, dx, dy) => this.swipeStart(x, y, dx, dy),
       swipeMove: (dy) => this.swipe && this.options.onDeviceSwipe?.(this.swipe.entity, "move", dy, this.swipe.x, this.swipe.y),
       swipeEnd: () => {
@@ -3191,9 +3191,9 @@ export class NextFloorViewer {
     this.scene.add(this.ghost);
   }
 
-  private onHold(x: number, y: number): void {
+  private onHold(x: number, y: number, pointerId: number): boolean {
     const hit = this.pick(x, y);
-    if (hit && "entity" in hit) this.options.onDeviceHold?.(hit.entity, x, y);
+    return !!hit && "entity" in hit && this.options.onDeviceHold?.(hit.entity, x, y, pointerId) === true;
   }
 
   /** A mostly vertical drag on a lamp or blind becomes a swipe (unless furnishing). */

@@ -12,6 +12,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
+### Fixed
+
+- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+
 ## [0.39.14] - 2027-01-01
 
 ### Added

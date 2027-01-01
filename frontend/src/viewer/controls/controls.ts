@@ -10,8 +10,11 @@ export interface ControlEvents {
   change(): void;
   tap(x: number, y: number): void;
   doubleTap(x: number, y: number): void;
-  /** A press without moving for HOLD_MS; the release that follows is no tap. */
-  hold(x: number, y: number): void;
+  /**
+   * A press without moving for HOLD_MS; the release that follows is no tap. Returns true when it opened a menu or ran an action: the
+   * rest of that press then does nothing more. Else it can still turn into a drag.
+   */
+  hold(x: number, y: number, pointerId: number): boolean;
   /** A pointer went down: return true to take it (drag an object instead of turning the view). */
   grab?(x: number, y: number): boolean;
   drag?(x: number, y: number): void;
@@ -103,7 +106,8 @@ export class OrbitControls {
   private press: { x: number; y: number; time: number; moved: boolean } | null = null;
   private lastTap = 0;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
-  private held = false;
+  /** The finger or mouse whose long press has opened or run something; the view stays still until that one lifts. */
+  private heldBy: number | null = null;
   /** An object is being dragged: moves go to events.drag and not to the camera. */
   private grabbing = false;
   /** A swipe on an object is going on: vertical moves go to events.swipeMove. */
@@ -229,15 +233,19 @@ export class OrbitControls {
       return;
     }
     clearTimeout(this.holdTimer);
-    this.held = false;
+    // the same pointer again: its release was lost
+    if (this.heldBy === e.pointerId) this.heldBy = null;
+    // another finger beside the one that holds changes nothing
+    if (this.heldBy !== null) return;
     if (this.pointers.size === 1) {
       this.press = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
       const [x, y] = this.local(e);
-      this.holdTimer = setTimeout(() => {
-        if (!this.press || this.press.moved || this.pointers.size !== 1) return;
-        this.held = true;
-        this.events.hold(x, y);
-      }, HOLD_MS);
+      // a press that pans (right or middle button, Shift, Ctrl) is never a hold, however slowly it starts
+      if (e.button === 0 && !panModifier)
+        this.holdTimer = setTimeout(() => {
+          if (!this.press || this.press.moved || this.pointers.size !== 1) return;
+          if (this.events.hold(x, y, e.pointerId)) this.heldBy = e.pointerId;
+        }, HOLD_MS);
     } else {
       this.press = null;
       this.pinch = this.pinchState();
@@ -248,6 +256,11 @@ export class OrbitControls {
     const pointer = this.pointers.get(e.pointerId);
     if (!pointer) return;
     if (this.grabbing) return void this.events.drag?.(...this.local(e));
+    if (this.heldBy !== null) {
+      // a long press has opened a menu or run an action: until that finger lifts, no finger dims the lamp or moves the view
+      [pointer.x, pointer.y] = [e.clientX, e.clientY];
+      return;
+    }
     if (this.swiping) return void this.events.swipeMove?.(e.clientY - this.swiping.startY);
 
     const [dx, dy] = [e.clientX - pointer.x, e.clientY - pointer.y];
@@ -310,8 +323,8 @@ export class OrbitControls {
     }
     if (this.pointers.size < 2) this.pinch = null;
     clearTimeout(this.holdTimer);
-    if (this.held) {
-      this.held = false;
+    if (this.heldBy !== null) {
+      if (this.heldBy === e.pointerId) this.heldBy = null;
       this.press = null;
     } else if (this.press && !this.press.moved && e.type === "pointerup" && performance.now() - this.press.time < TAP_MAX_MS) {
       const [x, y] = this.local(e);

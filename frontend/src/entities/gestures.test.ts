@@ -65,3 +65,17 @@ test("the gate and the 3D controls share one double tap window; a double just be
   await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(log, []);
 });
+
+test("an own action tells whether it ran: an unfinished one does not", () => {
+  const ran = (gesture: object, entity: string | null = "light.sofa") => runGesture(hass().hass, from, gesture as never, entity);
+  assert.equal(ran({ action: "more_info" }), false);
+  assert.equal(ran({ action: "more_info", target: " " }), false);
+  assert.equal(ran({ action: "navigate" }), false);
+  assert.equal(ran({ action: "service", target: "nodot" }), false);
+  assert.equal(ran({ action: "toggle" }, null), false);
+  assert.equal(ran({ action: "none" }), false);
+  assert.equal(ran({ action: "more_info", target: "light.a" }), true);
+  assert.equal(ran({ action: "service", target: "light.turn_on" }), true);
+  assert.equal(ran({ action: "fire_dom_event" }), true);
+  assert.equal(ran({ action: "toggle" }), true);
+});
