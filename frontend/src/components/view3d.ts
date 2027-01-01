@@ -3554,6 +3554,10 @@ export class NfView3d extends LitElement {
         container-name: nf;
         background: radial-gradient(ellipse at 50% 35%, var(--nf-sky, var(--nf-bg2)), var(--nf-ground, var(--nf-bg)) 72%);
         transition: background 2s ease;
+        /* a drag turns the view: browsers can otherwise take it for marking text and lay the selection colour over the picture (text fields keep their own setting) */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
       }
       .nf-canvas {
         position: absolute;
