@@ -27,6 +27,7 @@ test("a floor with an outside colour of its own paints its outer walls in it, th
   assert.equal(wallPaintOf(settings, { rooms: [], wall_paint_outside: "#808080" }).outside, 0x808080, "the plinth in grey");
   assert.equal(wallPaintOf(settings, { rooms: [] }).outside, 0xaa0000, "the storeys above stay red");
   assert.equal(wallPaintOf(settings, { rooms: [], wall_paint_outside: "nonsense" }).outside, 0xaa0000, "no colour is no override");
+  assert.equal(wallPaintOf({ ...settings, wall_paint_inside: 3 } as never, { rooms: [] }).inside, wallPaintOf({} as never, { rooms: [] }).inside, "a number is no colour");
 });
 
 test("only the floor's own rooms paint its walls: a room upstairs leaves the wall below it alone (#110)", () => {

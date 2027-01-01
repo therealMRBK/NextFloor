@@ -52,6 +52,21 @@ test("the editor's 3D view starts solid and realistic once a wall is painted, fo
   assert.deepEqual(editorLook(house({}, {}, { wall_paint: "#859f6c", points: [] })), glass, "a room that is not drawn yet has no walls");
 });
 
+test("only the floor shown counts: a colour upstairs leaves an unpainted ground floor as it is", () => {
+  const rooms = (wall_paint: string | null) => [{ points: [[0, 0], [4, 0], [4, 3]], wall_paint }];
+  const house = (settings: object, outside: string | null = null) => ({ settings, floors: [{ id: "ground", rooms: rooms(null) }, { id: "upper", rooms: rooms("#859f6c"), wall_paint_outside: outside }] }) as unknown as Parameters<typeof editorLook>[0];
+  for (const outside of [null, "#d4cec0"]) {
+    assert.equal(editorLook(house({}, outside), false, "ground").theme, "neon");
+    assert.equal(editorLook(house({}, outside), false, "upper").theme, "real");
+  }
+  assert.equal(editorLook(house({}), false, null).theme, "real", "every floor in view");
+  for (const key of ["wall_paint_inside", "wall_paint_outside"]) assert.equal(editorLook(house({ [key]: "#8f0019" }), false, "ground").theme, "real", "the whole building is painted");
+});
+
+test("a paint that is no text is no paint", () => {
+  for (const bad of [3, true, {}, []]) assert.equal(editorLook({ settings: { wall_paint_inside: bad }, floors: [{ id: "g", wall_paint_outside: bad, rooms: [{ points: [[0, 0], [4, 0], [4, 3]], wall_paint: bad }] }] } as unknown as Parameters<typeof editorLook>[0]).theme, "neon");
+});
+
 test("the roof and energy tools keep their glass house, painted walls or not", () => {
   const painted = { settings: { wall_paint_inside: "#8f0019" }, floors: [] } as unknown as Parameters<typeof editorLook>[0];
   assert.deepEqual(editorLook(painted, true), editorLook(null));

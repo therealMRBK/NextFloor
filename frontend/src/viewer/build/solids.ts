@@ -25,7 +25,7 @@ export interface WallPaint {
 }
 
 /** A "#rrggbb" paint as a number, or the fallback when it is missing or not a colour. */
-const paintHex = (v: string | null | undefined, fallback: string): number => Number.parseInt(/^#?([0-9a-f]{6})$/i.exec(v?.trim() ?? "")?.[1] ?? fallback.slice(1), 16);
+const paintHex = (v: unknown, fallback: string): number => Number.parseInt((isPaint(v) ? v.trim() : fallback).replace("#", ""), 16);
 
 /**
  * The paint of one floor's walls: the floor's own outside colour if it has one (a plinth, a garage, #110), else the

@@ -148,17 +148,18 @@ export const STAGE: Record<Exclude<Theme, "own">, { night: [number[], number[]];
 };
 
 /** Whether a wall paint is a colour ("#rrggbb"); anything else leaves the wall unpainted. */
-export const isPaint = (v: string | null | undefined): v is string => /^#?[0-9a-f]{6}$/i.test(v?.trim() ?? "");
+export const isPaint = (v: unknown): v is string => typeof v === "string" && /^#?[0-9a-f]{6}$/i.test(v.trim());
 
-/** Whether a wall shows a paint somebody set: of the whole building, of a floor, or of a room. */
-const hasPaint = (b: Pick<Building, "settings" | "floors">): boolean =>
-  isPaint(b.settings.wall_paint_outside) || isPaint(b.settings.wall_paint_inside) || b.floors.some((f) => isPaint(f.wall_paint_outside) || f.rooms.some((r) => isPaint(r.wall_paint) && r.points.length >= 3));
+/** Whether a wall in view shows a paint somebody set: of the whole building, or of a floor or a room there (`floorId` null: every floor is in view). */
+const hasPaint = (b: Pick<Building, "settings" | "floors">, floorId: string | null): boolean =>
+  isPaint(b.settings.wall_paint_outside) || isPaint(b.settings.wall_paint_inside) || b.floors.some((f) => (floorId === null || f.id === floorId) && (isPaint(f.wall_paint_outside) || f.rooms.some((r) => isPaint(r.wall_paint) && r.points.length >= 3)));
 
 /**
  * How the 3D view beside the plan shows the house before anything is picked there. The glass walls of the neon look carry no
  * paint, so a house with painted walls starts solid and realistic: a colour shows while it is being chosen.
+ * Only the floor shown (`floorId`) counts: a colour upstairs leaves the view of an unpainted ground floor as it is.
  * The roof and energy tools (`houseTool`) keep the glass house they are drawn on.
  */
-export function editorLook(building: Pick<Building, "settings" | "floors"> | null | undefined, houseTool = false): { theme: Theme; solid: boolean; walls: "auto" | "cut" } {
-  return building && !houseTool && hasPaint(building) ? { theme: "real", solid: true, walls: "auto" } : { theme: "neon", solid: false, walls: "cut" };
+export function editorLook(building: Pick<Building, "settings" | "floors"> | null | undefined, houseTool = false, floorId: string | null = null): { theme: Theme; solid: boolean; walls: "auto" | "cut" } {
+  return building && !houseTool && hasPaint(building, floorId) ? { theme: "real", solid: true, walls: "auto" } : { theme: "neon", solid: false, walls: "cut" };
 }
