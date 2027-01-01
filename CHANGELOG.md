@@ -7,7 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
-- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Effects are picked from a menu grouped by the lights that have them. Without a list of your own, the six built-in colours stay.
+- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Rows of an imported or hand-written plan that are not valid are left out. Effects are picked from a menu grouped by the lights that have them. Without a list of your own, the six built-in colours stay.
 
 ### Changed
 

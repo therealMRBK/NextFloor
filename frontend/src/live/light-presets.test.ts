@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { LightPreset } from "../model.ts";
+import { emptyBuilding, normalizeBuilding, type Building, type LightPreset } from "../model.ts";
 import type { HassEntity } from "../types.ts";
 import { lightPresetButtons, presetKind } from "./light-presets.ts";
 
@@ -36,13 +36,26 @@ test("a tone just outside the range of a light is offered as the limit itself, o
   assert.deepEqual(lightPresetButtons(bulb, list).map((b) => b.text), ["2702 K", "6493 K"]);
 });
 
-test("a light with warm and cold white channels only gets tones it can mix, also when it names no range", () => {
+test("an RGBWW light whose range is not published gets white tones as a colour, which Home Assistant mixes within any range", () => {
+  const list: LightPreset[] = [2000, 2700, 6500].map((kelvin) => ({ id: String(kelvin), kelvin }));
+  // Home Assistant leaves the limits out for a light without a color_temp mode, or has only one of them
+  for (const limits of [{}, { min_color_temp_kelvin: null, max_color_temp_kelvin: null }, { min_color_temp_kelvin: 2700 }]) {
+    const buttons = lightPresetButtons(light({ supported_color_modes: ["rgbww"], ...limits }), list);
+    assert.deepEqual(buttons.map((b) => b.text), ["2000 K", "2700 K", "6500 K"]);
+    for (const b of buttons) {
+      assert.deepEqual(Object.keys(b.data), ["rgb_color"]);
+      const rgb = b.data.rgb_color as number[];
+      assert.ok(rgb.length === 3 && rgb.every((v) => Number.isInteger(v) && v >= 0 && v <= 255), b.text);
+      assert.equal(b.swatch, `rgb(${rgb.join(", ")})`);
+    }
+  }
+});
+
+test("an RGBWW light with a published range gets white tones within it", () => {
   const list: LightPreset[] = [1000, 2000, 2700, 6500, 12000].map((kelvin) => ({ id: String(kelvin), kelvin }));
-  const kelvins = (st: HassEntity) => data(st, list).map((d) => d.color_temp_kelvin);
-  assert.deepEqual(kelvins(light({ supported_color_modes: ["rgbww"] })), [2000, 2700, 6500]);
-  assert.deepEqual(kelvins(light({ supported_color_modes: ["rgbww"], min_color_temp_kelvin: null, max_color_temp_kelvin: null })), [2000, 2700, 6500]);
-  assert.deepEqual(kelvins(light({ supported_color_modes: ["rgbww"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 5000 })), [2700]);
-  assert.deepEqual(kelvins(colour), [1000, 2000, 2700, 6500, 12000]);
+  assert.deepEqual(data(light({ supported_color_modes: ["rgbww"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 5000 }), list), [{ color_temp_kelvin: 2700 }]);
+  assert.deepEqual(data(light({ supported_color_modes: ["color_temp", "rgbww"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 5000 }), list), [{ color_temp_kelvin: 2700 }]);
+  assert.deepEqual(data(colour, list).map((d) => d.color_temp_kelvin), [1000, 2000, 2700, 6500, 12000]);
 });
 
 test("an effect without a name does not count: alone it leaves the built-in colours, beside others it is left out", () => {
@@ -56,4 +69,29 @@ test("a row with two kinds is the same one in the editor and in the room panel",
   const row: LightPreset = { id: "1", color: "#ff8000", kelvin: 3000 };
   assert.equal(presetKind(row), "kelvin");
   assert.deepEqual(data(both, [row]), [{ color_temp_kelvin: 3000 }]);
+});
+
+const loaded = (light_presets: unknown) => {
+  const b = structuredClone(emptyBuilding()) as Building;
+  (b.settings as unknown as Record<string, unknown>).light_presets = light_presets;
+  return normalizeBuilding(b).settings;
+};
+
+test("a loaded or imported plan with malformed presets keeps what is usable, and the room panel draws it", () => {
+  // no list at all: the key goes, so the plan can be saved again
+  for (const bad of [null, "warm", 42, { id: "a", kelvin: 3000 }, [], [{ id: "bad", effect: 42 }], [null, "x", ["y"], { id: "a" }, { id: "b", color: "red" }, { id: "c", kelvin: "3000" }, { id: "d", kelvin: 50 }, { id: "e", effect: "x".repeat(256) }]]) {
+    const settings = loaded(bad);
+    assert.ok(!("light_presets" in settings), JSON.stringify(bad));
+    assert.equal(data(both, settings.light_presets).length, 6);
+  }
+  const mixed = loaded([{ id: "bad", effect: 42 }, { id: "a", color: "#ff8000", effect: 42 }, { id: "b", color: "#ff8000", kelvin: 3000.4 }, { id: "c", effect: "" }, { id: "c", effect: "Fire" }, { kelvin: 4000 }]).light_presets!;
+  assert.deepEqual(mixed.map(({ id: _, ...rest }) => rest), [{ color: "#ff8000" }, { kelvin: 3000 }, { effect: "" }, { effect: "Fire" }, { kelvin: 4000 }]);
+  assert.ok(mixed.every((p) => typeof p.id === "string" && p.id) && new Set(mixed.map((p) => p.id)).size === mixed.length);
+  assert.deepEqual(data(both, mixed), [{ rgb_color: [255, 128, 0] }, { color_temp_kelvin: 3000 }, { effect: "Fire" }, { color_temp_kelvin: 4000 }]);
+  assert.equal(loaded(Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, kelvin: 3000 }))).light_presets!.length, 20);
+});
+
+test("a valid list is loaded unchanged, and a plan without one stays without", () => {
+  assert.deepEqual(loaded(own).light_presets, own);
+  assert.ok(!("light_presets" in normalizeBuilding(emptyBuilding()).settings));
 });

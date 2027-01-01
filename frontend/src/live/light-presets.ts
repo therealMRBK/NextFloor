@@ -7,7 +7,7 @@ import type { HassEntity } from "../types.ts";
 /** Offered while the house has no list of its own (warm white first). */
 const BUILT_IN: LightPreset[] = ["#ffb547", "#ffecd2", "#37e0ff", "#5b7cff", "#ff5fd2", "#78ff96"].map((color) => ({ id: color, color }));
 
-/** The white range Home Assistant takes for a light that names none. */
+/** The white range of a light with a colour temperature mode that names none. */
 const HA_MIN_KELVIN = 2000;
 const HA_MAX_KELVIN = 6535;
 /** Lights round their limits (they count in mireds): this close is the same tone. */
@@ -36,11 +36,15 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
   const temp = modes.includes("color_temp");
   const color = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m));
   const effects = Array.isArray(a.effect_list) ? (a.effect_list as unknown[]) : [];
-  // on a light with warm and cold white channels Home Assistant mixes them within its white range, which it does not always publish;
-  // on one that only has colours it mixes any tone from the colours
-  const ranged = temp || modes.includes("rgbww");
-  const min = (a.min_color_temp_kelvin as number | null | undefined) ?? HA_MIN_KELVIN;
-  const max = (a.max_color_temp_kelvin as number | null | undefined) ?? HA_MAX_KELVIN;
+  const lowest = a.min_color_temp_kelvin as number | null | undefined;
+  const highest = a.max_color_temp_kelvin as number | null | undefined;
+  // a light with warm and cold white channels but no colour temperature mode has a white range too. Home Assistant mixes the channels within
+  // it, but does not publish it, and a tone outside gives channel values out of bounds. Sent as a colour, a tone stays in bounds with any range.
+  const hidden = !temp && modes.includes("rgbww") && (lowest == null || highest == null);
+  // on a light that only has colours Home Assistant mixes any tone from them
+  const ranged = !hidden && (temp || modes.includes("rgbww"));
+  const min = lowest ?? HA_MIN_KELVIN;
+  const max = highest ?? HA_MAX_KELVIN;
   const ready = own?.filter(presetReady);
   return (ready?.length ? ready : BUILT_IN).flatMap((p): LightPresetButton[] => {
     const kind = presetKind(p);
@@ -53,7 +57,7 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
       const k = ranged ? Math.min(max, Math.max(min, p.kelvin!)) : p.kelvin!;
       const fits = ranged ? Math.abs(k - p.kelvin!) <= SAME_TONE : color;
       const rgb = kelvinToRgb(k).map((v) => Math.round(v * 255));
-      return fits ? [{ text: `${k} K`, label: `${k} K`, swatch: `rgb(${rgb.join(", ")})`, data: { color_temp_kelvin: k } }] : [];
+      return fits ? [{ text: `${k} K`, label: `${k} K`, swatch: `rgb(${rgb.join(", ")})`, data: hidden ? { rgb_color: rgb } : { color_temp_kelvin: k } }] : [];
     }
     return p.effect && effects.includes(p.effect) ? [{ text: p.effect, label: p.effect, swatch: null, data: { effect: p.effect } }] : [];
   });

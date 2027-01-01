@@ -3,7 +3,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { entityName, outsideEntities } from "../../../devices.ts";
 import type { I18nKey } from "../../../i18n.ts";
-import { BUTTON_ACTIONS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type LightPreset, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
+import { BUTTON_ACTIONS, MAX_LIGHT_PRESETS, uid, type ButtonAction, type Circuit, type CustomButton, type ForecastCard, type LightPreset, type MediaPreset, type OwnAlert, type QuickControlGroup, type StartView, type TabletUI } from "../../../model.ts";
 import { presetKind, presetReady } from "../../../live/light-presets.ts";
 import { entityOptions, isNumeric, isPresenceSource } from "../entities.ts";
 import { actions, checkField, colorField, entityField, hint, iconField, numberField, selectField, serviceField, serviceTargetEntityField, textField } from "../fields.ts";
@@ -17,7 +17,6 @@ const FAVORITE_DOMAINS = ["scene", "script", "automation", "button", "input_butt
 const MAX_FAVORITES = 40;
 const MAX_BUTTONS = 20;
 const MAX_PRESETS = 30;
-const MAX_LIGHT_PRESETS = 20;
 const PRESET_TYPES = ["music", "url", "playlist", "SPOTIFY", "AMAZON_MUSIC", "TUNEIN", "APPLE_MUSIC"];
 
 export const TARGET_EXAMPLES: Record<ButtonAction, string> = { navigate: "/lovelace/rollos", more_info: "cover.wohnzimmer", service: "script.turn_on", fire_dom_event: "" };
