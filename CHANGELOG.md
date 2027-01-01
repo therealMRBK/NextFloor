@@ -6,7 +6,17 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Without a list of your own, the six built-in colours stay.
+
+### Changed
+
+- **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+## [0.39.14] - 2027-01-01
+
+### Added
+
 - **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
 
 ### Changed
@@ -1346,7 +1356,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.14...main
+[0.39.14]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...v0.39.14
 [0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
