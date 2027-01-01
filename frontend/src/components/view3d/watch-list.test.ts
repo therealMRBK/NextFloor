@@ -42,6 +42,15 @@ test("the sensors of the rooms' areas are only watched when the heat map or room
   assert.equal(watchedEntities(inputs({ needsRoomSensors: true })).includes("sensor.room_temp"), true);
 });
 
+test("a sensor chosen for a room is watched with them, also from another area and while it is away", () => {
+  const b = building();
+  b.floors[0].rooms[0].climate = { temperature: ["sensor.attic", "sensor.gone"], humidity: "sensor.damp", co2: "none" };
+  assert.equal(watchedEntities(inputs({ building: b })).includes("sensor.attic"), false);
+  const ids = watchedEntities(inputs({ building: b, needsRoomSensors: true }));
+  for (const id of ["sensor.attic", "sensor.gone", "sensor.damp", "sensor.room_temp"]) assert.ok(ids.includes(id), id);
+  assert.equal(ids.includes("none"), false);
+});
+
 test("opening links bring their blinds, contacts and positions along", () => {
   const links = new Map([["o1", { cover: "cover.blind", contact: "binary_sensor.window", tilt: null, contact2: "binary_sensor.second", position: "sensor.pos" }]]);
   const ids = watchedEntities(inputs({ openingLinks: links as never }));

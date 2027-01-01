@@ -105,7 +105,7 @@ import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { covered, lentWalls, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, personSize, personSpot } from "./scene/room-markers.ts";
+import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, namePlace, nameSpot, personSize, personSpot } from "./scene/room-markers.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -213,8 +213,8 @@ interface FloorView {
   lampRanges: Map<string, { start: number; end: number }>;
   /** Room box and room labels with their centres, so labels are placed without recomputing them. */
   bbox: { x0: number; x1: number; z0: number; z1: number } | null;
-  /** `aspect`: width to height of the label, measured once per text. */
-  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number; aspect?: number }[];
+  /** `aspect`: width to height of the label, measured once per text, and `place`: where it stands in the room and how wide it may be. */
+  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number; aspect?: number; place?: { at: Vec2; width: number } }[];
   /** The floor's notes as pins; a tap opens the whole text. */
   notePins: { pin: HTMLButtonElement; note: PlanNote }[];
   /** Size of the floor label, measured once per text (reading it every frame forces a layout). */
@@ -471,7 +471,7 @@ export class NextFloorViewer {
   /** The rooms with a card: another set of them shares out the walls anew. */
   private climateRooms = "";
   /** What hides things on a floor, found once per plan (wall-spots.ts), and where each person's marker stands now. */
-  private obstacles = new Map<string, Obstacles>();
+  private obstacles = new Map<string, { doors: string; things: Obstacles }>();
   private personAt = new Map<string, { key: string; at: [number, number, number] }>();
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   private readonly climatePoint = new Vector3();
@@ -1367,19 +1367,30 @@ export class NextFloorViewer {
     this.climateSpots = new Map(
       this.climateOn
         ? this.floors.map((fv) => {
-            const { walls2d, wallBuckets, openings, openRooms } = fv.geo;
-            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer)), things: this.obstaclesIn(fv) }];
+            const { walls2d, wallBuckets, openings, openRooms, roofUnder } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer), roofUnder), things: this.obstaclesIn(fv) }];
           })
         : [],
     );
   }
 
-  private obstaclesIn(fv: FloorView): Obstacles {
+  /** On foot one looks through the doors that stand open; from above they count as part of their wall. */
+  private obstaclesIn(fv: FloorView, doors: readonly string[] = []): Obstacles {
+    const key = doors.join();
     const known = this.obstacles.get(fv.floor.id);
-    if (known) return known;
-    const things = obstaclesOf(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings);
-    this.obstacles.set(fv.floor.id, things);
+    if (known?.doors === key) return known.things;
+    const things = obstaclesOf(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, fv.geo.roofUnder, new Set(doors));
+    this.obstacles.set(fv.floor.id, { doors: key, things });
     return things;
+  }
+
+  /** What hides the markers of a floor in the picture as it is now. */
+  private hiding(fv: FloorView): Obstacles {
+    const doors = this.controls.walk ? fv.geo.openings.filter((o) => o.opening.type === "door" && (fv.openings.get(o.opening.id)?.open ?? 0) >= 0.5).map((o) => o.opening.id) : [];
+    const { x, y, z, w } = fv.mask.slope!.value;
+    const [low, high] = [fv.mask.slopeY!.value.x, fv.mask.slopeY!.value.y];
+    const cap = x || y ? (px: number, pz: number) => low + (high - low) * Math.max(0, Math.min(1, (px * x + pz * y - z) / Math.max(w - z, 0.001))) : null;
+    return { ...this.obstaclesIn(fv, doors), cap };
   }
 
   private stepClimate(now: number): boolean {
@@ -1501,7 +1512,7 @@ export class NextFloorViewer {
     this.roomInfo = info;
     for (const fv of this.floors) for (const rp of fv.roomPins) {
       this.fillRoomPin(rp.pin, rp.room.name, info.get(rp.room.id));
-      rp.aspect = undefined;
+      rp.aspect = rp.place = undefined;
     }
   }
 
@@ -3919,8 +3930,10 @@ export class NextFloorViewer {
         this.labelPlacer.place(pin, null);
         continue;
       }
-      const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
-      if (camera && !house && this.behindWall(fv!, lensPoint(marker, fv!.floor.placements.find((p) => p.entity_id === marker.id)?.rotation))) {
+      const lens = this.building?.settings.room_markers && marker.id.startsWith("camera.") ? lensPoint(marker, fv!.floor.placements.find((p) => p.entity_id === marker.id)?.rotation) : null;
+      // a camera outside every room that always shows is no part of a room; one drawn inside a wall belongs to the room it looks into
+      const camera = lens && !(outdoor && !fv!.floor.rooms.some((r) => pointInPolygon([lens[0], lens[2]], r.points)));
+      if (camera && !house && this.behindWall(fv!, lens)) {
         this.labelPlacer.place(pin, null);
         continue;
       }
@@ -3943,7 +3956,8 @@ export class NextFloorViewer {
   private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number], largest = 1): string {
     const native = pin.offsetHeight || 34;
     const k = markerScale(metres, this.distanceTo(at), this.camera.projectionMatrix.elements[5], this.size.h, native, largest);
-    const pad = `${-Math.max(0, (FINGER / k - native) / 2).toFixed(1)}px`;
+    // a person's marker is not for tapping: a larger place would only lie over the camera beside it
+    const pad = pin instanceof HTMLButtonElement ? `${-Math.max(0, (FINGER / k - native) / 2).toFixed(1)}px` : "0px";
     if (pin.style.getPropertyValue("--nf-tap") !== pad) pin.style.setProperty("--nf-tap", pad);
     pin.classList.add("nf-in-room");
     return ` scale(${k.toFixed(3)})`;
@@ -3953,26 +3967,29 @@ export class NextFloorViewer {
   private behindWall(fv: FloorView, p: [number, number, number]): boolean {
     const c = this.camera.position;
     const { standing, glass } = fv.mask;
-    return covered([c.x, c.y - fv.floor.elevation - fv.y, c.z], p, { walls: this.obstaclesIn(fv).walls, boxes: [] }, glass.value | (0xffff & ~standing.value));
+    return covered([c.x, c.y - fv.floor.elevation - fv.y, c.z], p, { ...this.hiding(fv), boxes: [] }, glass.value | (0xffff & ~standing.value));
   }
 
   /** A room's name as part of the room (setting `room_markers`): never wider than the room, and hidden behind walls. */
   private placeName(roomPin: FloorView["roomPins"][number], fv: FloorView): void {
-    const { pin, room, cx, cz } = roomPin;
+    const { pin, room } = roomPin;
     if (this.climateLayer.shows(room.id)) {
       this.labelPlacer.place(pin, null);
       return;
     }
     if (!roomPin.aspect && pin.hidden) pin.hidden = false; // a hidden one has no size
     const aspect = (roomPin.aspect ||= pin.offsetWidth / (pin.offsetHeight || 1)) || 3;
-    const [xs, zs] = [0, 1].map((i) => room.points.map((p) => p[i]));
-    const height = Math.min(NAME_SIZE, (0.9 * Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))) / aspect);
+    if (!roomPin.place) {
+      const [xs, zs] = [0, 1].map((i) => room.points.map((p) => p[i]));
+      roomPin.place = namePlace(room.points, [roomPin.cx, roomPin.cz], Math.min(NAME_SIZE * aspect, 0.9 * Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))));
+    }
+    const height = roomPin.place.width / aspect;
     const base = fv.floor.elevation + fv.y;
     const cam = this.camera.position;
     const m = this.camera.matrixWorld.elements;
     const { standing, glass } = fv.mask;
     const top = standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
-    const found = nameSpot([cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]] }, [cx, cz], [(height * aspect) / 2, height / 2], { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), glass.value | (0xffff & ~standing.value));
+    const found = nameSpot([cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]] }, roomPin.place.at, [(height * aspect) / 2, height / 2], { points: room.points, ground: roomOffset(room), top }, this.hiding(fv), glass.value | (0xffff & ~standing.value));
     const at = found && ([found[0], base + found[1], found[2]] as [number, number, number]);
     const spot = at && this.screenPoint(at);
     if (spot && !spot.off && pin.hidden) pin.hidden = false;
@@ -3992,7 +4009,7 @@ export class NextFloorViewer {
     const top = room && standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
     const size = personSize(this.distanceTo([person.x, base + 0.9, person.z]), this.camera.projectionMatrix.elements[5], this.size.h);
     const found = room
-      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
+      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size }, { points: room.points, ground: roomOffset(room), top }, this.hiding(fv), open, last?.key === key ? last.at : null)
       : { at: [person.x, 0.9, person.z] as [number, number, number], free: 1 };
     this.personAt.set(person.id, { key, at: found.at });
     const at: [number, number, number] = [found.at[0], base + found.at[1], found.at[2]];

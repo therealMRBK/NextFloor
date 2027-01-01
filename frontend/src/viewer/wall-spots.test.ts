@@ -122,3 +122,37 @@ test("a door molding as a model of its own hides nothing behind the passage; a c
   assert.equal(seen({ w: 1.3, d: 0.6, h: 2.25 }), false, "a cabinet");
   assert.equal(seen({ w: 1.3, d: 0.3, h: 2.25, z: 2.5 }), false, "something in front of it");
 });
+
+test("under a roof slope a card stays below the wall's own top there, or finds no place", () => {
+  // the roof falls from 3.4 m at x = 0 to 0.6 m at x = 4; the side wall at x = 4 is as low as the roof there
+  const roof = (x: number) => 3.4 - 0.7 * x;
+  const spots = wallSpots(floorOf(), walls, buckets, [], 0.6, 0.56, undefined, roof).get("r")!;
+  const back = spots.find((s) => s.bucket === 0)!;
+  assert.equal(back.scale, 1);
+  assert.ok(roof(back.x + 0.3) >= back.y + 0.28, `${back.x} ${back.y}`);
+  assert.ok(back.x < 2, "not in the middle of the wall, where its top is lower");
+  assert.equal(spots.some((s) => s.bucket === 1), false);
+  // a roof too low for the usual height lets the card hang lower
+  assert.ok(wallSpots(floorOf(), walls, buckets, [], 0.6, 0.56, undefined, (x) => 1.9 - Math.abs(x - 2) * 0.3).get("r")!.find((s) => s.bucket === 0)!.y < 1.5);
+  const sloping = [{ ...walls[0], height: 2.6, heightEnd: 1 } as Wall, ...walls.slice(1)];
+  const own = wallSpots(floorOf(), sloping, buckets, [], 0.6, 0.56).get("r")!.find((s) => s.bucket === 0)!;
+  assert.ok(2.6 - 0.4 * (own.x + 0.3) >= own.y + 0.28, `${own.x} ${own.y}`);
+});
+
+test("a wall cut by the roof hides only what is behind what is left of it", () => {
+  const things = obstaclesOf(floorOf(), walls, buckets, [], (x) => 3.4 - 0.7 * x);
+  assert.equal(covered([1, 1.6, 6], [1, 1.7, 0.1], things, 0), true);
+  assert.equal(covered([3.5, 1.6, 6], [3.5, 1.7, 0.1], things, 0), false);
+});
+
+test("a cabinet beyond the end of a wall leaves the wall its whole length", () => {
+  for (const x of [-3, 8]) assert.ok(Math.abs(spotsOf([{ ...cabinet, x, w: 1 }]).find((s) => s.bucket === 0)!.x - 2) < 1e-6, String(x));
+  const over = spotsOf([{ ...cabinet, x: 4, w: 2 }]).find((s) => s.bucket === 0)!;
+  assert.ok(Math.abs(over.x - 1.47) < 0.01, String(over.x));
+});
+
+test("a door that stands open is looked through like a passage, when it is asked for", () => {
+  const door = { opening: { id: "d", type: "door", style: "interior" }, bucket: 2, start: [1.5, 3], axis: [1, 0], width: 1, toRoom: [0, -1], faceRoom: 0.05, faceOut: 0.05, sill: 0, top: 2.1, hingeAtStart: true, exterior: true } as unknown as OpeningInfo;
+  const hidden = (open?: Set<string>) => covered([2, 1.6, 6], [2, 1.7, 0.1], obstaclesOf(floorOf(), walls, buckets, [door], undefined, open), 0);
+  assert.deepEqual([hidden(), hidden(new Set()), hidden(new Set(["d"]))], [true, true, false]);
+});

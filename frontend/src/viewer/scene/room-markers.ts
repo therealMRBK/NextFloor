@@ -48,16 +48,56 @@ export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: 
   return eye[1] + dy * exit > top;
 }
 
+/** How far a point is from the nearest edge of a room, and the point of that edge. */
+function edgeOf(points: readonly Vec2[], x: number, z: number): { far: number; at: Vec2 } {
+  let best = { far: Infinity, at: [x, z] as Vec2 };
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const [ex, ez] = [b[0] - a[0], b[1] - a[1]];
+    const k = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)));
+    const at: Vec2 = [a[0] + k * ex, a[1] + k * ez];
+    const far = Math.hypot(x - at[0], z - at[1]);
+    if (far < best.far) best = { far, at };
+  });
+  return best;
+}
+
+/** The point of a room that is furthest from its edges, and how far that is: where there is most room in an angled one. */
+export function roomiest(points: readonly Vec2[]): { at: Vec2; far: number } {
+  const [xs, zs] = [0, 1].map((i) => points.map((p) => p[i]));
+  let [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  let best = { at: [(x0 + x1) / 2, (z0 + z1) / 2] as Vec2, far: -1 };
+  // a grid over the room, then a finer one around the best point, and again
+  for (let round = 0; round < 4; round++) {
+    const [sx, sz] = [(x1 - x0) / 12, (z1 - z0) / 12];
+    for (let i = 0; i <= 12; i++)
+      for (let j = 0; j <= 12; j++) {
+        const at: Vec2 = [x0 + i * sx, z0 + j * sz];
+        const far = pointInPolygon(at, points as Vec2[]) ? edgeOf(points, ...at).far : -1;
+        if (far > best.far + 1e-6) best = { at, far };
+      }
+    [x0, x1, z0, z1] = [best.at[0] - sx, best.at[0] + sx, best.at[1] - sz, best.at[1] + sz];
+  }
+  return best;
+}
+
+/** Where a room's name stands in the plan and how wide it may be: in the middle, or where an angled room has most room for it. */
+export function namePlace(points: readonly Vec2[], middle: Vec2, width: number): { at: Vec2; width: number } {
+  if (pointInPolygon(middle, points as Vec2[]) && edgeOf(points, ...middle).far >= width / 2) return { at: middle, width };
+  const { at, far } = roomiest(points);
+  return far > 0 ? { at, width: Math.min(width, 1.8 * far) } : { at: middle, width };
+}
+
 /** The place just in front of a camera's lens: the camera itself may be drawn inside the wall it hangs on. */
 export function lensPoint(at: { x: number; y: number; z: number }, rotation: number | null | undefined): Point {
-  if (!rotation) return [at.x, at.y, at.z];
+  if (rotation === null || rotation === undefined) return [at.x, at.y, at.z];
   const a = (rotation * Math.PI) / 180;
   return [at.x - 0.2 * Math.sin(a), at.y, at.z + 0.2 * Math.cos(a)];
 }
 
 /** Where a room's name stands in its room (above its floor), or null when a wall hides it or it would lie over another room. */
 export function nameSpot(eye: Point, axes: { right: Point; up: Point }, middle: Vec2, half: Vec2, room: { points: readonly Vec2[]; ground: number; top: number }, things: Obstacles, open: number): Point | null {
-  const walls = { walls: things.walls, boxes: [] };
+  const walls = { ...things, boxes: [] };
   for (const y of NAME_HEIGHTS) {
     const at: Point = [middle[0], room.ground + y, middle[1]];
     const free = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].every(([u, v]) => {
@@ -102,13 +142,14 @@ export function personSpot(
     }
     return { at, free: free / RING.length };
   };
-  let best: Spot = last ? test(last) : { at: [person.x, room.ground + HEIGHTS[0], person.z], free: -1 };
+  const own = standingPlace(room.points, person);
+  let best: Spot = last ? test(last) : { at: [own.x, room.ground + HEIGHTS[0], own.z], free: -1 };
   if (best.free === 1) return best;
-  const [vx, vz] = [person.x - eye[0], person.z - eye[2]];
+  const [vx, vz] = [own.x - eye[0], own.z - eye[2]];
   const l = Math.hypot(vx, vz) || 1;
   for (const y of HEIGHTS)
     for (const [push, side] of STEPS) {
-      const [x, z] = [person.x + (vx * push - vz * side) / l, person.z + (vz * push + vx * side) / l];
+      const [x, z] = [own.x + (vx * push - vz * side) / l, own.z + (vz * push + vx * side) / l];
       if ((push || side) && !roomyAt(room.points, x, z)) continue;
       const spot = test([x, room.ground + y, z]);
       // a clearly better place, or the first one
@@ -121,10 +162,16 @@ export function personSpot(
 /** Inside the room and not against one of its walls. */
 function roomyAt(points: readonly Vec2[], x: number, z: number): boolean {
   if (!pointInPolygon([x, z], points as Vec2[])) return false;
-  return points.every((a, i) => {
-    const b = points[(i + 1) % points.length];
-    const [ex, ez] = [b[0] - a[0], b[1] - a[1]];
-    const k = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)));
-    return Math.hypot(x - a[0] - k * ex, z - a[1] - k * ez) >= FROM_WALL;
-  });
+  return edgeOf(points, x, z).far >= FROM_WALL;
+}
+
+/** A person's own place; the circle people stand on around the middle may leave a narrow room, so then the nearest place in it. */
+function standingPlace(points: readonly Vec2[], person: { x: number; z: number }): { x: number; z: number } {
+  if (pointInPolygon([person.x, person.z], points as Vec2[])) return person;
+  const { at } = edgeOf(points, person.x, person.z);
+  const { at: middle, far } = roomiest(points);
+  const l = Math.hypot(middle[0] - at[0], middle[1] - at[1]) || 1;
+  const k = Math.min(1, Math.min(FROM_WALL, far) / l);
+  const [x, z] = [at[0] + k * (middle[0] - at[0]), at[1] + k * (middle[1] - at[1])];
+  return pointInPolygon([x, z], points as Vec2[]) ? { x, z } : { x: middle[0], z: middle[1] };
 }

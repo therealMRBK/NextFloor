@@ -6,8 +6,18 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its name and values on a large card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see, first of all one inside the picture. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
 - **People, cameras and room names as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it, and none of them shows through a wall. A small marker keeps a finger-sized place to tap.
+
+### Changed
+
+- **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+## [0.39.14] - 2027-01-01
+
+### Added
+
 - **Sideways on a trackpad**: two fingers to the side move the 3D view along, up and down still zoom.
 
 ### Changed
@@ -1347,7 +1357,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.14...main
+[0.39.14]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...v0.39.14
 [0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
