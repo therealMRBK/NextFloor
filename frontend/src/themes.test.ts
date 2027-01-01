@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hexRgb, lightStage, OWN_LOOK_DEFAULT, ownLook, STAGE, stageFor, THEMES } from "./themes.ts";
+import { editorLook, hexRgb, lightStage, OWN_LOOK_DEFAULT, ownLook, STAGE, stageFor, THEMES } from "./themes.ts";
 
 test("the own look fills from the default, then the house, then the card, skipping bad values", () => {
   assert.deepEqual(ownLook(), OWN_LOOK_DEFAULT);
@@ -35,4 +35,16 @@ test("natural themes nordic and minimal are light stages while warm_evening is d
   assert.equal(stageFor("nordic", own), STAGE.nordic);
   assert.equal(stageFor("warm_evening", own), STAGE.warm_evening);
   assert.equal(stageFor("minimal", own), STAGE.minimal);
+});
+
+test("the editor's 3D view starts solid and realistic once a wall is painted, for the building, a floor or a room", () => {
+  const glass = { theme: "neon", solid: false, walls: "cut" };
+  const solid = { theme: "real", solid: true, walls: "auto" };
+  const house = (settings: object, floor: object = {}, room: object = {}) => ({ settings, floors: [{ rooms: [room], ...floor }] }) as unknown as Parameters<typeof editorLook>[0];
+  assert.deepEqual(editorLook(null), glass);
+  assert.deepEqual(editorLook(house({ wall_paint_inside: null }, { wall_paint_outside: null }, { wall_paint: null })), glass);
+  assert.deepEqual(editorLook(house({ wall_paint_inside: "#8f0019" })), solid);
+  assert.deepEqual(editorLook(house({ wall_paint_outside: "#d4cec0" })), solid);
+  assert.deepEqual(editorLook(house({}, { wall_paint_outside: "#d4cec0" })), solid);
+  assert.deepEqual(editorLook(house({}, {}, { wall_paint: "#859f6c" })), solid);
 });

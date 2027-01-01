@@ -11,6 +11,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
+- **Wall colours show in the editor**: the 3D view beside the plan was always drawn with neon glass walls, which carry no paint, so a wall colour could only be seen after leaving the editor. Once a wall colour is set, the view starts with solid walls in the realistic look, and a new colour shows while you choose it. *Cut*, *Sloped* and *Solid* above the view still change the walls.
 
 ## [0.39.13] - 2026-12-31
 

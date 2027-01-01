@@ -126,6 +126,7 @@ import { planCheckButton, renderPlanCheck } from "./editor/forms/plan-check.ts";
 import { checkPlan, type CheckFinding } from "./editor/ops/plan-check.ts";
 import { printHtml, type PrintTexts } from "./editor/print.ts";
 import { floorImageSvg, imageFileName, saveBlob, svgToPng, type ImageChoice } from "./editor/image-export.ts";
+import { editorLook } from "../themes.ts";
 import { renderKeySheet, renderTour, tourDone, tourDue } from "./editor/first-steps.ts";
 
 /** Items that can be fixed against moving. */
@@ -268,9 +269,9 @@ export class NfEditor extends LitElement {
   private declare _split: boolean;
   /** Share of the width the plan takes next to the 3D pane (0.2 … 0.8). */
   private declare _splitRatio: number;
-  /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves). */
-  private declare _wall3d: WallMode;
-  private declare _solid3d: boolean;
+  /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves); null: nothing picked yet, see `editorLook`. */
+  private declare _wall3d: WallMode | null;
+  private declare _solid3d: boolean | null;
   /** Sidebar beside the 3D pane: pinned open always, or folded to a strip while nothing is selected. */
   private declare _sidePinned: boolean;
   /** The furniture studio while it is open in the side panel. */
@@ -386,8 +387,8 @@ export class NfEditor extends LitElement {
     } catch {
       /* no storage */
     }
-    this._wall3d = "cut";
-    this._solid3d = false;
+    this._wall3d = null;
+    this._solid3d = null;
     this._doc3d = this._doc;
     this._sideOpen = false;
     let pinned = true;
@@ -1130,14 +1131,17 @@ export class NfEditor extends LitElement {
   }
 
   private render3d() {
+    const look = editorLook(this._doc3d);
+    const walls = this._wall3d ?? look.walls;
+    const solid = this._solid3d ?? look.solid;
     return html`<div class="nf-editor-3d">
       ${this.houseTool
         ? nothing
         : html`<div class="nf-seg nf-3d-walls">
-            <button aria-pressed=${this._wall3d === "auto"} @click=${() => (this._wall3d = "auto")}>${this.t("walls_auto")}</button>
-            <button aria-pressed=${this._wall3d === "cut"} @click=${() => (this._wall3d = "cut")}>${this.t("walls_cut")}</button>
-            <button aria-pressed=${this._wall3d === "slope"} title=${this.t("walls_slope_hint")} @click=${() => (this._wall3d = "slope")}>${this.t("walls_slope")}</button>
-            <button aria-pressed=${this._solid3d} title=${this.t("walls_solid_hint")} @click=${() => (this._solid3d = !this._solid3d)}>${this.t("walls_solid")}</button>
+            <button aria-pressed=${walls === "auto"} @click=${() => (this._wall3d = "auto")}>${this.t("walls_auto")}</button>
+            <button aria-pressed=${walls === "cut"} @click=${() => (this._wall3d = "cut")}>${this.t("walls_cut")}</button>
+            <button aria-pressed=${walls === "slope"} title=${this.t("walls_slope_hint")} @click=${() => (this._wall3d = "slope")}>${this.t("walls_slope")}</button>
+            <button aria-pressed=${solid} title=${this.t("walls_solid_hint")} @click=${() => (this._solid3d = !solid)}>${this.t("walls_solid")}</button>
           </div>`}
       ${this.render3dBar()}
       <nf-view3d
@@ -1146,13 +1150,13 @@ export class NfEditor extends LitElement {
         .building=${this._doc3d}
         .floorId=${this.houseTool ? null : this._floorId}
         .roomId=${null}
-        .wallMode=${this.houseTool ? "auto" : this._wall3d}
-        .solidWalls=${!this.houseTool && this._solid3d}
+        .wallMode=${this.houseTool ? "auto" : walls}
+        .solidWalls=${!this.houseTool && solid}
         .explode=${false}
         .keepRoof=${this._tool === "roof" || this._tool === "energy"}
         .markerMode=${"important"}
         .heatMode=${"none"}
-        .theme=${"neon"}
+        .theme=${look.theme}
         .packs=${this.packs}
         .showEnergy=${false}
         .holograms=${this._tool === "energy" ? true : null}

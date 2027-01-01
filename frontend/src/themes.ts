@@ -1,5 +1,7 @@
 // Looks of the 3D view, shared by the main bundle (settings, stage background) and the 3D bundle.
 
+import type { Building } from "./model.ts";
+
 export type Theme = "neon" | "blueprint" | "day" | "own" | "real" | "nordic" | "warm_evening" | "minimal";
 
 // the order is the shader's look number (neon 0 ... own 3, real 4, nordic 5, warm_evening 6, minimal 7): new looks go to the end
@@ -144,3 +146,15 @@ export const STAGE: Record<Exclude<Theme, "own">, { night: [number[], number[]];
     ],
   },
 };
+
+/** Whether somebody painted a wall: of the whole building, of a floor, or of a room. */
+const hasPaint = (b: Pick<Building, "settings" | "floors">): boolean =>
+  !!(b.settings.wall_paint_outside || b.settings.wall_paint_inside) || b.floors.some((f) => f.wall_paint_outside || f.rooms.some((r) => r.wall_paint));
+
+/**
+ * How the 3D view beside the plan shows the house before anything is picked there. The glass walls of the neon look carry no
+ * paint, so a house with painted walls starts solid and realistic: a colour shows while it is being chosen.
+ */
+export function editorLook(building: Pick<Building, "settings" | "floors"> | null | undefined): { theme: Theme; solid: boolean; walls: "auto" | "cut" } {
+  return building && hasPaint(building) ? { theme: "real", solid: true, walls: "auto" } : { theme: "neon", solid: false, walls: "cut" };
+}

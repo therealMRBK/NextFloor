@@ -74,7 +74,7 @@ The *Floor plan* lock stops rooms, walls, openings and outdoor areas from moving
 
 ## Useful switches
 
-- **3D beside** shows the 3D model next to the plan while you draw.
+- **3D beside** shows the 3D model next to the plan while you draw. Once a wall has a colour, its walls start solid in the realistic look, so you see the colour while you choose it.
 - *View as this floor's / room's start* remembers the current 3D camera for later.
 - **Right-click** (or long-press) a spot to pin a [note](plan-tools.md#notes).
 
