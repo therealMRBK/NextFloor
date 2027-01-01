@@ -39,6 +39,15 @@ const NEAR_MODEL = 0.15;
  */
 export const shadeLevel = (level: number): number => 0.12 + 0.88 * Math.min(1, Math.max(0, (level - 0.2) / 0.8)) ** 2;
 
+/**
+ * The level for the shade of a flickering lamp, from its steady `base` and the moment's `level`. Dark orange looks brown, so a flame is drawn
+ * brighter than an even light and only dips a little; otherwise its glass would look unlit.
+ */
+export function flameLevel(base: number, level: number): number {
+  const k = Math.sqrt(shadeLevel(base)) * (1 - 0.4 * (1 - Math.min(1, level / Math.max(base, 0.01))));
+  return 0.2 + 0.8 * Math.sqrt(Math.max(0, k - 0.12) / 0.88);
+}
+
 /** The lamps of one part: those inside it (at most the two farthest apart), else the nearest in the model. */
 export function lampsOf<T extends { at: Rgb }>(part: Box3, model: Box3, lamps: readonly T[]): T[] {
   const inside = (box: Box3, by: number) => lamps.filter((l) => l.at[0] > box.min.x - by && l.at[0] < box.max.x + by && l.at[2] > box.min.z - by && l.at[2] < box.max.z + by && l.at[1] > model.min.y - 0.5 && l.at[1] < model.max.y + 0.5);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
-import { blendStrip, disposeLampParts, drawn, lightModel, shadeLevel, tappedLamp, type ModelLamp } from "./model-lamps.ts";
+import { blendStrip, disposeLampParts, drawn, flameLevel, lightModel, shadeLevel, tappedLamp, type ModelLamp } from "./model-lamps.ts";
 
 const lamp = (entity: string, x: number, shine: ModelLamp["shine"], z = 0): ModelLamp => ({ entity, at: [x, 2, z], shine });
 const red = { color: [1, 0, 0] as [number, number, number], level: 1 };
@@ -59,6 +59,14 @@ test("a model without lamp parts is left alone; brightness covers the whole rang
   assert.ok(shadeLevel(0.12) > 0, "never as dark as a lamp that is off");
   assert.equal(shadeLevel(1), 1);
   assert.equal(shadeLevel(1.5), 1);
+});
+
+test("the shade of a flickering lamp stays bright enough to look lit", () => {
+  const half = 0.2 + 0.8 * Math.sqrt(0.5);
+  assert.ok(shadeLevel(flameLevel(half, half * 0.5)) > 0.55, "at the lowest point of the flicker");
+  assert.ok(shadeLevel(flameLevel(half, half)) > shadeLevel(flameLevel(half, half * 0.5)) + 0.1, "the flicker stays visible");
+  assert.ok(Math.abs(shadeLevel(flameLevel(1, 1)) - 1) < 1e-9);
+  assert.ok(flameLevel(0.28, 0.14) < flameLevel(1, 0.5), "a dim flame is darker than a bright one");
 });
 
 test("a part that is only called a lamp keeps the look of its model until a light belongs to it", () => {
