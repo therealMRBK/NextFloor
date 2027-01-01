@@ -1341,7 +1341,12 @@ export class NfView3d extends LitElement {
     // quiet warnings (a contact that stopped answering) only show in the banner: no pulse, no jump
     const fresh = alerts.filter((a, i) => !this.seenAlerts.has(keys[i]) && !QUIET_ALERTS.has(a.kind));
     this.seenAlerts = new Set(keys);
-    if (keys.join() !== this._alerts.map((a) => `${a.kind}:${a.entity}`).join()) this._alerts = alerts;
+    // A warning may move to another room or change cause without becoming a new alarm.
+    if (alerts.length !== this._alerts.length || alerts.some((a, i) => {
+      const old = this._alerts[i];
+      return a.kind !== old.kind || a.entity !== old.entity || a.roomId !== old.roomId || a.floorId !== old.floorId
+        || a.cause !== old.cause || a.text !== old.text || a.color !== old.color || a.tap !== old.tap;
+    })) this._alerts = alerts;
     const pulsing = alerts.some((a) => !QUIET_ALERTS.has(a.kind));
     if (pulsing && !this.alertTimer) this.alertTimer = setInterval(() => !document.hidden && this.applyTint(), this._low ? 200 : 100);
     if (!pulsing && this.alertTimer) {

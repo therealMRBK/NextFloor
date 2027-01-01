@@ -6,14 +6,10 @@ import { dot, norm, scale, sub } from "./geometry/vec2.ts";
 import { floorWalls, locateOpening, openingHost, pointOnRoomEdge, wallsAcross } from "./geometry/walls.ts";
 import { furnitureFootprint, openingStyle, pointInPolygon, roomOffset, signedArea, type Building, type Floor, type Furniture, type Opening, type Placement, type Room } from "./model.ts";
 import { packItem } from "./packs.ts";
+import { roomViewSource, withRoomViewSource } from "./room-view-source.ts";
 
-// The floor above a staircase can be shown without the floor containing the stair.
-// The card and 3D viewer are separate bundles, so use a shared symbol to carry
-// the original floors without including them in serialized plans.
-const ROOM_VIEW_SOURCE = Symbol.for("nextfloor.room-view-source");
-type RoomViewSource = { floors: readonly Floor[]; floor: Floor };
-export const roomViewSource = (floor: Floor) => (floor as Floor & { [ROOM_VIEW_SOURCE]?: RoomViewSource })[ROOM_VIEW_SOURCE];
-export const withRoomViewSource = (floor: Floor, source: RoomViewSource) => ({ ...floor, [ROOM_VIEW_SOURCE]: source });
+export { roomViewSource, withRoomViewSource } from "./room-view-source.ts";
+
 const isStairContextPiece = (type: string): boolean => type === "stairs" || type === "stairwell" || !!packItem(type)?.hole;
 
 /** Structural furniture may still be visible through a stair opening after its floor has been omitted. */

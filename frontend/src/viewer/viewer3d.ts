@@ -76,7 +76,7 @@ import { SunArc } from "./scene/sun-arc.ts";
 import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
 import { roomViewSource } from "../rooms-only.ts";
 import { connectedStairs, type ConnectedStair } from "./build/stair-context.ts";
-import { generateWalls, wallOptions } from "../geometry/walls.ts";
+import { floorWalls } from "../geometry/walls.ts";
 import { OrbitControls, type OrbitView } from "./controls.ts";
 import { type FoldMasks } from "./fold.ts";
 import { batteryBar, pictureRect, pushFurnitureShape, pushPackGlow, pushPackLamp, pushPackMoving, screenRect, pushFridgeDoors, tiltBuilt } from "./furniture.ts";
@@ -1199,7 +1199,7 @@ export class NextFloorViewer {
       this.alarmGroup.add(ribbon, core);
     } else {
       const floor = b.floors[0];
-      const { walls } = generateWalls(floor.rooms, wallOptions(b.settings), floor.walls ?? []);
+      const walls = floorWalls(floor, b.settings);
       const outline = outlineOf(walls, walls.flatMap((w) => w.footprint));
       const ext = outline.edges;
       if (!ext.length) return;

@@ -11,7 +11,7 @@ import { connectedStairs } from "./viewer/build/stair-context.ts";
 import type { HomeAssistant } from "./types.ts";
 import { emptyBuilding, newFloor, openingStyle, type Building, type Furniture, type Opening, type OutdoorArea, type Room } from "./model.ts";
 import { roomViewSource, roomsOnly } from "./rooms-only.ts";
-import { stairHoles } from "./viewer/build/build.ts";
+import { buildFloorGeometry, stairHoles } from "./viewer/build/build.ts";
 import { bucketWalls, placeOpenings, roofLimits } from "./viewer/build/placement.ts";
 
 const room = (id: string, x0: number, x1: number): Room => ({ id, name: id, area_id: null, points: [[x0, 0], [x1, 0], [x1, 4], [x0, 4]], floor_material: "wood" });
@@ -326,4 +326,59 @@ test("panel isolation keeps alarms on the same and other floors live without wid
   assert.deepEqual(warnings(card), []);
   for (const id of [smoke, water, window]) hass.states[id] = { ...hass.states[id], state: "off" };
   assert.deepEqual(warnings(panel), []);
+});
+
+test("shared openings retain their vertical span, wall profile and interior status on either side", () => {
+  for (const profile of ["ceiling", "low", "slope", "normal"]) {
+    const b = house();
+    const f = b.floors[0];
+    const a = f.rooms[0];
+    a.floor_offset = -0.4;
+    f.rooms[1].floor_offset = 0.3;
+    if (profile === "ceiling") a.ceiling = 1.8;
+    if (profile === "low") a.wall_heights = [null, 1.7];
+    if (profile === "slope") {
+      a.wall_heights = [null, 1.5];
+      a.wall_slopes = [null, 2.4];
+    }
+    f.openings = [
+      opening("door", "a", "door", { edge: 1, offset: 1, sill: 0, height: 2.4 }),
+      opening("window", "b", "window", { edge: 3, offset: 1, sill: 0.7, height: 1.3 }),
+    ];
+    const render = (floor: typeof f) => buildFloorGeometry(floor, b.settings.wall_exterior, b.settings.wall_interior);
+    const geometry = (floor: typeof f) => render(floor).openings.map((o) => [o.opening.id, o.sill, o.top, o.exterior]);
+    const full = geometry(f);
+    assert.equal(full.length, 2);
+    assert.equal(full[0][1], -0.4);
+    for (const id of ["a", "b"]) {
+      const view = roomsOnly(b, [id]).floors[0];
+      assert.deepEqual(geometry(view), full, profile + " / " + id);
+      const walls = floorWalls(view, b.settings);
+      assert.equal(walls.length, 4);
+      const shared = walls.find((w) => w.sources.length === 2 && w.sources.some((s) => s.room_id === "a"))!;
+      const { buckets, wallBucket } = bucketWalls(walls, view);
+      assert.equal(Math.sign(buckets[wallBucket.get(shared)!]![0]), id === "a" ? 1 : -1);
+    }
+  }
+});
+
+test("a free wall close to the room boundary keeps the opening direction and hinge", () => {
+  const b = house();
+  const floor = b.floors[0];
+  floor.walls = [{ id: "partition", a: [3.9, 3.8], b: [3.9, 0.2] }];
+  floor.openings = [opening("door", "partition", "door", { wall: "partition", sill: 0 })];
+  const draw = (f: typeof floor) => buildFloorGeometry(f, b.settings.wall_exterior, b.settings.wall_interior).openings[0];
+  const before = draw(floor);
+  const after = draw(roomsOnly(b, ["a"]).floors[0]);
+  assert.deepEqual(after.toRoom, before.toRoom);
+  assert.equal(after.hingeAtStart, before.hingeAtStart);
+});
+
+test("an open edge set on the hidden side does not become a solid exterior wall", () => {
+  const b = house();
+  b.floors[0].rooms[1].wall_heights = [null, null, null, 0];
+  const view = roomsOnly(b, ["a"]).floors[0];
+  const geo = buildFloorGeometry(view, b.settings.wall_exterior, b.settings.wall_interior);
+  assert.equal(geo.walls2d.length, 3);
+  assert.deepEqual(geo.openRooms, []);
 });

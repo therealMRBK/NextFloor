@@ -10,7 +10,7 @@
 //   fold = 32 + b    lower wall part: always visible, glass when the bucket is
 //   fold = 48 + b    top face of the lower part at the cut height: visible while bucket b is cut
 
-import { generateWalls } from "../../geometry/walls.ts";
+import { floorWallLayout } from "../../geometry/walls.ts";
 import { mergeHoles } from "../../geometry/holes.ts";
 import { isShapedStair, stairOpeningInPlan } from "../../geometry/stairs.ts";
 import { furnitureFootprint, isLamp, roomsReachingUp, type Floor, type SolarField, type Vec2 } from "../../model.ts";
@@ -49,12 +49,12 @@ export function buildFloorGeometry(
   wallMaterial?: WallMaterial,
   connected: ConnectedStair[] = [],
 ): FloorGeometry {
-  const { walls, open: openRooms } = generateWalls(floor.rooms, { exterior: wallExterior, interior: wallInterior, ...(asDrawn ? { asDrawn } : {}) }, floor.walls ?? []);
+  const { walls, open: openRooms } = floorWallLayout(floor, { exterior: wallExterior, interior: wallInterior, asDrawn });
   const limits = roofLimits(roofUnder);
   const hasRoof = !!roofUnder;
 
   const floors = buildFloors(floor, holes);
-  const { buckets, wallBucket } = bucketWalls(walls);
+  const { buckets, wallBucket } = bucketWalls(walls, floor);
   const { openings, spans } = placeOpenings(floor, walls, wallBucket, limits);
 
   const wallBuf = new GeoBuffer(false, true);
