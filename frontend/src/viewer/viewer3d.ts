@@ -1361,8 +1361,8 @@ export class NextFloorViewer {
     this.climateSpots = new Map(
       this.climateOn
         ? this.floors.map((fv) => {
-            const { walls2d, wallBuckets, openings, openRooms } = fv.geo;
-            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer)), things: obstaclesOf(fv.floor, walls2d, wallBuckets, openings) }];
+            const { walls2d, wallBuckets, openings, openRooms, roofUnder } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer), roofUnder), things: obstaclesOf(fv.floor, walls2d, wallBuckets, openings, roofUnder) }];
           })
         : [],
     );
