@@ -269,7 +269,7 @@ export class NextFloorViewer {
   private roofWindows = new Map<string, RoofWindowState>();
   private roofWindowsKey = "";
   private persons: PersonPin[] = [];
-  private modelLights = new Map<string, { entity: string; shine: Shine | null }>();
+  private modelLights = new Map<string, { entity: string; shine: Shine | null; effect?: string }>();
   private readonly personPins = new Map<string, HTMLDivElement>();
   private floorInfo = new Map<string, string>();
   /** Text behind the room names (the "values" heat mode: temperature, humidity, CO₂ per room). */
@@ -1428,7 +1428,7 @@ export class NextFloorViewer {
   }
 
   /** Lights of own 3D models that are linked to a light themselves (by furniture id). */
-  setModelLights(lights: Map<string, { entity: string; shine: Shine | null }>): void {
+  setModelLights(lights: Map<string, { entity: string; shine: Shine | null; effect?: string }>): void {
     this.modelLights = lights;
     this.lightModels();
     this.invalidate();
@@ -1449,7 +1449,7 @@ export class NextFloorViewer {
         });
       for (const { group, furnitureId } of placed) {
         const own = this.modelLights.get(furnitureId);
-        const hasLamps = lightModel(group, lamps, own ? { entity: own.entity, at: [base.x + group.position.x, base.y + group.position.y, base.z + group.position.z], shine: own.shine } : null);
+        const hasLamps = lightModel(group, lamps, own ? { entity: own.entity, at: [base.x + group.position.x, base.y + group.position.y, base.z + group.position.z], shine: animateGlow(own.shine, own.effect, this.effectTime) } : null);
         if (hasLamps) group.visible = !this.lowered || group.position.y <= fv.floor.cut_height;
       }
     }
