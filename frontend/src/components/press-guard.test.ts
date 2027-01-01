@@ -66,6 +66,30 @@ test("a long press that ends without a click does not swallow the next tap", () 
   assert.equal(clicks(), 1);
 });
 
+test("another finger that presses before the late click of the long press does not let that click through", () => {
+  for (const id of [FINGER, undefined]) {
+    const { send, clicks } = page();
+    send("pointerup", FINGER);
+    send("pointerdown", OTHER);
+    send("click", id);
+    assert.equal(clicks(), 0);
+    send("pointerup", OTHER);
+    send("click", id === undefined ? undefined : OTHER);
+    assert.equal(clicks(), 1);
+  }
+});
+
+test("another finger that was already down and lifts last keeps its own click", () => {
+  for (const id of [OTHER, undefined]) {
+    const { send, clicks } = page();
+    send("pointerdown", OTHER);
+    send("pointerup", FINGER);
+    send("pointerup", OTHER);
+    send("click", id);
+    assert.equal(clicks(), 1);
+  }
+});
+
 test("a click long after the release counts, also without a press before it", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {

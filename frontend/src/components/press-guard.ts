@@ -13,16 +13,19 @@ const CAPTURE = { capture: true };
 export function swallowPressClick(target: EventTarget, pointerId: number): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let released = false;
+  /** The pointer that was let go last: a click that names no pointer belongs to it. */
+  let last: number | undefined;
   const mine = (e: Event) => (e as PointerEvent).pointerId === pointerId;
   const click = (e: Event) => {
     const { pointerId: id, detail } = e as PointerEvent;
-    // a browser whose clicks do not name their pointer: a click made by hand counts its presses in `detail`
-    if (!released || detail === 0 || (id !== undefined && id !== pointerId)) return;
+    // a click made by hand counts its presses in `detail`
+    if (!released || detail === 0 || (id ?? last) !== pointerId) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     stop();
   };
   const up = (e: Event) => {
+    last = (e as PointerEvent).pointerId;
     if (!mine(e)) return;
     released = true;
     timer = setTimeout(stop, CLICK_AFTER_RELEASE_MS);
@@ -30,10 +33,8 @@ export function swallowPressClick(target: EventTarget, pointerId: number): void 
   const cancel = (e: Event) => {
     if (mine(e)) stop();
   };
-  // after the release the next press is a new one, by whichever finger; until then other fingers change nothing
-  const down = (e: Event) => {
-    if (released || mine(e)) stop();
-  };
+  // the click can come late, when another finger already presses: only this pointer's own next press is surely a new one
+  const down = cancel;
   const listeners = { click, pointerup: up, pointercancel: cancel, pointerdown: down };
   const stop = () => {
     clearTimeout(timer);
