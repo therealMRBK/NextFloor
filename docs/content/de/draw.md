@@ -74,7 +74,7 @@ Das Schloss *Grundriss* verhindert, dass Räume, Wände, Öffnungen und Außenfl
 
 ## Nützliche Schalter
 
-- **3D daneben** zeigt das 3D-Modell neben dem Plan, während du zeichnest.
+- **3D daneben** zeigt das 3D-Modell neben dem Plan, während du zeichnest. Sobald eine Wand eine Farbe hat, starten die Wände dort geschlossen und im realistischen Look, damit du die Farbe schon beim Aussuchen siehst.
 - *Ansicht als Start der Etage / des Raums* merkt sich die aktuelle 3D-Kamera.
 - **Rechtsklick** (oder langes Tippen) auf eine Stelle heftet eine [Notiz](plan-tools.md#notizen) an.
 

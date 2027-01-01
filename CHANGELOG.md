@@ -12,6 +12,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
+### Fixed
+
+- **Wall colours show in the editor**: the 3D view beside the plan was always drawn with neon glass walls, which carry no paint, so a wall colour could only be seen after leaving the editor. Once a wall of the floor you edit has a colour, the view starts with solid walls in the realistic look, and a new colour shows while you choose it. *Cut*, *Sloped* and *Solid* above the view still change the walls.
+
 ## [0.39.14] - 2027-01-01
 
 ### Added
