@@ -6,6 +6,7 @@
 // walls are mitred by intersecting the face lines of the neighbouring walls.
 
 import { pointInPolygon, signedArea, type Floor, type FreeWall, type Opening, type Room, type Vec2 } from "../model.ts";
+import { roomViewSource } from "../room-view-source.ts";
 import { facingGaps, type FacingGap } from "./gaps.ts";
 import { cleanPolygon, computeCorners, mergeCollinear, type Draft, type WallSource } from "./wall-corners.ts";
 import { add, cross, dot, norm, scale, sub, unit } from "./vec2.ts";
@@ -398,10 +399,16 @@ export function wallOptions(settings: WallSettings): WallOptions {
 
 /** The walls of a floor as the plan builds them. */
 export function floorWalls(floor: Pick<Floor, "rooms" | "walls">, settings: WallSettings): Wall[] {
-  return generateWalls(floor.rooms, wallOptions(settings), floor.walls ?? []).walls;
+  return floorWallLayout(floor, wallOptions(settings)).walls;
 }
 
-export function generateWalls(rooms: readonly Room[], options: WallOptions, free: readonly FreeWall[] = []): WallResult {
+/** Pair edges before filtering so a hidden neighbour still sets shared heights, gaps and open edges. */
+export function floorWallLayout(floor: Pick<Floor, "rooms" | "walls">, options: WallOptions): WallResult {
+  const source = roomViewSource(floor)?.floor;
+  return generateWalls(source?.rooms ?? floor.rooms, options, floor.walls, source && new Set(floor.rooms.map((r) => r.id)));
+}
+
+export function generateWalls(rooms: readonly Room[], options: WallOptions, free: readonly FreeWall[] = [], visible?: ReadonlySet<string>): WallResult {
   const eps = options.eps ?? 0.005;
   const warnings: string[] = [];
   const vertices = vertexList(eps);
@@ -435,7 +442,7 @@ export function generateWalls(rooms: readonly Room[], options: WallOptions, free
   open.push(...between.open);
 
   // free walls count as interior walls of the room they stand in (the same room on both sides)
-  const drafts = paired;
+  const drafts = visible ? paired.filter((wall) => wall.sources.some((s) => visible.has(s.room_id))) : paired;
   freeWalls.forEach((w, i) => {
     const [ia, ib] = freeEnds[i];
     if (ia === ib) return;
@@ -470,7 +477,7 @@ export function generateWalls(rooms: readonly Room[], options: WallOptions, free
       ...(w.between ? { between: true as const } : {}),
     };
   });
-  return { walls, warnings: [...new Set(warnings)], open };
+  return { walls, warnings: [...new Set(warnings)], open: visible ? open.filter(([a, b]) => visible.has(a) && visible.has(b)) : open };
 }
 
 // ---------------------------------------------------------------- locating things on walls

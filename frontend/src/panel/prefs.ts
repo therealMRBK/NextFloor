@@ -21,6 +21,7 @@ export interface DevicePrefs {
   /** "#rrggbb", or null for the stock accent. */
   accent: string | null;
   floorStack: FloorStack;
+  isolateRoom: boolean;
   roomNames: boolean;
   /** The names under devices and markers in the 3D view. */
   deviceNames: boolean;
@@ -93,6 +94,7 @@ const CODECS: { [K in keyof DevicePrefs]: Codec<DevicePrefs[K]> } = {
   clock: word("clock", ["none", "top_left", "top_right", "bottom_left", "bottom_right"], "none"),
   accent: { name: "accent", fallback: null, read: (raw) => (/^#[0-9a-f]{6}$/i.test(raw) ? raw : null), write: (value) => value ?? "" },
   floorStack: word("floor_stack", ["dim", "stacked", "single"], "dim"),
+  isolateRoom: flag("isolate_room", false),
   roomNames: flag("room_names", true),
   deviceNames: flag("device_names", true),
   sunShadows: flag("sun_shadows", true),

@@ -1,6 +1,7 @@
 // Doors, windows and garage doors: which entities belong to each opening, and what state they are in.
 
 import type { Floor, Opening } from "../model.ts";
+import { roomViewSource } from "../rooms-only.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 import { isUnavailable, kindOf } from "./kinds.ts";
 import { roomEntities } from "./registry.ts";
@@ -77,10 +78,14 @@ function linksOf(o: Opening, automaticCover: string | undefined, automaticContac
  */
 export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): Map<string, OpeningEntities> {
   const result = new Map<string, OpeningEntities>();
-  for (const floor of floors) {
+  for (const view of floors) {
+    // A shared opening may move to the opposite wall for drawing. Match in the original
+    // area and order (including hidden siblings), then expose only the visible IDs.
+    const floor = roomViewSource(view)?.floor ?? view;
+    const visible = floor === view ? null : new Set(view.openings.map((o) => o.id));
     for (const room of floor.rooms) {
       const openings = floor.openings.filter((o) => o.room_id === room.id).sort((a, b) => a.edge - b.edge || a.offset - b.offset);
-      if (openings.length === 0) continue;
+      if (!openings.length || (visible && !openings.some((o) => visible.has(o.id)))) continue;
       const entities = roomEntities(hass, room);
       const deviceClass = (id: string) => hass.states[id]?.attributes.device_class as string | undefined;
       const binaries = (classes: (cls: string) => boolean) => entities.filter((id) => kindOf(id) === "binary" && classes(deviceClass(id) ?? ""));
@@ -94,6 +99,7 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
       const garageContact = assign(ofType("garage"), binaries((c) => c === "garage_door"));
 
       for (const o of openings) {
+        if (visible && !visible.has(o.id)) continue;
         const covers = o.type === "window" ? windowBlind : o.type === "garage" ? garageCover : null;
         const contacts = o.type === "window" ? windowContact : o.type === "garage" ? garageContact : doorContact;
         result.set(o.id, linksOf(o, covers?.get(o.id), contacts.get(o.id)));
@@ -101,7 +107,7 @@ export function openingEntities(hass: HomeAssistant, floors: readonly Floor[]): 
     }
     // an opening in a free wall that stands in no room carries the wall's id as its room: there is no area to match from, but
     // what was linked by hand still counts. Without an entry its blind was never drawn and a tap did nothing (#115).
-    for (const o of floor.openings) if (!result.has(o.id) && !floor.rooms.some((r) => r.id === o.room_id)) result.set(o.id, linksOf(o, undefined, undefined));
+    for (const o of view.openings) if (!result.has(o.id) && !floor.rooms.some((r) => r.id === o.room_id)) result.set(o.id, linksOf(o, undefined, undefined));
   }
   return result;
 }

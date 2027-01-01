@@ -18,7 +18,7 @@ import { lightAnimation, lightEffectSource } from "../light-effects.ts";
 import { hexColor, ON_AMBER, pinEffect, stateLook } from "../on-look.ts";
 import type { PlacementInfo } from "../plugins/api.ts";
 import { onPluginsChanged, pluginTap } from "../plugins/registry.ts";
-import { alertColor, alertSources, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert, type AlertSources } from "../alerts.ts";
+import { alertColor, alertScope, alertText, contactsPending, findAlerts, QUIET_ALERTS, type Alert } from "../alerts.ts";
 import { iconPath, iconSvg, mdiIcon } from "../icons.ts";
 import { deviceSensors, energySummary, findConsumers, powerSensorFor, readPower, subMeterIds, subMeterLabel, carConsumers, staleChargingSourceConsumerIds, chargingSource, CABLE_REACH, withoutFedCars, type Consumer, type EnergySummary } from "../energy.ts";
 import { mapCredit, mapShown } from "../map-geo.ts";
@@ -100,6 +100,7 @@ export class NfView3d extends LitElement {
   static properties = {
     hass: { attribute: false },
     building: { attribute: false },
+    alertBuilding: { attribute: false },
     floorId: { attribute: false },
     roomId: { attribute: false },
     wallMode: { attribute: false },
@@ -226,6 +227,7 @@ export class NfView3d extends LitElement {
   private stopAnnouncements: (() => void) | null = null;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   declare building: Building | null;
+  declare alertBuilding?: Building;
   declare floorId: string | null;
   declare roomId: string | null;
   declare wallMode: WallMode;
@@ -389,7 +391,7 @@ export class NfView3d extends LitElement {
   private declare _alerts: Alert[];
   /** The warning bar unfolded by a tap on "+N": every warning, in as many rows as needed (D#52). */
   private declare _alertsAll: boolean;
-  private alertSrc: AlertSources | null = null;
+  private warningScope: ReturnType<typeof alertScope> | null = null;
   private alertTimer: ReturnType<typeof setInterval> | undefined;
   /** Looks again at contacts that went unavailable, until their grace time has passed. */
   private contactTimer: ReturnType<typeof setInterval> | undefined;
@@ -922,7 +924,7 @@ export class NfView3d extends LitElement {
     if (changed.has("building") || changed.has("theme") || changed.has("ownLook") || changed.has("floorThumbs") || changed.has("packs")) this.scheduleThumbs();
     // markers shown by kind outside the opened room change with the room
     const byRoom = this.markersOutside ? ["markersOutside", "floorId", "roomId"] : ["markersOutside"];
-    const forced = this.pluginsDirty || ["building", "markerMode", "lightMarkers", "heatMode", "flows", "alerts", "dimmed", ...byRoom].some((k) => changed.has(k));
+    const forced = this.pluginsDirty || ["building", "alertBuilding", "markerMode", "lightMarkers", "heatMode", "flows", "alerts", "dimmed", ...byRoom].some((k) => changed.has(k));
     this.pluginsDirty = false;
     if (forced || changed.has("hass")) this.syncDevices(forced);
     if (changed.has("autoOrbit")) v.setAutoOrbit(this.autoOrbit ? 0.06 : 0);
@@ -1065,14 +1067,15 @@ export class NfView3d extends LitElement {
       this.furnitureLinks = furnitureEntities(hass, b.floors);
       this.linkedRegistry = hass.entities;
       this.findIndex = null;
-      this.alertSrc = this.alerts ? alertSources(hass, b, this.weatherEntityId, this.openingLinks) : null;
+      this.warningScope = this.alerts ? alertScope(hass, b, this.openingLinks, this.weatherEntityId, this.alertBuilding) : null;
       this.watched = watchedEntities({
         hass,
         building: b,
-        openingLinks: this.openingLinks,
+        // Hidden window contacts can raise rain warnings even with contact warnings off.
+        openingLinks: this.warningScope?.links ?? this.openingLinks,
         furnitureLinks: this.furnitureLinks,
         needsRoomSensors: this.heatMode !== "none" || this.roomLabels,
-        alertSources: this.alertSrc,
+        alertSources: this.warningScope?.sources ?? null,
         weatherEntityId: this.weatherEntityId,
       });
       force = true;
@@ -1178,7 +1181,8 @@ export class NfView3d extends LitElement {
     const types = new Map(b.floors.flatMap((f) => f.openings.map((o) => [o.id, o.type] as const)));
     const openingStates = withFrontIds(new Map([...this.openingLinks!].map(([id, e]) => [id, openingState(hass, e, types.get(id))])), b.floors);
     v.setOpeningStates(openingStates);
-    this.setAlerts(this.alertSrc ? findAlerts(hass, b, this.alertSrc, this.openingLinks!) : []);
+    const scope = this.warningScope;
+    this.setAlerts(scope ? findAlerts(hass, scope.building, scope.sources, scope.links) : []);
     this.watchLostContacts(hass);
     // the floor pictures follow lamps and blinds (not sensors), at most every few seconds
     const lampSig = [...deviceMarkers, ...furniture.markers].map((m) => `${m.id}:${m.glow ? `${m.glow.level.toFixed(1)}/${m.glow.color.map((c) => c.toFixed(1)).join("/")}` : 0}`).join(";") + "|" + [...openingStates].map(([id, o]) => `${id}:${o.open}:${o.cover === null ? "-" : o.cover.toFixed(1)}:${o.cover2 == null ? "-" : o.cover2.toFixed(1)}`).join(";");
@@ -1319,11 +1323,11 @@ export class NfView3d extends LitElement {
    * unavailable, look again every minute.
    */
   private watchLostContacts(hass: HomeAssistant): void {
-    const waiting = !!this.alertSrc && !this._travel && contactsPending(hass, this.alertSrc);
+    const waiting = !!this.warningScope && !this._travel && contactsPending(hass, this.warningScope.sources);
     if (waiting && !this.contactTimer)
       this.contactTimer = setInterval(() => {
-        const b = this.building;
-        if (this.alertSrc && b && this.hass && this.openingLinks && !this._travel) this.setAlerts(findAlerts(this.hass, b, this.alertSrc, this.openingLinks));
+        const scope = this.warningScope;
+        if (scope && this.hass && !this._travel) this.setAlerts(findAlerts(this.hass, scope.building, scope.sources, scope.links));
       }, 60_000);
     if (!waiting && this.contactTimer) {
       clearInterval(this.contactTimer);
@@ -1337,7 +1341,12 @@ export class NfView3d extends LitElement {
     // quiet warnings (a contact that stopped answering) only show in the banner: no pulse, no jump
     const fresh = alerts.filter((a, i) => !this.seenAlerts.has(keys[i]) && !QUIET_ALERTS.has(a.kind));
     this.seenAlerts = new Set(keys);
-    if (keys.join() !== this._alerts.map((a) => `${a.kind}:${a.entity}`).join()) this._alerts = alerts;
+    // A warning may move to another room or change cause without becoming a new alarm.
+    if (alerts.length !== this._alerts.length || alerts.some((a, i) => {
+      const old = this._alerts[i];
+      return a.kind !== old.kind || a.entity !== old.entity || a.roomId !== old.roomId || a.floorId !== old.floorId
+        || a.cause !== old.cause || a.text !== old.text || a.color !== old.color || a.tap !== old.tap;
+    })) this._alerts = alerts;
     const pulsing = alerts.some((a) => !QUIET_ALERTS.has(a.kind));
     if (pulsing && !this.alertTimer) this.alertTimer = setInterval(() => !document.hidden && this.applyTint(), this._low ? 200 : 100);
     if (!pulsing && this.alertTimer) {
@@ -2271,7 +2280,7 @@ export class NfView3d extends LitElement {
   }
 
   private renderAlerts() {
-    const b = this.building;
+    const b = this.warningScope?.building ?? this.building;
     if (!this._alerts.length || !b) return nothing;
     // how many at once and in how many rows is set under House → Own warnings (D#52)
     const max = Math.max(1, Math.min(12, b.settings.alerts_max ?? 3));

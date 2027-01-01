@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Single room** in the panel shows just the selected room while keeping room navigation available. Warnings still cover the whole building. Close the room to see the full plan again (#474).
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 
 ### Changed

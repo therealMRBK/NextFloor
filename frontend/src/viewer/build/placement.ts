@@ -2,6 +2,7 @@
 
 import { collinearRun, crossesTees, locateOpening, openingHost, runSpanOn, wallsAcross, type Wall } from "../../geometry/walls.ts";
 import { pointInPolygon, roomOffset, type Floor, type Vec2 } from "../../model.ts";
+import { roomViewSource } from "../../room-view-source.ts";
 import { SECTORS } from "./look.ts";
 import { unit } from "./outline.ts";
 import type { OpeningInfo, Span } from "./types.ts";
@@ -17,17 +18,21 @@ export const wallHeight = (wall: Wall, floorHeight: number): number =>
  * Sorts the walls into buckets by the direction they face: all interior walls are one bucket, exterior walls fall into
  * compass sectors. A bucket is what folds away together.
  */
-export function bucketWalls(walls: Wall[]): { buckets: (Vec2 | null)[]; wallBucket: Map<Wall, number> } {
+export function bucketWalls(walls: Wall[], floor?: Floor): { buckets: (Vec2 | null)[]; wallBucket: Map<Wall, number> } {
+  const visible = floor && roomViewSource(floor) && new Set(floor.rooms.map((r) => r.id));
   const indexOfKey = new Map<string, number>();
   const buckets: (Vec2 | null)[] = [];
   const wallBucket = new Map<Wall, number>();
   for (const wall of walls) {
     let key = "interior";
     let normal: Vec2 | null = null;
-    if (wall.exterior) {
+    // A cut boundary folds away from the visible room but keeps its interior geometry.
+    const left = !!wall.roomLeft && visible?.has(wall.roomLeft);
+    const right = !!wall.roomRight && visible?.has(wall.roomRight);
+    if (wall.exterior || (visible && left !== right)) {
       const [dx, dz] = [wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]];
       const length = Math.hypot(dx, dz) || 1;
-      const out: Vec2 = [dz / length, -dx / length]; // the right normal: away from the room
+      const out: Vec2 = right ? [-dz / length, dx / length] : [dz / length, -dx / length];
       const sector = ((Math.round((Math.atan2(out[1], out[0]) / (2 * Math.PI)) * SECTORS) % SECTORS) + SECTORS) % SECTORS;
       key = `s${sector}`;
       const angle = (sector / SECTORS) * 2 * Math.PI;
@@ -119,6 +124,8 @@ function freeWallRoomLeft(floor: Floor, wall: Wall, leftNormal: Vec2, s: number)
 
 /** Puts every opening onto its wall: its span along the wall, the side the room is on, its sill and top. */
 export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall, number>, limits: ReturnType<typeof roofLimits>): { openings: OpeningInfo[]; spans: Map<Wall, Span[]> } {
+  const source = roomViewSource(floor)?.floor;
+  const originals = source && new Map(source.openings.map((o) => [o.id, o]));
   const spans = new Map<Wall, Span[]>();
   const openings: OpeningInfo[] = [];
   for (const o of floor.openings) {
@@ -137,12 +144,14 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
     const leftNormal: Vec2 = [-axis[1], axis[0]];
     // in a free wall the "room" side is the side a room of the floor lies on, else the left of the wall as drawn (#213)
     const hp = host.room.points;
-    const drawnLeft = wall.free ? freeWallRoomLeft(floor, wall, leftNormal, s) ?? axis[0] * (hp[1][0] - hp[0][0]) + axis[1] * (hp[1][1] - hp[0][1]) > 0 : wall.roomLeft === o.room_id;
+    const drawnLeft = wall.free ? freeWallRoomLeft(source ?? floor, wall, leftNormal, s) ?? axis[0] * (hp[1][0] - hp[0][0]) + axis[1] * (hp[1][1] - hp[0][1]) > 0 : wall.roomLeft === o.room_id;
     // a window can be turned round by hand when the plan has its sides the other way (#213)
     const roomOnLeft = o.type === "window" && o.swing === "out" ? !drawnLeft : drawnLeft;
     const toRoom: Vec2 = roomOnLeft ? leftNormal : [-leftNormal[0], -leftNormal[1]];
     // sill and top count from the floor of the opening's room, which may lie on its own level (#57)
-    const level = roomOffset(floor.rooms.find((r) => r.id === o.room_id));
+    // The visible side controls the drawing direction, not the lower clamp on a sunken doorway.
+    const original = originals?.get(o.id) ?? o;
+    const level = roomOffset((source ?? floor).rooms.find((r) => r.id === original.room_id));
     const runTops = run.map((r) => ({ r, tops: wallTops(r.wall, floor.height, limits) }));
     /** The wall of the run at a point along it (the first one reaching it), with its tops. */
     const topsAt = (u: number) => runTops.find(({ r }) => runSpanOn(r, u - 1e-6, u + 1e-6) !== null) ?? runTops[0];
@@ -161,9 +170,9 @@ export function placeOpenings(floor: Floor, walls: Wall[], wallBucket: Map<Wall,
             const part = runSpanOn(r, s0, s0 + width);
             return part ? tops.lowestTop(part[0], part[1]) : Infinity;
           }),
-          level + o.sill + o.height + 0.02,
+          level + original.sill + o.height + 0.02,
         ) - 0.02;
-    const sill = Math.max(Math.min(0, level), Math.min(level + o.sill, top - 0.1));
+    const sill = Math.max(Math.min(0, level), Math.min(level + original.sill, top - 0.1));
     // looking at the wall from the room, "right" is (toRoom.z, -toRoom.x)
     const right: Vec2 = [toRoom[1], -toRoom[0]];
     const startIsLeft = axis[0] * right[0] + axis[1] * right[1] > 0;

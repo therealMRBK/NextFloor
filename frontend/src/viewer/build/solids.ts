@@ -1,5 +1,6 @@
 // The wall solids: every wall cut into pieces at its openings, built as prisms that fold away above the cut height.
 
+import { roomViewSource } from "../../room-view-source.ts";
 import type { Wall } from "../../geometry/walls.ts";
 import { DEFAULT_PAINT_INSIDE, DEFAULT_PAINT_OUTSIDE, pointInPolygon, roomOffset, type BuildingSettings, type Floor, type Vec2 } from "../../model.ts";
 import { CAP_OFFSET, cutAbove, LOWER_OFFSET, PAINT_OFFSET, pushPrism, triangulate, type GeoBuffer } from "../geo.ts";
@@ -219,7 +220,7 @@ export function buildWallSolids(
     const tops = wallTops(wall, floor.height, limits);
     const { H, topAt } = tops;
     // a wall beside a room on a lower level reaches down to that room's floor
-    const lowest = Math.min(0, ...[wall.roomLeft, wall.roomRight].map((id) => roomOffset(floor.rooms.find((r) => r.id === id))));
+    const lowest = Math.min(0, ...[wall.roomLeft, wall.roomRight].map((id) => roomOffset((roomViewSource(floor)?.floor ?? floor).rooms.find((r) => r.id === id))));
     const pieces = piecesOf(list, H, lowest - SLAB);
     // under a roof the pieces are cut into short steps, so each step's top lies in one roof plane
     const length = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]);

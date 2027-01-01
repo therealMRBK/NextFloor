@@ -11,7 +11,7 @@ test("nothing stored gives the defaults", () => {
   const prefs = new PrefStore(memory()).load();
   assert.deepEqual(prefs, {
     explode: true, keepRoof: false, solidWalls: false, quality: "auto", stats: false, markers: "important", heat: "none", theme: "neon", autoDay: "nordic", autoNight: "warm_evening", accent: null,
-    floorStack: "dim", roomNames: true, clean: false, navWrap: false, weather: true, timeSlider: false, menuOpen: false, keepCamera: false, readable: false, viewOnly: false, plain: false, rightBack: false, zoom: 100, clock: "none",
+    floorStack: "dim", isolateRoom: false, roomNames: true, clean: false, navWrap: false, weather: true, timeSlider: false, menuOpen: false, keepCamera: false, readable: false, viewOnly: false, plain: false, rightBack: false, zoom: 100, clock: "none",
     deviceNames: true, sunShadows: true, screenName: "", announceMuted: false, glassWalls: 20,
   });
 });
@@ -95,4 +95,15 @@ test("the glass walls' opacity is kept in whole percent between 0 and 100", () =
   new PrefStore(storage).save("glassWalls", 0);
   assert.equal(new PrefStore(storage).load().glassWalls, 0);
   assert.equal(new PrefStore(memory({ "nextfloor.glass_walls": "abc" })).load().glassWalls, 20);
+});
+
+test("room isolation persists independently of floor stacking", () => {
+  const storage = memory();
+  const store = new PrefStore(storage);
+  store.save("isolateRoom", true);
+  store.save("floorStack", "stacked");
+  assert.equal(new PrefStore(storage).load().isolateRoom, true);
+  store.save("isolateRoom", false);
+  assert.equal(new PrefStore(storage).load().isolateRoom, false);
+  assert.equal(store.load().floorStack, "stacked");
 });

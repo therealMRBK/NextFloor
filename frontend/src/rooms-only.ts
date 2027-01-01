@@ -4,16 +4,12 @@
 import { holePartInRoom } from "./geometry/holes.ts";
 import { dot, norm, scale, sub } from "./geometry/vec2.ts";
 import { floorWalls, locateOpening, openingHost, pointOnRoomEdge, wallsAcross } from "./geometry/walls.ts";
-import { furnitureFootprint, pointInPolygon, roomOffset, signedArea, type Building, type Floor, type Furniture, type Opening, type Placement, type Room } from "./model.ts";
+import { furnitureFootprint, openingStyle, pointInPolygon, roomOffset, signedArea, type Building, type Floor, type Furniture, type Opening, type Placement, type Room } from "./model.ts";
 import { packItem } from "./packs.ts";
+import { roomViewSource, withRoomViewSource } from "./room-view-source.ts";
 
-// The floor above a staircase can be shown without the floor containing the stair.
-// The card and 3D viewer are separate bundles, so use a shared symbol to carry
-// the original floors without including them in serialized plans.
-const ROOM_VIEW_SOURCE = Symbol.for("nextfloor.room-view-source");
-type RoomViewSource = { floors: readonly Floor[]; floor: Floor };
-export const roomViewSource = (floor: Floor) => (floor as Floor & { [ROOM_VIEW_SOURCE]?: RoomViewSource })[ROOM_VIEW_SOURCE];
-export const withRoomViewSource = (floor: Floor, source: RoomViewSource) => ({ ...floor, [ROOM_VIEW_SOURCE]: source });
+export { roomViewSource, withRoomViewSource } from "./room-view-source.ts";
+
 const isStairContextPiece = (type: string): boolean => type === "stairs" || type === "stairwell" || !!packItem(type)?.hole;
 
 /** Structural furniture may still be visible through a stair opening after its floor has been omitted. */
@@ -23,14 +19,20 @@ export function roomViewStairPieces(building: Building): Furniture[] {
 }
 
 /** Retain openings in a shared wall even when their owning room is hidden. */
-function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settings"]): Opening[] {
+function visibleOpenings(floor: Floor, rooms: Room[], freeWalls: ReadonlySet<string>, settings: Building["settings"]): Opening[] {
   const keep = new Set(rooms.map((r) => r.id));
   const walls = floorWalls(floor, settings);
   return floor.openings.flatMap((o): Opening[] => {
-    if (keep.has(o.room_id)) return [o];
-    if (o.wall) return [];
+    // A free wall is the host even when room_id contains the wall ID.
+    if (o.wall) return freeWalls.has(o.wall) ? [o] : [];
+    const owned = keep.has(o.room_id);
+    if (owned && o.type !== "door") return [o];
     const host = openingHost(o, floor.rooms, floor.walls ?? []);
     const hit = host && locateOpening(walls, o, host);
+    // Removing a neighbour turns the shared wall into an exterior wall. Resolve
+    // automatic door styles before that happens, whichever side remains visible.
+    const opening = hit && o.type === "door" ? { ...o, style: openingStyle(o, hit.wall.exterior) } : o;
+    if (owned) return [opening];
     if (!host || !hit) return [];
     const half = o.width / 2;
     const neighbours = [hit.wall, ...wallsAcross(walls, hit.wall, hit.s - half, hit.s + half).map((w) => w.wall)];
@@ -50,8 +52,7 @@ function visibleOpenings(floor: Floor, rooms: Room[], settings: Building["settin
       const offset = dot(sub(centre, a), scale(d, 1 / length));
       if (offset < source.t0 - 1e-6 || offset > source.t1 + 1e-6) continue;
       const level = roomOffset(host.room) - roomOffset(room);
-      return [{ ...o, room_id: room.id, edge: source.edge, offset, sill: o.sill + level,
-        ...(o.type === "door" && !o.style && !hit.wall.exterior ? { style: "interior" as const } : {}),
+      return [{ ...opening, room_id: room.id, edge: source.edge, offset, sill: o.sill + level,
         // Windows already reverse their drawing normal when swung out.
         swing: o.swing === "in" ? "out" : "in",
         hinge: o.type === "window" ? o.hinge : o.hinge === "left" ? "right" : "left" }];
@@ -68,16 +69,18 @@ export function roomsOnly(building: Building, ids: readonly string[]): Building 
     const rooms: Room[] = floor.rooms.filter((r) => wanted.has(r.id));
     if (!rooms.length) continue;
     const inside = (x: number, z: number) => rooms.some((r) => r.points.length >= 3 && pointInPolygon([x, z], r.points));
+    const walls = (floor.walls ?? []).filter((w) => inside((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2));
     const reduced: Floor = {
       ...floor,
       rooms,
-      openings: visibleOpenings(floor, rooms, building.settings),
+      openings: visibleOpenings(floor, rooms, new Set(walls.map((w) => w.id)), building.settings),
       furniture: floor.furniture.filter((f: Furniture) =>
         isStairContextPiece(f.type)
           ? rooms.some((r) => r.points.length >= 3 && !!holePartInRoom(furnitureFootprint(f), r.points))
           : inside(f.x, f.z)),
       placements: floor.placements.filter((p: Placement) => inside(p.x, p.z)),
-      walls: (floor.walls ?? []).filter((w) => inside((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2)),
+      walls,
+      notes: floor.notes?.filter((note) => inside(note.x, note.z)),
       outdoor: [],
     };
     // Object spreads used by the live view must retain this symbol. JSON omits symbols.
