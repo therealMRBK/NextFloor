@@ -39,6 +39,17 @@ test("a light with extra white channels marks its white tone also while dimmed",
   assert.deepEqual(marked([255, 70, 70], 255), ["RGB 255, 70, 70"]);
 });
 
+test("a light with extra white channels alone is sent its white tones as a colour", () => {
+  // off, Home Assistant knows no brightness to mix the white channels with; on, the tone could lie outside the range it does not publish
+  for (const state of ["off", "on"]) {
+    const ring = lightRing(light({ supported_color_modes: ["rgbww"], brightness: state === "on" ? 128 : null }, state), { color: true, temp: false });
+    assert.deepEqual(ring.slice(0, 2).map((d) => [d.label, d.data]), [["2700 K", { rgb_color: [255, 167, 87] }], ["3000 K", { rgb_color: [255, 177, 110] }]]);
+  }
+  const native = lightRing(light({ supported_color_modes: ["color_temp", "rgbww"], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6535 }, "off"), { color: true, temp: true });
+  assert.deepEqual(native[0].data, { color_temp_kelvin: 2700 });
+  assert.deepEqual(lightRing(light({ supported_color_modes: ["hs"] }, "off"), { color: true, temp: false })[0].data, { color_temp_kelvin: 2700 });
+});
+
 test("a light is only sent white tones it can reach", () => {
   const tones = (min: number, max: number, color = false) =>
     lightRing(light({ min_color_temp_kelvin: min, max_color_temp_kelvin: max }), { color, temp: true }).flatMap((d) => (d.text ? [[d.text, d.data.color_temp_kelvin]] : []));

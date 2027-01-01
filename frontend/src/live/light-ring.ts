@@ -55,10 +55,13 @@ export function lightRing(st: HassEntity, can: { color: boolean; temp: boolean }
   const kelvin = on && a.color_mode === "color_temp" && typeof a.color_temp_kelvin === "number" ? a.color_temp_kelvin : null;
   const min = (a.min_color_temp_kelvin as number | null | undefined) ?? 0;
   const max = (a.max_color_temp_kelvin as number | null | undefined) ?? Infinity;
+  // a light with extra white channels but no colour temperature mode: Home Assistant mixes them within a white range it does not publish, and
+  // needs the brightness for it. A tone outside, or a light that is off, would fail; sent as the colour of the tone it always works.
+  const asColour = !can.temp && Array.isArray(a.supported_color_modes) && (a.supported_color_modes as unknown[]).includes("rgbww");
   const white = (k: number): RingDot => {
     const c = kelvinToRgb(k).map((v) => Math.round(v * 255));
     const active = can.temp ? kelvin !== null && Math.abs(kelvin - k) <= SAME_TONE : mixed === k;
-    return { text: String(k), label: `${k} K`, swatch: `rgb(${c.join(",")})`, active, data: { color_temp_kelvin: k } };
+    return { text: String(k), label: `${k} K`, swatch: `rgb(${c.join(",")})`, active, data: asColour ? { rgb_color: mixedWhite(k) } : { color_temp_kelvin: k } };
   };
   // a tone just outside the light's range becomes the limit itself, in what the dot says and sends; one further out is not offered
   const reachable = (k: number) => (can.temp ? Math.min(max, Math.max(min, k)) : k);
