@@ -1,7 +1,7 @@
 // What a washing machine or a dryer does right now, read from the sensors of its device: the stage (sensing, wash, rinse, spin, drying,
 // cooling), how far it is and how long it still takes. Every brand has its own words, so the words are matched, not the entity ids.
 
-import type { HomeAssistant } from "../types.ts";
+import type { HassEntity, HomeAssistant } from "../types.ts";
 import { deviceSiblings, remainingMinutes } from "./household.ts";
 import { isUnavailable } from "./kinds.ts";
 
@@ -56,6 +56,15 @@ const wordOf = (state: string): Word | null => {
   const word = state.split(".").pop()!.trim().toLowerCase().replace(/[\s-]+/g, "_");
   return WORDS.find(([match]) => match.test(word))?.[1] ?? null;
 };
+
+/** A sensor that tells in words what a machine does, also one that does not list its states (no `device_class: enum`), so it can be chosen as a link. */
+export function isLaundrySensor(st: HassEntity | undefined): boolean {
+  if (!st?.entity_id.startsWith("sensor.")) return false;
+  const a = st.attributes;
+  if (a.device_class === "enum") return true;
+  if (a.device_class || a.unit_of_measurement || a.state_class) return false;
+  return (STATE_NAME.test(st.entity_id) && !OTHER_NAME.test(st.entity_id)) || (!PROGRAM_NAME.test(st.entity_id) && !isUnavailable(st) && wordOf(st.state) !== null);
+}
 
 /** Words that name a step of the programme. */
 const isStep = (word: Word | null | undefined): word is LaundryStage => !!word && !["idle", "off", "on", "run", "pause", "done"].includes(word);

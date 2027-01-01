@@ -39,3 +39,13 @@ test("the time left counts down with the clock, without a new state, and a machi
   states["sensor.washer_machine_state"] = { entity_id: "sensor.washer_machine_state", state: "stop", attributes: {} };
   assert.equal(after(0).running, false, "nothing changes with the clock while it stands still");
 });
+
+test("the lower machine of a tower runs by its own power sensor alone; the upper one does not take it over", () => {
+  const states = Object.fromEntries([["sensor.washer_power", "380"], ["sensor.dryer_state", "off"]].map(([entity_id, state]) => [entity_id, { entity_id, state, attributes: entity_id.endsWith("power") ? { unit_of_measurement: "W", device_class: "power" } : {} }]));
+  const hass = { states, entities: {} } as unknown as HomeAssistant;
+  const building = { floors: [{ id: "ground", furniture: [{ id: "t", type: "own_model", laundry_sign: "sign", laundry_second: "sensor.dryer_state" }] }] } as unknown as Building;
+  const links = new Map([["t", { entity: null, power: "sensor.washer_power" }]]) as unknown as Parameters<typeof laundryInPlan>[2];
+  const list = laundryInPlan(hass, building, links);
+  assert.deepEqual(list.map((m) => [m.half, m.draws]), [[0, true], [1, false]]);
+  assert.deepEqual(readLaundry(hass, list).machines.filter((m) => m.now.stage === "run").map((m) => m.half), [0]);
+});

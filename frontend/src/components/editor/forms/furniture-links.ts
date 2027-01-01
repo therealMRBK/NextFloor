@@ -3,6 +3,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { canHangOff, deviceMeter, meterParent, subMeterIds } from "../../../energy.ts";
 import { furnitureEntities, hasScreen, isCooling, isMediaFurniture, isSpeakerFurniture, isStatusSensor, robotRoomSensor } from "../../../devices.ts";
+import { isLaundrySensor } from "../../../entities/laundry.ts";
 import { isGameAccount } from "../../../live/screen-sources.ts";
 import type { I18nKey } from "../../../i18n.ts";
 import { ENERGY_DEVICES, MAX_DEVICE_TEMPS, isLamp, type Furniture, type VacuumCalibration } from "../../../model.ts";
@@ -58,7 +59,9 @@ function mainEntity(item: Furniture, hass: EditorHost["hass"]): { accept: (id: s
   if (/:(sprinkler|valve_box)$/.test(item.type)) return { accept: (id) => /^(valve|switch|input_boolean)\./.test(id), label: "furn_entity_water" };
   // an extractor is often a relay shown as a light (#267)
   const air = !!packItem(item.type)?.air;
-  return { accept: (id) => (air && id.startsWith("light.")) || /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || isStatusSensor(hass?.states[id]), label: "furn_entity" };
+  // a washing machine or a dryer often tells its state in a plain sensor; an own model can be one as well
+  const words = LAUNDRY.has(item.type) ? isLaundrySensor : isStatusSensor;
+  return { accept: (id) => (air && id.startsWith("light.")) || /^(switch|media_player|fan|input_boolean|climate|vacuum|cover|valve)\./.test(id) || words(hass?.states[id]), label: "furn_entity" };
 }
 
 /** What "automatic" would choose for a link: the item is looked at again with that link cleared. */

@@ -7,7 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
-- **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
+- **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower. During Time Travel the displays are hidden.
 
 ### Changed
 

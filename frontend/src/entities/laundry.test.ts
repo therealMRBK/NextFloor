@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { HomeAssistant } from "../types.ts";
-import { laundryNow } from "./laundry.ts";
+import type { HassEntity, HomeAssistant } from "../types.ts";
+import { isLaundrySensor, laundryNow } from "./laundry.ts";
 
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 const home = (states: Record<string, string | [string, Record<string, unknown>]>): HomeAssistant =>
@@ -103,4 +103,17 @@ test("a Samsung machine read on the home network: the stage sits in the progress
   assert.equal(dryer("idle", "idle")?.stage, "on");
   assert.equal(dryer("idle", "idle", "off")?.stage, "off");
   assert.equal(dryer("active", "drying", "on", "2026-12-30T11:40:00Z"), null, "silent for 20 minutes");
+});
+
+test("the link picker offers a plain sensor that tells the machine's state in words", () => {
+  const sensor = (entity_id: string, state: string, attributes: object = {}) => isLaundrySensor({ entity_id, state, attributes } as HassEntity);
+  assert.equal(sensor("sensor.washer_machine_state", "stop"), true, "no device_class");
+  assert.equal(sensor("sensor.washer_machine_state", "unavailable"), true, "also while it cannot be reached");
+  assert.equal(sensor("sensor.waschmaschine", "Schleudern"), true, "known by its word");
+  assert.equal(sensor("sensor.printer", "printing", { device_class: "enum" }), true, "as before");
+  assert.equal(sensor("sensor.washer_power_state", "380", { unit_of_measurement: "W", device_class: "power" }), false);
+  assert.equal(sensor("sensor.washer_wifi_status", "connected"), false);
+  assert.equal(sensor("sensor.washer_program", "Cotton wash"), false);
+  assert.equal(sensor("sensor.greeting", "Good evening"), false);
+  assert.equal(sensor("switch.washer_state", "on"), false);
 });

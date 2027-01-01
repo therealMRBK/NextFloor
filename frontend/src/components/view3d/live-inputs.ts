@@ -153,11 +153,12 @@ export function laundryInPlan(hass: HomeAssistant, building: Building, links: Re
       const link = links?.get(f.id);
       const second = f.laundry_second;
       const machines = [link?.entity ?? link?.power, second].flatMap((entity, i) => (entity ? [{ entity, half: second ? (i as 0 | 1) : null }] : []));
+      // the piece's own power sensor; in a tower it belongs to the lower machine
       const watts = link?.power ? readPower(hass.states[link.power]) : null;
       for (const { entity, half } of machines) {
         const dryer = half === null && f.type !== "own_model" ? f.type === "dryer" : DRYER_NAME.test(`${entity} ${entityName(hass, entity)}`);
         const name = (half === null && f.name) || (dryer ? furnitureName(hass, "dryer") : translate(hass, "laundry_washer"));
-        out.push({ id: `${f.id}:${half ?? ""}`, furnitureId: f.id, floorId: floor.id, half, entity, draws: half === null && (watts ?? 0) > 10, name, dryer, door: f.laundry_sign !== "sign", sign: f.laundry_sign !== "door" });
+        out.push({ id: `${f.id}:${half ?? ""}`, furnitureId: f.id, floorId: floor.id, half, entity, draws: half !== 1 && (watts ?? 0) > 10, name, dryer, door: f.laundry_sign !== "sign", sign: f.laundry_sign !== "door" });
       }
     }
   }

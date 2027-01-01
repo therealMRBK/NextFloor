@@ -1255,8 +1255,9 @@ export class NfView3d extends LitElement {
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
     // while a programme runs its time left, here and on the pins, changes with the clock alone: look again without a new state
+    // (Time Travel replays no plain sensors, so the displays rest meanwhile instead of showing what the machines do now)
     clearTimeout(this.laundryTimer);
-    if (v.setLaundry(hass, this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks)))
+    if (v.setLaundry(hass, this.dimmed || this._travel ? [] : laundryInPlan(hass, seen, this.furnitureLinks)))
       this.laundryTimer = setTimeout(() => {
         this.shownStates.clear();
         this.syncDevices(false);
