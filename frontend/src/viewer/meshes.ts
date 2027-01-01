@@ -9,6 +9,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PMREMGenerator,
@@ -142,6 +143,32 @@ export function instantiateMesh(id: string, at: MeshPlacement): Group | null {
   g.rotation.y = (-at.rotation * Math.PI) / 180;
   g.userData.own = own;
   return g;
+}
+
+/**
+ * The front of a placed model's display (a part or material whose name starts with "Screen"), in the furniture's frame; null without one.
+ * A part made of several materials is a group of meshes: then the display is all of them together.
+ */
+export function modelScreen(g: Object3D): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
+  const named = (name: string | undefined) => /^screen/i.test(name ?? "");
+  let screen: Object3D | null = null;
+  g.traverse((o) => {
+    if (!screen && o !== g && (named(o.name) || ((o as Mesh).isMesh && named(((o as Mesh).material as Material).name)))) screen = o;
+  });
+  if (!screen) return null;
+  // the furniture's frame: its place and turn, but in metres and at the floor
+  g.updateMatrixWorld(true);
+  const frame = new Matrix4().makeRotationY(g.rotation.y).setPosition(g.position.x, 0, g.position.z);
+  if (g.parent) frame.premultiply(g.parent.matrixWorld);
+  frame.invert();
+  const box = new Box3();
+  (screen as Object3D).traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld.clone().premultiply(frame)));
+  });
+  return box.isEmpty() ? null : { x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z: box.max.z };
 }
 
 /** Free the materials of a copy made by instantiateMesh (geometry and textures belong to the shared model). */

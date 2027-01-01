@@ -29,7 +29,7 @@ import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../
 import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
 import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
-import { formatNumber, translate, type I18nKey } from "../i18n.ts";
+import { formatNumber, formatPercent, translate, type I18nKey } from "../i18n.ts";
 import { getPacks, hasMovingParts, householdKind, mountBase, packItem, packsVersion } from "../packs.ts";
 import { parkedVehicle, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { gateStates } from "../entities/gates.ts";
@@ -71,6 +71,8 @@ import type { HassEntity, HomeAssistant } from "../types.ts";
 import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements, type Announcement } from "../live/announce.ts";
 import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
+import { thermostatsInPlan, type ThermostatFace } from "../live/thermostat.ts";
+import type { ThermostatText } from "../viewer/live-thermostats.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
 /** Which HTML markers are shown: none, only what has no 3D object or shows a value, or all. */
@@ -1252,6 +1254,7 @@ export class NfView3d extends LitElement {
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
+    v.setThermostats(this.dimmed ? [] : thermostatsInPlan(hass, b, this.furnitureLinks).map(({ face, ...at }) => ({ ...at, text: this.thermostatText(hass, face) })));
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
     v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
     const persons = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
@@ -1390,6 +1393,20 @@ export class NfView3d extends LitElement {
     setTimeout(() => (this._sceneFired = null), 600);
   }
 
+  /** A thermostat's readings as they are written on its display, in Home Assistant's own unit. */
+  private thermostatText(hass: HomeAssistant, face: ThermostatFace): ThermostatText {
+    const deg = (v: number) => `${formatNumber(hass, v, 1)}°`;
+    return {
+      now: face.now === null ? "--" : deg(face.now),
+      humidity: face.humidity === null ? "" : formatPercent(hass, face.humidity),
+      set: translate(hass, "thermostat_set"),
+      targets: face.targets.map((x) => ({ text: deg(x.value), tone: x.tone })),
+      word: face.word === "other" ? (face.mode ?? "") : translate(hass, `thermostat_${face.word}`),
+      tone: face.tone,
+      running: face.running,
+    };
+  }
+
   /**
    * Floor colours of the rooms: the heatmap, the pulsing rooms of warnings and the flash of a double
    * tap; sent to the viewer only when they changed.
@@ -1420,7 +1437,7 @@ export class NfView3d extends LitElement {
           const need = airingNeed(c, h, mouldRisk(t, h));
           const parts = [
             t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : null,
-            h !== null ? `${formatNumber(hass, h, 0)} %` : null,
+            h !== null ? formatPercent(hass, h) : null,
             c !== null ? `${formatNumber(hass, c, 0)} ppm` : null,
             need ? `💨 ${translate(hass, `air_${need}`)}` : null,
           ].filter((x): x is string => !!x);

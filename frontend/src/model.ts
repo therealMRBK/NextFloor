@@ -889,6 +889,8 @@ export interface BuildingSettings {
   rain_warning?: boolean;
   /** Sunlight falls through the windows as patches on the floor (default on, #266). */
   sun_patches?: boolean;
+  /** Wall thermostats show temperature, humidity and target on their display (default off). */
+  thermostat_display?: boolean;
   /** The sun's path of today as an arc over the plot, with a compass ring (default off). */
   sun_arc?: boolean;
   /** Dashboard card options set up once in the editor, by name; a card with `template: name` uses them. */

@@ -7,10 +7,15 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+- **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 
 ### Changed
 
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+
+### Fixed
+
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
 
 ## [0.39.14] - 2027-01-01
 
