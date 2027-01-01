@@ -32,6 +32,16 @@ export function medianColor(px: PixelSource): string {
   return "#" + [0, 1, 2].map((c) => channel(c).toString(16).padStart(2, "0")).join("");
 }
 
+/** Keeps key presses to an open dialog, before any shortcut of the page hears them; what they do in the dialog itself stays. Returns the way back. */
+export function holdKeys(page: Pick<EventTarget, "addEventListener" | "removeEventListener">): () => void {
+  const hold = (e: Event) => e.stopImmediatePropagation();
+  const kinds = ["keydown", "keypress", "keyup"];
+  for (const kind of kinds) page.addEventListener(kind, hold, { capture: true });
+  return () => {
+    for (const kind of kinds) page.removeEventListener(kind, hold, { capture: true });
+  };
+}
+
 export interface PhotoColorTexts {
   title: string;
   hint: string;
@@ -76,10 +86,16 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
   const canvas = element("canvas", "display:block;max-width:100%;max-height:60vh;margin:0 auto;border-radius:8px;cursor:crosshair;touch-action:none");
   canvas.width = loaded ? Math.max(1, Math.round(img.naturalWidth * scale)) : 1;
   canvas.height = loaded ? Math.max(1, Math.round(img.naturalHeight * scale)) : 1;
-  // the canvas is sRGB like the 3D view, so the browser converts a photo with a wider colour profile
-  const g = canvas.getContext("2d", { willReadFrequently: true })!;
-  const draw = () => g.drawImage(img, 0, 0, canvas.width, canvas.height);
-  if (loaded) draw();
+  // the photo alone, on white where it is see-through: colours are read here, the marker is only drawn on the canvas that is shown.
+  // A canvas is sRGB like the 3D view, so the browser converts a photo with a wider colour profile
+  const photo = document.createElement("canvas");
+  photo.width = canvas.width;
+  photo.height = canvas.height;
+  const source = photo.getContext("2d", { willReadFrequently: true })!;
+  source.fillStyle = "#fff";
+  source.fillRect(0, 0, photo.width, photo.height);
+  if (loaded) source.drawImage(img, 0, 0, photo.width, photo.height);
+  const g = canvas.getContext("2d")!;
   URL.revokeObjectURL(url);
 
   const dialog = element("dialog", "box-sizing:border-box;width:min(640px,94vw);max-height:92vh;overflow:auto;padding:16px;border:none;border-radius:16px;font:14px/1.4 system-ui,sans-serif;background:var(--card-background-color,#1c1c22);color:var(--primary-text-color,#fff)");
@@ -99,10 +115,9 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
 
   let color: string | null = null;
   const measure = (x: number, y: number) => {
-    draw();
-    const s = spotAt(canvas.width, canvas.height, x, y);
-    const px = g.getImageData(s.x, s.y, s.w, s.h);
-    color = medianColor(px);
+    const s = spotAt(photo.width, photo.height, x, y);
+    color = medianColor(source.getImageData(s.x, s.y, s.w, s.h));
+    g.drawImage(photo, 0, 0);
     swatch.style.background = color;
     const line = Math.max(2, canvas.width / 300);
     for (const [grow, ink] of [[line, "#000"], [0, "#fff"]] as const) {
@@ -124,6 +139,7 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
   });
   if (loaded) measure(canvas.width / 2, canvas.height / 2);
 
+  const release = holdKeys(window);
   document.body.append(dialog);
   dialog.showModal();
   return new Promise((resolve) => {
@@ -134,6 +150,7 @@ export async function pickPhotoColor(texts: PhotoColorTexts): Promise<string | n
     });
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
+      release();
       dialog.remove();
       resolve(result);
     });

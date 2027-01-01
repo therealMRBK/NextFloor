@@ -9,6 +9,7 @@ import { MARKER_SHOWS, type MarkerShow, type PinOffset } from "../../model.ts";
 import { entityOptions, serviceOptions, type EntityOption } from "./entities.ts";
 import type { EditorHost } from "./host.ts";
 import { pickPhotoColor } from "../../photo-color.ts";
+import { paintWall, type PaintTarget } from "./ops/wall-paint.ts";
 import { pluginMdiIcon } from "../../plugins/registry.ts";
 import "../entity-picker.ts";
 
@@ -73,11 +74,12 @@ export function checkField(host: EditorHost, label: string, checked: boolean, on
   >`;
 }
 
-/** A colour ("#rrggbb"), or null for the default `fallback`; a button goes back to the default. With `photo`, another one takes it from a photo. */
-export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void, photo = false): TemplateResult {
+/** A colour ("#rrggbb"), or null for the default `fallback`; a button goes back to the default. With `photo`, another one takes it from a photo, for that wall whatever is selected by then. */
+export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void, photo?: PaintTarget): TemplateResult {
   const fromPhoto = async () => {
     const color = await pickPhotoColor({ title: label, hint: host.t("photo_color_hint"), use: host.t("photo_color_use"), cancel: host.t("cancel"), failed: host.t("photo_color_failed") });
-    if (color) onChange(color);
+    const painted = color && photo && host.admin ? paintWall(host.doc, photo, color) : null;
+    if (painted) host.replace(painted);
   };
   return html`<label class="nf-field"
     >${label}
