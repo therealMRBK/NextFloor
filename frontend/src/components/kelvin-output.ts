@@ -11,27 +11,53 @@ export const kelvinText = (kelvin: unknown): string => (typeof kelvin === "numbe
 const moving = new WeakSet<EventTarget>();
 /** The finger or mouse that presses a slider. */
 const pressed = new WeakMap<EventTarget, number>();
+/** What Home Assistant reported last, for a slider and for its number. */
+const latest = new WeakMap<EventTarget, string>();
+/** Moves that are over, waiting for the slider's change. */
+const settling = new WeakMap<EventTarget, ReturnType<typeof setTimeout>>();
+/** The browser sends the change right after the release, or never: the slider stands where it stood before. */
+const CHANGE_AFTER_RELEASE_MS = 100;
+
+/** The move is over. Without a change nothing was sent to the light: both show what it reported meanwhile. */
+function settle(slider: EventTarget): void {
+  clearTimeout(settling.get(slider));
+  if (!moving.has(slider)) return;
+  settling.set(
+    slider,
+    setTimeout(() => {
+      moving.delete(slider);
+      for (const el of [slider, (slider as HTMLInputElement).nextElementSibling] as (HTMLInputElement | HTMLOutputElement | null)[]) {
+        const value = el && latest.get(el);
+        if (el && value !== undefined) el.value = value;
+      }
+    }, CHANGE_AFTER_RELEASE_MS),
+  );
+}
 
 /** The slider is pressed: only the release of this pointer ends the move, wherever it happens. Other fingers and keys do not. */
 export function pressKelvin(e: PointerEvent): void {
   if (!e.isPrimary) return;
   const slider = e.currentTarget as HTMLInputElement;
   const { pointerId } = e;
+  clearTimeout(settling.get(slider));
   pressed.set(slider, pointerId);
   const release = (up: Event) => {
     if ((up as PointerEvent).pointerId !== pointerId) return;
     for (const type of ["pointerup", "pointercancel"]) window.removeEventListener(type, release, true);
     if (pressed.get(slider) !== pointerId) return;
     pressed.delete(slider);
-    moving.delete(slider);
+    settle(slider);
   };
   for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, release, true);
 }
 
-/** The slider's own events: `change` always ends the move (it does not leave the shadow root), a key or losing the focus only a move by key. */
+/** The slider's own events (`change` does not leave the shadow root). While a pointer holds the slider none of them ends the move: a key can change it too. */
 const ended = (e: Event) => {
   const slider = e.currentTarget!;
-  if (e.type === "change" || !pressed.has(slider)) moving.delete(slider);
+  if (pressed.has(slider)) return;
+  if (e.type !== "change") return settle(slider);
+  clearTimeout(settling.get(slider));
+  moving.delete(slider);
 };
 
 /** While the slider moves, the <output> right after it follows; the light itself changes on release. */
@@ -39,6 +65,7 @@ export function showKelvin(e: Event): void {
   const slider = e.currentTarget as HTMLInputElement;
   // through `value`, as the template sets it: text put inside would remove lit's own markers
   (slider.nextElementSibling as HTMLOutputElement).value = kelvinText(Number(slider.value));
+  clearTimeout(settling.get(slider));
   moving.add(slider);
   // the same listener again is no second one
   for (const type of ["change", "keyup", "blur"]) slider.addEventListener(type, ended);
@@ -58,6 +85,7 @@ export class ReportedDirective extends Directive {
   }
   override update(part: PropertyPart | ElementPart, [value]: [string]): unknown {
     const el = part.element as HTMLInputElement | HTMLOutputElement;
+    latest.set(el, value);
     if (moving.has(el) || (el.previousElementSibling && moving.has(el.previousElementSibling)) || el.value === value) return noChange;
     // forget what was set last: the page shows something else by now
     setCommittedValue(part as PropertyPart);

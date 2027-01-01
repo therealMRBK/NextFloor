@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { noChange } from "lit";
 import { type PartInfo, PartType, type PropertyPart } from "lit/directive.js";
 import { kelvinText, pressKelvin, ReportedDirective, showKelvin } from "./kelvin-output.ts";
+
+mock.timers.enable({ apis: ["setTimeout"] });
+/** The moment after a release in which the browser would send the slider's change. */
+const wait = () => mock.timers.tick(200);
 
 const page = new EventTarget();
 (globalThis as { window?: unknown }).window = page;
@@ -64,7 +68,7 @@ test("another key or finger during a drag does not end it", () => {
   c.report(2700);
   assert.deepEqual(c.shows(), ["4600", "4600 K"]);
   pointer("pointerup");
-  c.report(2700);
+  wait();
   assert.deepEqual(c.shows(), ["2700", "2700 K"]);
 });
 
@@ -76,25 +80,62 @@ test("after the slider's own change, slider and number take the reported value, 
   assert.deepEqual(c.shows(), ["2700", "2700 K"]);
   c.press();
   c.move(2800);
+  pointer("pointerup");
+  assert.deepEqual(c.shows(), ["2800", "2800 K"], "the change still has to read the new value");
   c.on("change");
+  wait();
+  assert.deepEqual(c.shows(), ["2800", "2800 K"], "until the light reports");
   c.report(2800);
   assert.deepEqual(c.shows(), ["2800", "2800 K"]);
 });
 
-test("a move that ends without a change, put back or interrupted, does not keep the slider from following", () => {
+test("a move that ends without a change shows what was reported meanwhile", () => {
   for (const end of ["pointerup", "pointercancel"]) {
-    const c = control(2700);
+    const c = control(4200);
     c.press();
-    c.move(2800);
-    pointer(end);
+    c.move(5100);
     c.report(3000);
+    c.move(4200);
+    pointer(end);
+    wait();
     assert.deepEqual(c.shows(), ["3000", "3000 K"], end);
+    c.report(3500);
+    assert.deepEqual(c.shows(), ["3500", "3500 K"], end);
   }
   for (const end of ["keyup", "blur"]) {
-    const c = control(2700);
-    c.move(2800);
-    c.on(end);
+    const c = control(4200);
+    c.move(5100);
     c.report(3000);
+    c.on(end);
+    wait();
     assert.deepEqual(c.shows(), ["3000", "3000 K"], end);
   }
+});
+
+test("a key that changes the slider while the mouse holds it does not end the drag", () => {
+  const c = control(4200);
+  c.press();
+  c.move(5100);
+  c.move(5150); // ArrowRight
+  c.on("change");
+  c.on("keyup");
+  c.report(3000);
+  wait();
+  assert.deepEqual(c.shows(), ["5150", "5150 K"]);
+  c.move(5300);
+  pointer("pointerup");
+  c.on("change");
+  wait();
+  assert.deepEqual(c.shows(), ["5300", "5300 K"]);
+});
+
+test("a new press right after a release is a move of its own", () => {
+  const c = control(4200);
+  c.press();
+  c.move(5100);
+  pointer("pointerup");
+  c.press();
+  c.move(4800);
+  wait();
+  assert.deepEqual(c.shows(), ["4800", "4800 K"]);
 });
