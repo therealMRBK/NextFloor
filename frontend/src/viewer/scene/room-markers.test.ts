@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Vec2 } from "../../model.ts";
 import { covered, type Obstacles } from "../wall-spots.ts";
-import { markerScale, overOtherRoom, personSpot, fullSize, lensPoint, nameSpot } from "./room-markers.ts";
+import { markerScale, overOtherRoom, personSize, personSpot, fullSize, lensPoint, nameSpot } from "./room-markers.ts";
 
 const points: Vec2[] = [[0, 0], [4, 0], [4, 4], [0, 4]];
 const room = { points, ground: 0, top: 2.5 };
@@ -66,4 +66,10 @@ test("a camera drawn inside its wall shows on the side it looks to, and not from
   assert.equal(covered([2, 1.6, 1], p, { ...wall, boxes: [] }, 0), false);
   assert.equal(covered([2, 1.6, 8], p, { ...wall, boxes: [] }, 0), true);
   assert.deepEqual(lensPoint({ x: 1, y: 2, z: 3 }, undefined), [1, 2, 3]);
+});
+
+test("a person's face keeps its size on the screen, grows with the room close by and shrinks with it far away", () => {
+  const px = (distance: number) => 30 * markerScale(personSize(distance, 2, 800), distance, 2, 800, 30, Infinity);
+  assert.ok(Math.abs(px(10) - 34) < 1e-9);
+  assert.ok(px(3) > 80 && px(40) < 20, `${px(3)} ${px(40)}`);
 });

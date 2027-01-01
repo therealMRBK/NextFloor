@@ -8,14 +8,19 @@ import { covered, type Obstacles } from "../wall-spots.ts";
 type Point = [number, number, number];
 
 /** How wide a marker is at most in the room (m), and the smallest place to tap (CSS px). */
-export const PERSON_SIZE = 0.7;
 export const CAMERA_SIZE = 0.35;
 export const NAME_SIZE = 0.4;
 export const FINGER = 26;
 
-/** The scale that keeps a marker of `native` px no wider than `metres` at this distance; never above 1. */
-export function markerScale(metres: number, distance: number, focal: number, viewHeight: number, native: number): number {
-  return Math.min(1, (metres * viewHeight * focal) / 2 / Math.max(distance, 0.01) / native);
+/** How wide a person's marker is in the room (m): from afar as large on the screen as a face needs, close by as large as a face in the room. */
+const [FACE_PX, FACE_MIN, FACE_MAX] = [34, 0.32, 0.7];
+export function personSize(distance: number, focal: number, viewHeight: number): number {
+  return Math.max(FACE_MIN, Math.min(FACE_MAX, (FACE_PX * 2 * distance) / focal / viewHeight));
+}
+
+/** The scale that keeps a marker of `native` px no wider than `metres` at this distance; never above `largest`. */
+export function markerScale(metres: number, distance: number, focal: number, viewHeight: number, native: number, largest = 1): number {
+  return Math.min(largest, (metres * viewHeight * focal) / 2 / Math.max(distance, 0.01) / native);
 }
 
 /** A marker that is no thing of its room (any more) gets its own size and place to tap back; nothing to add to its transform. */

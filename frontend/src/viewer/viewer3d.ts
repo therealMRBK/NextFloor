@@ -105,7 +105,7 @@ import { WaterLayer, type SpraySpot } from "./live-water.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { covered, lentWalls, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, personSize, personSpot } from "./scene/room-markers.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
@@ -3934,10 +3934,15 @@ export class NextFloorViewer {
     }
   }
 
+  private distanceTo(at: readonly [number, number, number]): number {
+    const c = this.camera.position;
+    return Math.hypot(c.x - at[0], c.y - at[1], c.z - at[2]);
+  }
+
   /** The scale of a marker that is as wide as `metres` in the room, as a transform; a small one keeps a finger-sized place to tap. */
-  private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number]): string {
+  private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number], largest = 1): string {
     const native = pin.offsetHeight || 34;
-    const k = markerScale(metres, Math.hypot(this.camera.position.x - at[0], this.camera.position.y - at[1], this.camera.position.z - at[2]), this.camera.projectionMatrix.elements[5], this.size.h, native);
+    const k = markerScale(metres, this.distanceTo(at), this.camera.projectionMatrix.elements[5], this.size.h, native, largest);
     const pad = `${-Math.max(0, (FINGER / k - native) / 2).toFixed(1)}px`;
     if (pin.style.getPropertyValue("--nf-tap") !== pad) pin.style.setProperty("--nf-tap", pad);
     pin.classList.add("nf-in-room");
@@ -3971,7 +3976,7 @@ export class NextFloorViewer {
     const at = found && ([found[0], base + found[1], found[2]] as [number, number, number]);
     const spot = at && this.screenPoint(at);
     if (spot && !spot.off && pin.hidden) pin.hidden = false;
-    this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + this.shrunk(pin, height, at) : null);
+    this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + this.shrunk(pin, height, at, Infinity) : null);
   }
 
   /** A person as part of the room (setting `room_markers`): where the marker is free, and hidden behind walls. */
@@ -3985,13 +3990,14 @@ export class NextFloorViewer {
     const key = `${person.roomId},${person.x},${person.z}`;
     const last = this.personAt.get(person.id);
     const top = room && standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
+    const size = personSize(this.distanceTo([person.x, base + 0.9, person.z]), this.camera.projectionMatrix.elements[5], this.size.h);
     const found = room
-      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size: PERSON_SIZE }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
+      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
       : { at: [person.x, 0.9, person.z] as [number, number, number], free: 1 };
     this.personAt.set(person.id, { key, at: found.at });
     const at: [number, number, number] = [found.at[0], base + found.at[1], found.at[2]];
     const spot = this.screenPoint(at);
-    this.labelPlacer.place(pin, spot.off || found.free < 0.5 ? null : centredAt(spot) + this.shrunk(pin, PERSON_SIZE, at));
+    this.labelPlacer.place(pin, spot.off || found.free < 0.5 ? null : centredAt(spot) + this.shrunk(pin, size, at, Infinity));
   }
 
   private reportStats(now: number, busy: string[]): void {
