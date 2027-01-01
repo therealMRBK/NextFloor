@@ -22,7 +22,7 @@ import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
 import { controls, tokens } from "../styles.ts";
 import { browserStore } from "./editor/fold-memory.ts";
-import { dropIndex, loadLightFolds, loadLightOrders, mergeOrder, moveEntry, orderLights, saveLightFolds, saveLightOrder, type LightOrders } from "./light-rows.ts";
+import { dropIndex, loadLightFolds, loadLightOrder, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, type LightOrders } from "./light-rows.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
 const COVER_SET_POSITION = 4;
@@ -108,8 +108,8 @@ export class NfRoomPanel extends LitElement {
   private stopDrag: (() => void) | null = null;
   /** Every light of the shown room, the hidden ones too. */
   private roomLights: string[] = [];
-  /** The user's order of the lights per room; null until it was asked for. */
-  private declare _lightOrders: LightOrders | null;
+  /** The user's order of the lights, for the rooms it was asked for. */
+  private declare _lightOrders: LightOrders;
   private memo: { entities: HomeAssistant["entities"]; floor: Floor | null; room: Room; shown: string[]; more: string[] } | null = null;
   /** Every room of the plan (a mood can be carried over to another one). */
   declare rooms: Room[] | null;
@@ -142,7 +142,7 @@ export class NfRoomPanel extends LitElement {
     this._showAll = false;
     this._folded = false;
     this._lightFolds = loadLightFolds(browserStore());
-    this._lightOrders = null;
+    this._lightOrders = new Map();
     this._curve = null;
     this._moodName = null;
     this._undo = null;
@@ -367,12 +367,14 @@ export class NfRoomPanel extends LitElement {
       this._folded = this.startFolded;
       this._undo = null;
     }
-    if (this.hass && !this._lightOrders) {
-      this._lightOrders = {};
-      // without stored orders (an old Home Assistant, the demo) the lights keep their usual one
+    const key = this.lightKey;
+    if (this.hass && !this._lightOrders.has(key)) {
+      this._lightOrders = new Map(this._lightOrders).set(key, undefined);
+      // without a stored order (none yet, an old Home Assistant, the demo) the lights keep their usual one
       Promise.resolve(this.hass)
-        .then(loadLightOrders)
-        .then((orders) => (this._lightOrders = { ...orders, ...this._lightOrders }))
+        .then((hass) => loadLightOrder(hass, key))
+        // a light moved in the meantime is newer than what was stored
+        .then((order) => !this._lightOrders.get(key) && (this._lightOrders = new Map(this._lightOrders).set(key, order)))
         .catch(() => undefined);
     }
     if (this.room && this.hass && this.curveFor !== this.room.id) {
@@ -490,7 +492,7 @@ export class NfRoomPanel extends LitElement {
     const ids = this._showAll ? [...shown, ...extra] : shown;
     const by = (kinds: DeviceKind[]) => ids.filter((id) => kinds.includes(kindOf(id)!)).map((id) => this.hass.states[id]);
     this.roomLights = [...shown, ...extra].filter((id) => kindOf(id) === "light");
-    const lights = orderLights(by(["light"]), this._lightOrders?.[this.lightRoom]);
+    const lights = orderLights(by(["light"]), this._lightOrders.get(this.lightKey));
     const covers = by(["cover"]);
     const climates = by(["climate"]);
     const media = by(["media"]);
@@ -717,15 +719,16 @@ export class NfRoomPanel extends LitElement {
   }
 
   /** Under which key the order of the shown lights is kept. */
-  private get lightRoom(): string {
-    return this.room?.id ?? "outside";
+  private get lightKey(): string {
+    return orderKey(this.room?.id ?? null);
   }
 
   private moveLight(lights: HassEntity[], from: number, to: number): void {
     if (to < 0 || to >= lights.length || to === from) return;
-    const ids = mergeOrder(this._lightOrders?.[this.lightRoom], this.roomLights, moveEntry(lights, from, to).map((l) => l.entity_id));
-    this._lightOrders = { ...this._lightOrders, [this.lightRoom]: ids };
-    saveLightOrder(this.hass, this.lightRoom, ids).catch((e: unknown) => console.warn("light order not saved", e));
+    const key = this.lightKey;
+    const ids = mergeOrder(this._lightOrders.get(key), this.roomLights, moveEntry(lights, from, to).map((l) => l.entity_id));
+    this._lightOrders = new Map(this._lightOrders).set(key, ids);
+    saveLightOrder(this.hass, key, ids).catch((e: unknown) => console.warn("light order not saved", e));
   }
 
   /** Drags a light to another place in the list; near the edges the list scrolls along. */

@@ -6,9 +6,12 @@ import type { HomeAssistant } from "../types.ts";
 const FOLD_KEY = "nextfloor.lightFolds";
 const ORDER_KEY = "nextfloor_light_order";
 
+/** The key a room's order is kept under; null = the lights outside. Every room has a key of its own, so two devices that sort different rooms do not write over each other. */
+export const orderKey = (room: string | null): string => (room === null ? `${ORDER_KEY}:outside` : `${ORDER_KEY}:room:${room}`);
+
 type Store = Pick<Storage, "getItem" | "setItem">;
-/** Room id (or "outside") → its lights in the order the user gave them. */
-export type LightOrders = Record<string, string[]>;
+/** Order key → the lights in the order the user gave them; undefined when they have none. A Map, as a room may be called "constructor". */
+export type LightOrders = ReadonlyMap<string, readonly string[] | undefined>;
 
 export function loadLightFolds(store: Store): Set<string> {
   try {
@@ -62,15 +65,41 @@ export function dropIndex(rows: readonly { top: number; height: number }[], from
   return to;
 }
 
-export async function loadLightOrders(hass: Pick<HomeAssistant, "callWS">): Promise<LightOrders> {
-  const saved = await hass.callWS<{ value?: unknown } | null>({ type: "frontend/get_user_data", key: ORDER_KEY });
-  const value = saved?.value;
-  if (!value || typeof value !== "object") return {};
-  return Object.fromEntries(Object.entries(value).filter((e): e is [string, string[]] => Array.isArray(e[1])));
+type CallWS = Pick<HomeAssistant, "callWS">;
+
+export async function loadLightOrder(hass: CallWS, key: string): Promise<string[] | undefined> {
+  const saved = await hass.callWS<{ value?: unknown } | null>({ type: "frontend/get_user_data", key });
+  return Array.isArray(saved?.value) ? saved.value.filter((id): id is string => typeof id === "string") : undefined;
 }
 
-/** Changes one room only: the stored orders are read again first, so another device's rooms are not written over. */
-export async function saveLightOrder(hass: Pick<HomeAssistant, "callWS">, room: string, ids: string[]): Promise<void> {
-  const value = { ...(await loadLightOrders(hass)), [room]: ids };
-  await hass.callWS({ type: "frontend/set_user_data", key: ORDER_KEY, value });
+/** The write that is under way for each key, and the order that waits behind it. */
+const writing = new Map<string, { next: string[] | null; done: Promise<void> }>();
+
+/** Stores a room's order. One write at a time: of several quick moves the last one is stored last, and those it overtakes are skipped. */
+export function saveLightOrder(hass: CallWS, key: string, ids: string[]): Promise<void> {
+  const busy = writing.get(key);
+  if (busy) {
+    busy.next = ids;
+    return busy.done;
+  }
+  const job: { next: string[] | null; done: Promise<void> } = { next: ids, done: Promise.resolve() };
+  const run = async () => {
+    try {
+      while (job.next) {
+        const value = job.next;
+        job.next = null;
+        try {
+          await hass.callWS({ type: "frontend/set_user_data", key, value });
+        } catch (e) {
+          // a newer order still gets its turn; only when none waits the failure is the result
+          if (!job.next) throw e;
+        }
+      }
+    } finally {
+      writing.delete(key);
+    }
+  };
+  writing.set(key, job);
+  job.done = run();
+  return job.done;
 }

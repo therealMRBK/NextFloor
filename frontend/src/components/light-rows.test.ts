@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropIndex, loadLightFolds, loadLightOrders, mergeOrder, moveEntry, orderLights, saveLightFolds, saveLightOrder } from "./light-rows.ts";
+import { dropIndex, loadLightFolds, loadLightOrder, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder } from "./light-rows.ts";
 
 const lights = ["light.a", "light.b", "light.c"].map((entity_id) => ({ entity_id }));
 const ids = (list: { entity_id: string }[]) => list.map((l) => l.entity_id.slice(-1)).join("");
@@ -44,10 +44,82 @@ test("folded lights are remembered, broken storage starts unfolded", () => {
   assert.doesNotThrow(() => saveLightFolds(refuses, new Set(["light.a"])));
 });
 
-test("saving a room's order keeps the other rooms", async () => {
-  let value: unknown = { bath: ["light.x"], broken: 3 };
-  const hass = { callWS: async <T,>(m: Record<string, unknown>) => { if (m.type === "frontend/set_user_data") value = m.value; return { value } as T; } };
-  await saveLightOrder(hass, "living", ["light.b", "light.a"]);
-  assert.deepEqual(value, { bath: ["light.x"], living: ["light.b", "light.a"] });
-  assert.deepEqual(await loadLightOrders(hass), value);
+/** Home Assistant's storage for the user; `held` keeps the writes waiting until they are let through. */
+function storage(held = false) {
+  const kept = new Map<string, unknown>();
+  const waiting: (() => void)[] = [];
+  const written: unknown[] = [];
+  let fail = false;
+  const callWS = async <T,>(m: Record<string, unknown>) => {
+    const key = m.key as string;
+    if (m.type === "frontend/get_user_data") return { value: kept.get(key) ?? null } as T;
+    if (held) await new Promise<void>((go) => waiting.push(go));
+    if (fail) throw new Error("offline");
+    written.push(m.value);
+    kept.set(key, m.value);
+    return null as T;
+  };
+  const tick = () => new Promise<void>((done) => setImmediate(done));
+  return { hass: { callWS } as Parameters<typeof saveLightOrder>[0], kept, written, tick, release: () => (waiting.shift()?.(), tick()), failing: (on: boolean) => (fail = on) };
+}
+
+test("two devices that sort different rooms keep both orders", async () => {
+  const { hass } = storage();
+  await Promise.all([saveLightOrder(hass, orderKey("living"), ["light.b", "light.a"]), saveLightOrder(hass, orderKey("bath"), ["light.y", "light.x"])]);
+  assert.deepEqual(await loadLightOrder(hass, orderKey("living")), ["light.b", "light.a"]);
+  assert.deepEqual(await loadLightOrder(hass, orderKey("bath")), ["light.y", "light.x"]);
+});
+
+test("quick moves in one room are written one after another, the last one last", async () => {
+  const s = storage(true);
+  const key = orderKey("living");
+  const all = [["1"], ["2"], ["3"]].map((ids) => saveLightOrder(s.hass, key, ids));
+  await s.tick();
+  await s.release();
+  await s.release();
+  await Promise.all(all);
+  assert.deepEqual(s.written, [["1"], ["3"]], "the one in between was overtaken");
+  assert.deepEqual(s.kept.get(key), ["3"]);
+});
+
+test("a failed write does not hold up the next one", async () => {
+  const s = storage(true);
+  const key = orderKey("living");
+  s.failing(true);
+  const first = saveLightOrder(s.hass, key, ["1"]);
+  await s.tick();
+  const second = saveLightOrder(s.hass, key, ["2"]);
+  await s.release();
+  s.failing(false);
+  await s.release();
+  await Promise.all([first, second]);
+  assert.deepEqual(s.kept.get(key), ["2"]);
+  s.failing(true);
+  const third = saveLightOrder(s.hass, key, ["3"]);
+  const failed = assert.rejects(third);
+  await s.tick();
+  await s.release();
+  await failed;
+  s.failing(false);
+  const fourth = saveLightOrder(s.hass, key, ["4"]);
+  await s.tick();
+  await s.release();
+  await fourth;
+  assert.deepEqual(s.kept.get(key), ["4"]);
+});
+
+test("any room id works, and a room called outside is not the outside", async () => {
+  const { hass } = storage();
+  for (const room of ["constructor", "__proto__", "outside"]) assert.equal(await loadLightOrder(hass, orderKey(room)), undefined);
+  assert.notEqual(orderKey("outside"), orderKey(null));
+  await saveLightOrder(hass, orderKey("outside"), ["light.a"]);
+  assert.equal(await loadLightOrder(hass, orderKey(null)), undefined);
+});
+
+test("a broken stored order is none", async () => {
+  const s = storage();
+  s.kept.set(orderKey("living"), { light: 1 });
+  assert.equal(await loadLightOrder(s.hass, orderKey("living")), undefined);
+  s.kept.set(orderKey("living"), ["light.a", 3]);
+  assert.deepEqual(await loadLightOrder(s.hass, orderKey("living")), ["light.a"]);
 });
