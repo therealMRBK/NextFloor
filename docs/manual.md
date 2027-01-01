@@ -101,7 +101,7 @@ Under **Settings**:
 
 ## Use the 3D view
 
-- **Move:** drag to turn, wheel to zoom, right button or two fingers to pan. Floor and room buttons at the top fly the camera there; *Back* or Esc goes up a level.
+- **Move:** drag to turn, wheel to zoom, right button or two fingers to pan. On a trackpad, two fingers sideways pan, up and down zoom. Floor and room buttons at the top fly the camera there; *Back* or Esc goes up a level.
 - **Look:** quality *Auto / Tablet / High*; themes *Neon / Blueprint / Day* with an accent colour; markers *None / Important / All*.
 - **Switches at the bottom:** *Tall walls / Cut / Sloped*, *Solid*, *Apart / Stacked*, *Roof stays*, heat map (*Temp., Humidity, CO₂, Values*), *Room names*, *Weather*, *Power flow*, *Cards*.
 - **Maps:** besides temperature, humidity and CO₂ the map selector has **Mould** (the risk at each room's coldest wall), **Values** (with airing hints) and **Wi-Fi** (each access point's reach, its devices, the network devices offline). The temperature scale is a summer one from May to September.

@@ -5,6 +5,7 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
 import type { FloorLift } from "./live-energy.ts";
 import { pickSpot, spotScore, type Obstacles, type WallSpot } from "./wall-spots.ts";
+import { DROP, drop } from "./water-drop.ts";
 
 export interface RoomClimate {
   /** The room's name above the values ("": none). */
@@ -40,28 +41,33 @@ interface Card {
 
 function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   const { width: W, height: H } = g.canvas;
+  const font = (px: number) => `700 ${px}px Figtree, Roboto, sans-serif`;
+  const rows = [
+    { text: value.name, px: 66, color: "#dfe5ea", lead: 0 },
+    { text: value.temperature, px: 200, color: "#ffffff", lead: 0 },
+    { text: value.humidity, px: 112, color: "#9fd4ff", lead: DROP },
+  ].filter((r) => r.text);
+  // as large as the card allows; a long name gets smaller by itself instead of shrinking the numbers
+  const wide = (r: { text: string; px: number; lead: number }) => ((g.font = font(r.px)), g.measureText(r.text).width + r.lead * r.px);
+  // without a name the two numbers stay as large as on a card with one
+  const k = Math.min((H * (value.name ? 1 : 0.87) - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
+  for (const r of rows) r.px = Math.floor(Math.min(r.px * k, (r.px * (W - 60)) / wide(r)));
+  // the card is no larger than what stands on it
+  const high = rows.reduce((sum, r) => sum + r.px, 0);
+  const [w, h] = [Math.max(...rows.map(wide)) + 60, high + 40];
   g.clearRect(0, 0, W, H);
   g.fillStyle = "rgba(18,22,28,0.82)";
   g.beginPath();
-  g.roundRect(2, 2, W - 4, H - 4, 48);
+  g.roundRect((W - w) / 2 + 2, (H - h) / 2 + 2, w - 4, h - 4, 48);
   g.fill();
-  const font = (px: number) => `700 ${px}px Figtree, Roboto, sans-serif`;
-  const rows = [
-    { text: value.name, px: 66, color: "#dfe5ea" },
-    { text: value.temperature, px: 200, color: "#ffffff" },
-    { text: value.humidity, px: 112, color: "#9fd4ff" },
-  ].filter((r) => r.text);
-  // as large as the card allows; a long name gets smaller by itself instead of shrinking the numbers
-  const wide = (r: { text: string; px: number }) => ((g.font = font(r.px)), g.measureText(r.text).width);
-  const k = Math.min((H - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
-  for (const r of rows) r.px = Math.floor(Math.min(r.px * k, (r.px * (W - 60)) / wide(r)));
-  let y = (H - rows.reduce((sum, r) => sum + r.px, 0)) / 2;
+  let y = (H - high) / 2;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  for (const { text, px, color } of rows) {
+  for (const { text, px, color, lead } of rows) {
     g.font = font(px);
     g.fillStyle = color;
-    g.fillText(text, W / 2, y + px / 2);
+    if (lead) drop(g, (W - wide({ text, px, lead })) / 2, y + px / 2, px);
+    g.fillText(text, (W + lead * px) / 2, y + px / 2);
     y += px;
   }
 }
@@ -133,6 +139,11 @@ export class ClimateLayer {
       card.mesh.scale.setScalar(spot.scale);
     }
     return moving;
+  }
+
+  /** Whether the room has a card at all. */
+  has(id: string): boolean {
+    return this.cards.has(id);
   }
 
   /** Whether the room's card can be seen now: it names the room, so no label has to. */
